@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_IMAGE_BYTES } from "@/lib/media";
+import { removeDirectUploads, uploadFileDirectToStorage } from "@/lib/storage-upload";
 import type { Profile } from "@/lib/types";
 import { profileSchema, usernameSchema } from "@/lib/validation";
 
@@ -88,22 +89,57 @@ export function ProfileSettingsForm({ profile }: { profile: Profile }) {
   const onSubmit = (values: SettingsValues) => {
     setServerError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("username", values.username);
-      formData.set("displayName", values.displayName);
-      formData.set("bio", values.bio ?? "");
-      if (avatarFile) formData.set("avatar", avatarFile);
-      if (coverFile) formData.set("cover", coverFile);
+      let avatarPath: string | null = null;
+      let coverPath: string | null = null;
+      try {
+        const formData = new FormData();
+        formData.set("username", values.username);
+        formData.set("displayName", values.displayName);
+        formData.set("bio", values.bio ?? "");
 
-      const result = await updateProfileAction(formData);
-      if (!result.ok) {
-        setServerError(result.error);
-        return;
+        if (avatarFile) {
+          const up = await uploadFileDirectToStorage("avatars", profile.id, avatarFile, "image", {
+            prefix: "avatar",
+            cacheControl: "31536000",
+          });
+          if (!up.ok) {
+            setServerError(up.error);
+            return;
+          }
+          avatarPath = up.data.path;
+          formData.set("avatarPath", avatarPath);
+        }
+
+        if (coverFile) {
+          const up = await uploadFileDirectToStorage("covers", profile.id, coverFile, "image", {
+            prefix: "cover",
+            cacheControl: "31536000",
+          });
+          if (!up.ok) {
+            if (avatarPath) await removeDirectUploads("avatars", [avatarPath]);
+            setServerError(up.error);
+            return;
+          }
+          coverPath = up.data.path;
+          formData.set("coverPath", coverPath);
+        }
+
+        const result = await updateProfileAction(formData);
+        if (!result.ok) {
+          if (avatarPath) await removeDirectUploads("avatars", [avatarPath]);
+          if (coverPath) await removeDirectUploads("covers", [coverPath]);
+          setServerError(result.error);
+          return;
+        }
+        toast.success(result.message ?? "Đã lưu hồ sơ.");
+        setAvatarFile(null);
+        setCoverFile(null);
+        router.refresh();
+      } catch {
+        if (avatarPath) await removeDirectUploads("avatars", [avatarPath]);
+        if (coverPath) await removeDirectUploads("covers", [coverPath]);
+        setServerError("Mất kết nối khi lưu hồ sơ. Vui lòng thử lại.");
       }
-      toast.success(result.message ?? "Đã lưu hồ sơ.");
-      setAvatarFile(null);
-      setCoverFile(null);
-      router.refresh();
     });
   };
 

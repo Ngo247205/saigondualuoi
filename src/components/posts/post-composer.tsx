@@ -7,7 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { createPostAction, refreshPostAction } from "@/app/actions/posts";
+import {
+  attachPostMediaAction,
+  createPostShellAction,
+  deletePostAction,
+  refreshPostAction,
+} from "@/app/actions/posts";
+import { removeDirectUploads, uploadFileDirectToStorage } from "@/lib/storage-upload";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -175,20 +181,46 @@ export function PostComposer({ profile }: { profile: Profile }) {
     }
     submitLockRef.current = true;
     startTransition(async () => {
+      let createdPostId: string | null = null;
+      const uploadedPaths: string[] = [];
       try {
-        const formData = new FormData();
-        formData.set("content", values.content);
-        formData.set("visibility", values.visibility);
-        files.forEach((file) => formData.append("media", file));
-
-        const result = await createPostAction(formData);
-        if (!result.ok) {
-          toast.error(result.error);
+        const shell = await createPostShellAction(
+          values.content,
+          values.visibility,
+          files.length > 0,
+        );
+        if (!shell.ok) {
+          toast.error(shell.error);
           return;
         }
+        createdPostId = shell.data.postId;
 
-        toast.success(result.message ?? "Đã đăng bài viết.");
-        const post = await refreshPostAction(result.data.postId);
+        if (files.length > 0) {
+          const mediaItems: Array<{ storagePath: string; type: "image" | "video" }> = [];
+          for (const file of files) {
+            const expected: "image" | "video" = file.type.startsWith("video/") ? "video" : "image";
+            const up = await uploadFileDirectToStorage("post-media", createdPostId, file, expected);
+            if (!up.ok) {
+              await removeDirectUploads("post-media", uploadedPaths);
+              await deletePostAction(createdPostId);
+              toast.error(up.error);
+              return;
+            }
+            uploadedPaths.push(up.data.path);
+            mediaItems.push({ storagePath: up.data.path, type: up.data.media.kind });
+          }
+
+          const attached = await attachPostMediaAction(createdPostId, mediaItems);
+          if (!attached.ok) {
+            await removeDirectUploads("post-media", uploadedPaths);
+            await deletePostAction(createdPostId);
+            toast.error(attached.error);
+            return;
+          }
+        }
+
+        toast.success("Đã đăng bài viết.");
+        const post = await refreshPostAction(createdPostId);
         if (post) {
           window.dispatchEvent(new CustomEvent("vibe:post-created", { detail: post }));
         } else {
@@ -197,6 +229,12 @@ export function PostComposer({ profile }: { profile: Profile }) {
         reset({ content: "", visibility: values.visibility });
         setFiles([]);
       } catch {
+        if (uploadedPaths.length > 0) {
+          await removeDirectUploads("post-media", uploadedPaths);
+        }
+        if (createdPostId && files.length > 0) {
+          await deletePostAction(createdPostId).catch(() => {});
+        }
         toast.error("Mất kết nối trong lúc đăng bài. Nội dung của bạn vẫn được giữ nguyên để thử lại.");
       } finally {
         submitLockRef.current = false;

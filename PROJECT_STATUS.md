@@ -345,3 +345,14 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
 - Unit check `verify-auth-security.ts`: **PASS** (13/13 kiểm tra open redirect, header IP Netlify, eviction 10.000 mục và cô lập IP).
 - `typecheck`, `lint`, `next build`: chạy nghiệm thu cuối sau bản vá.
 - **Chưa chạy live trên Supabase thật:** migration 003 và `npm run check:rls` cần chạy ngay khi mở project Supabase thử ở Đợt 2.
+
+
+## 24/12/2026 (Lượt 3) — Đẩy GitHub, Deploy Vercel & Chuyển Upload thẳng lên Supabase Storage (Đợt 2.2)
+
+### Đã triển khai
+- **Git & GitHub:** Cài MinGit 2.56.1 + GitHub CLI 2.108.0 (User PATH), đẩy mã nguồn sạch (không chứa `.env.local` hay tệp tạm) lên `https://github.com/Ngo247205/saigondualuoi`, kèm `README.md` chuẩn hóa và `CONTRIBUTING.md`.
+- **Vercel Production:** Triển khai thành công tên miền miễn phí **`https://saigondualuoi.vercel.app`** trên tài khoản Vercel `coderngotien07-6475` kèm biến môi trường Supabase công khai (`NEXT_PUBLIC_SITE_URL=https://saigondualuoi.vercel.app`, `AUTH_CAPTCHA_REQUIRED=true`).
+- **Upload trực tiếp lên Supabase Storage (Đợt 2.2):**
+  - Tạo `src/lib/storage-upload.ts` (kiểm tra magic bytes + dung lượng ở trình duyệt rồi upload thẳng lên `post-media`, `chat-media`, `avatars`, `covers`, có hàm `isSafeStorageObjectPath` chống path traversal và `removeDirectUploads` dọn tệp nếu bước lưu DB lỗi).
+  - Nâng cấp `posts.ts` (`createPostShellAction` + `attachPostMediaAction`), `messages.ts` (`imagePath`), `profile.ts` (`avatarPath`/`coverPath`) và 4 giao diện `PostComposer`, `VideoUploadDialog`, `ChatRoom`, `ProfileSettingsForm` để vượt giới hạn body ~4,5 MB của Vercel / ~6 MB của Netlify.
+  - Ghi nhận trung thực: vì tệp nhị phân không đi qua Server Action, kiểm tra nội dung tệp phía server không chặn trước khi vào bucket; nếu cần quét mã độc hoặc tách hạn mức ảnh/video riêng trong `post-media`, cần bổ sung worker xử lý sau tải lên ở Đợt 3.

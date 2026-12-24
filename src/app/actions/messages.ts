@@ -3,6 +3,7 @@
 import { randomUUID } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { validateMediaFile } from "@/lib/media";
+import { isSafeStorageObjectPath } from "@/lib/storage-upload";
 import { messageSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/action-result";
 import type { MessageDTO } from "@/lib/types";
@@ -43,13 +44,22 @@ export async function sendMessageAction(
   }
 
   const content = parsed.data.content.trim();
+  const directImagePathRaw = String(formData.get("imagePath") ?? "").trim();
   const image = formData.get("image");
-  const hasImage = image instanceof File && image.size > 0;
+  const hasDirectPath = directImagePathRaw.length > 0;
+  const hasImageFile = !hasDirectPath && image instanceof File && image.size > 0;
 
-  if (!content && !hasImage) return { ok: false, error: "Nhập nội dung hoặc chọn ảnh." };
+  if (!content && !hasDirectPath && !hasImageFile) {
+    return { ok: false, error: "Nhập nội dung hoặc chọn ảnh." };
+  }
 
   let imagePath: string | null = null;
-  if (hasImage && image instanceof File) {
+  if (hasDirectPath) {
+    if (!isSafeStorageObjectPath(directImagePathRaw, conversationId, ["jpg", "png", "webp", "gif"])) {
+      return { ok: false, error: "Đường dẫn ảnh tin nhắn không hợp lệ." };
+    }
+    imagePath = directImagePathRaw;
+  } else if (hasImageFile && image instanceof File) {
     const bytes = new Uint8Array(await image.arrayBuffer());
     const check = validateMediaFile(bytes, image.size, "image");
     if (!check.ok) return { ok: false, error: check.error };

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { validateMediaFile } from "@/lib/media";
+import { isSafeStorageObjectPath } from "@/lib/storage-upload";
 import { profileSchema, usernameSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -50,8 +51,15 @@ export async function updateProfileAction(formData: FormData): Promise<ActionRes
   let coverUrl: string | undefined;
   const uploadedPaths: string[] = [];
 
+  const directAvatarPath = String(formData.get("avatarPath") ?? "").trim();
   const avatar = formData.get("avatar");
-  if (avatar instanceof File && avatar.size > 0) {
+  if (directAvatarPath) {
+    if (!isSafeStorageObjectPath(directAvatarPath, user.id, ["jpg", "png", "webp", "gif"])) {
+      return { ok: false, error: "Đường dẫn ảnh đại diện không hợp lệ." };
+    }
+    uploadedPaths.push(`avatars/${directAvatarPath}`);
+    avatarUrl = supabase.storage.from("avatars").getPublicUrl(directAvatarPath).data.publicUrl;
+  } else if (avatar instanceof File && avatar.size > 0) {
     const bytes = new Uint8Array(await avatar.arrayBuffer());
     const check = validateMediaFile(bytes, avatar.size, "image");
     if (!check.ok) return { ok: false, error: check.error };
@@ -67,8 +75,15 @@ export async function updateProfileAction(formData: FormData): Promise<ActionRes
     avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   }
 
+  const directCoverPath = String(formData.get("coverPath") ?? "").trim();
   const cover = formData.get("cover");
-  if (cover instanceof File && cover.size > 0) {
+  if (directCoverPath) {
+    if (!isSafeStorageObjectPath(directCoverPath, user.id, ["jpg", "png", "webp", "gif"])) {
+      return { ok: false, error: "Đường dẫn ảnh bìa không hợp lệ." };
+    }
+    uploadedPaths.push(`covers/${directCoverPath}`);
+    coverUrl = supabase.storage.from("covers").getPublicUrl(directCoverPath).data.publicUrl;
+  } else if (cover instanceof File && cover.size > 0) {
     const bytes = new Uint8Array(await cover.arrayBuffer());
     const check = validateMediaFile(bytes, cover.size, "image");
     if (!check.ok) return { ok: false, error: check.error };

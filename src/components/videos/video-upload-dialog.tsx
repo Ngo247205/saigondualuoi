@@ -4,7 +4,13 @@ import { Upload, X } from "lucide-react";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { createPostAction, refreshPostAction } from "@/app/actions/posts";
+import {
+  attachPostMediaAction,
+  createPostShellAction,
+  deletePostAction,
+  refreshPostAction,
+} from "@/app/actions/posts";
+import { removeDirectUploads, uploadFileDirectToStorage } from "@/lib/storage-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -102,26 +108,57 @@ export function VideoUploadDialog() {
     }
 
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("content", parsed.data.content);
-      formData.set("visibility", parsed.data.visibility);
-      formData.append("media", file);
+      let createdPostId: string | null = null;
+      const uploadedPaths: string[] = [];
+      try {
+        const shell = await createPostShellAction(
+          parsed.data.content,
+          parsed.data.visibility,
+          true,
+        );
+        if (!shell.ok) {
+          setError(shell.error);
+          return;
+        }
+        createdPostId = shell.data.postId;
 
-      const result = await createPostAction(formData);
-      if (!result.ok) {
-        setError(result.error);
-        return;
+        const up = await uploadFileDirectToStorage("post-media", createdPostId, file, "video");
+        if (!up.ok) {
+          await deletePostAction(createdPostId);
+          setError(up.error);
+          return;
+        }
+        uploadedPaths.push(up.data.path);
+
+        const attached = await attachPostMediaAction(createdPostId, [
+          { storagePath: up.data.path, type: "video" },
+        ]);
+        if (!attached.ok) {
+          await removeDirectUploads("post-media", uploadedPaths);
+          await deletePostAction(createdPostId);
+          setError(attached.error);
+          return;
+        }
+
+        toast.success("Đã đăng video.");
+        const post = await refreshPostAction(createdPostId);
+        if (post) {
+          window.dispatchEvent(new CustomEvent("vibe:post-created", { detail: post }));
+        } else {
+          router.refresh();
+        }
+        setOpen(false);
+        setFile(null);
+        setDescription("");
+      } catch {
+        if (uploadedPaths.length > 0) {
+          await removeDirectUploads("post-media", uploadedPaths);
+        }
+        if (createdPostId) {
+          await deletePostAction(createdPostId).catch(() => {});
+        }
+        setError("Mất kết nối trong lúc tải video lên. Vui lòng thử lại.");
       }
-      toast.success("Đã đăng video.");
-      const post = await refreshPostAction(result.data.postId);
-      if (post) {
-        window.dispatchEvent(new CustomEvent("vibe:post-created", { detail: post }));
-      } else {
-        router.refresh();
-      }
-      setOpen(false);
-      setFile(null);
-      setDescription("");
     });
   };
 

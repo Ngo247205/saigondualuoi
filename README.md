@@ -145,7 +145,7 @@ npm.cmd run check:rls             # Kiểm tra RLS 2 tài khoản thật (cần 
 ---
 
 ## 7. Hạn chế đã biết & Lưu ý trước khi mở công khai
-- **Upload trên Netlify:** Hiện ảnh/video bài viết đi qua Server Action; Netlify Functions giới hạn body ~6 MB nên cần chuyển sang **trình duyệt tải thẳng lên Supabase Storage** ở Đợt 2 trước khi mở video 50 MB trên host.
+- **Upload trên Vercel / Netlify:** Đã chuyển toàn bộ ảnh/video bài viết, video ngắn, ảnh chat và avatar/ảnh bìa sang **tải thẳng từ trình duyệt lên Supabase Storage** (`src/lib/storage-upload.ts`), server action chỉ xác thực đường dẫn & lưu DB (không bị chặn bởi giới hạn ~4,5–6 MB của serverless function). Lưu ý: kiểm tra magic bytes thực hiện ở trình duyệt trước khi upload + Supabase Storage kiểm soát MIME/dung lượng bucket; nếu cần quét nội dung tệp phía server sẽ bổ sung bước xử lý sau tải lên ở Đợt 3.
 - **Tin nhắn:** Đã bảo vệ bằng RLS và signed URL nhưng **chưa có mã hóa đầu cuối (E2EE)**; giao diện đã công khai rõ điều này.
 - **Studio:** Lưu nháp cục bộ trình duyệt + JSON; chưa có lưu trữ đám mây đa thiết bị, cộng tác realtime hoặc nhập tệp `.pptx`/`.docx` có sẵn.
 - **Pháp lý Việt Nam:** Các trang `/policies/*` hiện là bản dự thảo; trước khi mở công khai cần rà soát pháp lý (Nghị định 147/2024, Luật Bảo vệ dữ liệu cá nhân, xác thực số điện thoại, lưu nhật ký đăng nhập và quy định người dưới 16 tuổi).

@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_POST_IMAGES, validateMediaFile, type DetectedMedia } from "@/lib/media";
+import { isSafeStorageObjectPath } from "@/lib/storage-upload";
 import { commentSchema, postSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/action-result";
 import type { CommentDTO, PostDTO } from "@/lib/types";
@@ -115,6 +116,118 @@ export async function createPostAction(
   revalidatePath("/profile/[username]", "page");
 
   return { ok: true, message: "Đã đăng bài viết.", data: { postId: post.id } };
+}
+
+/**
+ * Step 1 of direct-to-Storage post creation (bypasses Vercel/Netlify body limits).
+ * Creates the post row so Storage RLS `post_media_author_insert` permits browser upload
+ * into `${postId}/...`.
+ */
+export async function createPostShellAction(
+  contentInput: string,
+  visibilityInput: string,
+  hasPendingMedia: boolean,
+): Promise<ActionResult<{ postId: string }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Bạn cần đăng nhập." };
+
+  const parsed = postSchema.safeParse({
+    content: contentInput,
+    visibility: visibilityInput,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." };
+  }
+
+  const content = parsed.data.content.trim();
+  if (!content && !hasPendingMedia) {
+    return { ok: false, error: "Nhập nội dung hoặc chọn ảnh/video." };
+  }
+
+  const { data: post, error: postError } = await supabase
+    .from("posts")
+    .insert({
+      author_id: user.id,
+      content,
+      visibility: parsed.data.visibility,
+    })
+    .select("id")
+    .single();
+
+  if (postError || !post) {
+    return { ok: false, error: friendlyError(postError?.message ?? "") };
+  }
+
+  if (!hasPendingMedia) {
+    revalidatePath("/feed");
+    revalidatePath("/videos");
+    revalidatePath("/profile/[username]", "page");
+  }
+
+  return { ok: true, data: { postId: post.id } };
+}
+
+/**
+ * Step 2 of direct-to-Storage post creation: registers media paths uploaded
+ * directly by the browser into `post-media/${postId}/...`.
+ */
+export async function attachPostMediaAction(
+  postId: string,
+  items: Array<{ storagePath: string; type: "image" | "video" }>,
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Bạn cần đăng nhập." };
+
+  if (items.length === 0) return { ok: false, error: "Thiếu tệp media." };
+  const videos = items.filter((item) => item.type === "video");
+  const images = items.filter((item) => item.type === "image");
+  if (videos.length > 1) return { ok: false, error: "Mỗi bài viết chỉ được có một video." };
+  if (videos.length === 1 && images.length > 0) {
+    return { ok: false, error: "Không thể trộn ảnh và video trong cùng một bài viết." };
+  }
+  if (images.length > MAX_POST_IMAGES) {
+    return { ok: false, error: `Tối đa ${MAX_POST_IMAGES} ảnh cho mỗi bài viết.` };
+  }
+
+  for (const item of items) {
+    const allowed = item.type === "video" ? ["mp4", "webm"] : ["jpg", "png", "webp", "gif"];
+    if (!isSafeStorageObjectPath(item.storagePath, postId, allowed)) {
+      return { ok: false, error: "Đường dẫn media không hợp lệ." };
+    }
+  }
+
+  const { data: ownedPost } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("id", postId)
+    .eq("author_id", user.id)
+    .maybeSingle();
+  if (!ownedPost) {
+    return { ok: false, error: "Bạn không có quyền gắn media vào bài viết này." };
+  }
+
+  const rows = items.map((item, position) => ({
+    post_id: postId,
+    type: item.type,
+    storage_path: item.storagePath,
+    position,
+  }));
+
+  const { error } = await supabase.from("post_media").insert(rows);
+  if (error) {
+    return { ok: false, error: friendlyError(error.message) };
+  }
+
+  revalidatePath("/feed");
+  revalidatePath("/videos");
+  revalidatePath("/profile/[username]", "page");
+  return { ok: true, message: "Đã đăng bài viết." };
 }
 
 export async function updatePostAction(

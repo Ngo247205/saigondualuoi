@@ -29,6 +29,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/format";
 import { MAX_IMAGE_BYTES } from "@/lib/media";
+import { removeDirectUploads, uploadFileDirectToStorage } from "@/lib/storage-upload";
 import type {
   ConversationDetailDTO,
   MessageDTO,
@@ -179,15 +180,26 @@ export function ChatRoom({
       return;
     }
 
-    const formData = new FormData();
-    formData.set("content", text);
-    if (file) formData.set("image", file);
-
     submitLockRef.current = true;
     startTransition(async () => {
+      let uploadedPath: string | null = null;
       try {
+        const formData = new FormData();
+        formData.set("content", text);
+
+        if (file) {
+          const up = await uploadFileDirectToStorage("chat-media", conversation.id, file, "image");
+          if (!up.ok) {
+            toast.error(up.error);
+            return;
+          }
+          uploadedPath = up.data.path;
+          formData.set("imagePath", uploadedPath);
+        }
+
         const result = await sendMessageAction(conversation.id, formData);
         if (!result.ok) {
+          if (uploadedPath) await removeDirectUploads("chat-media", [uploadedPath]);
           toast.error(result.error);
           return;
         }
@@ -199,6 +211,7 @@ export function ChatRoom({
           if (element) element.scrollTop = element.scrollHeight;
         });
       } catch {
+        if (uploadedPath) await removeDirectUploads("chat-media", [uploadedPath]);
         toast.error("Không thể gửi tin nhắn do lỗi kết nối. Nội dung vẫn được giữ lại để thử lại.");
       } finally {
         submitLockRef.current = false;
