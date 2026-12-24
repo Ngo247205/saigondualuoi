@@ -194,7 +194,7 @@ export async function getPostById(id: string): Promise<PostDTO | null> {
   return post ?? null;
 }
 
-export async function getComments(postId: string, viewerId: string): Promise<CommentDTO[]> {
+export async function getComments(postId: string, viewerId: string | null): Promise<CommentDTO[]> {
   const supabase = await createClient();
   const { data: post } = await supabase
     .from("posts")
@@ -216,26 +216,52 @@ export async function getComments(postId: string, viewerId: string): Promise<Com
     content: row.content,
     created_at: row.created_at,
     author: row.author,
-    can_delete: row.author_id === viewerId || post?.author_id === viewerId,
+    can_delete: Boolean(viewerId && (row.author_id === viewerId || post?.author_id === viewerId)),
   }));
 }
 
-export async function getProfileByUsername(username: string): Promise<Profile | null> {
+export async function getProfileByUsername(
+  username: string,
+  authenticated = true,
+): Promise<Profile | null> {
   const supabase = await createClient();
+  if (authenticated) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url, cover_url, bio, is_admin, created_at")
+      .eq("username", username.toLowerCase())
+      .maybeSingle();
+    return (data as Profile | null) ?? null;
+  }
+
   const { data } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url, cover_url, bio, is_admin, created_at")
+    .select("id, username, display_name, avatar_url, cover_url, bio, created_at")
     .eq("username", username.toLowerCase())
     .maybeSingle();
-  return (data as Profile | null) ?? null;
+  if (!data) return null;
+  return {
+    id: data.id,
+    username: data.username,
+    display_name: data.display_name,
+    avatar_url: data.avatar_url ?? null,
+    cover_url: data.cover_url ?? null,
+    bio: data.bio ?? "",
+    is_admin: false,
+    created_at: data.created_at,
+  };
 }
 
 export async function getProfilePageData(
   username: string,
-  viewerId: string,
+  viewerId: string | null,
 ): Promise<ProfilePageData | null> {
-  const profile = await getProfileByUsername(username);
+  const profile = await getProfileByUsername(username, Boolean(viewerId));
   if (!profile) return null;
+
+  if (!viewerId) {
+    return { profile, friendship: null, blocked_by_me: false, has_blocked_me: false };
+  }
 
   const supabase = await createClient();
   const otherId = profile.id;

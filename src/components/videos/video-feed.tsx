@@ -29,10 +29,12 @@ function VideoSlide({
   post,
   muted,
   onToggleMute,
+  isAuthenticated,
 }: {
   post: PostDTO;
   muted: boolean;
   onToggleMute: () => void;
+  isAuthenticated: boolean;
 }) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = React.useState(false);
@@ -80,6 +82,11 @@ function VideoSlide({
   };
 
   const like = () => {
+    if (!isAuthenticated) {
+      toast.info("Đăng nhập để thả cảm xúc cho video.");
+      window.location.assign("/login?next=/videos");
+      return;
+    }
     if (likePending) return;
     const next = !liked;
     setLiked(next);
@@ -98,6 +105,11 @@ function VideoSlide({
   };
 
   const bookmark = () => {
+    if (!isAuthenticated) {
+      toast.info("Đăng nhập để lưu video yêu thích.");
+      window.location.assign("/login?next=/videos");
+      return;
+    }
     if (bookmarkPending) return;
     startBookmark(async () => {
       const result = await toggleBookmarkAction(post.id);
@@ -156,7 +168,16 @@ function VideoSlide({
           <p className="text-[11px] text-white/70">Mới nhất trước · vuốt để chuyển</p>
         </div>
         <div className="flex items-center gap-2">
-          <VideoUploadDialog />
+          {isAuthenticated ? (
+            <VideoUploadDialog />
+          ) : (
+            <Link
+              href="/login?next=/videos"
+              className="inline-flex h-9 items-center rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white/25"
+            >
+              Đăng nhập để đăng
+            </Link>
+          )}
           <button
             type="button"
             onClick={onToggleMute}
@@ -281,9 +302,11 @@ function VideoSlide({
 export function VideoFeed({
   initialPosts,
   initialCursor,
+  isAuthenticated = true,
 }: {
   initialPosts: PostDTO[];
   initialCursor: string | null;
+  isAuthenticated?: boolean;
 }) {
   const [posts, setPosts] = React.useState(initialPosts);
   const [cursor, setCursor] = React.useState(initialCursor);
@@ -339,7 +362,13 @@ export function VideoFeed({
           className="border-0 bg-transparent"
         />
         <div className="text-[color:var(--foreground)] [&_button]:bg-primary [&_button]:text-primary-foreground">
-          <VideoUploadDialog />
+          {isAuthenticated ? (
+            <VideoUploadDialog />
+          ) : (
+            <Link href="/login?next=/videos" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+              Đăng nhập để đăng video đầu tiên
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -355,7 +384,12 @@ export function VideoFeed({
       >
         {posts.map((post) => (
           <div key={post.id} className="h-full w-full snap-start">
-            <VideoSlide post={post} muted={muted} onToggleMute={() => setMuted((value) => !value)} />
+            <VideoSlide
+              post={post}
+              muted={muted}
+              onToggleMute={() => setMuted((value) => !value)}
+              isAuthenticated={isAuthenticated}
+            />
           </div>
         ))}
 

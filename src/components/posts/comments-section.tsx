@@ -21,7 +21,7 @@ export function CommentsSection({
 }: {
   postId: string;
   initialComments: CommentDTO[];
-  currentUserId: string;
+  currentUserId: string | null;
 }) {
   const [comments, setComments] = React.useState(initialComments);
   const [value, setValue] = React.useState("");
@@ -79,26 +79,38 @@ export function CommentsSection({
     <section id="comments" className="scroll-mt-20 space-y-4" aria-label="Bình luận">
       <h2 className="text-base font-semibold">Bình luận ({comments.length})</h2>
 
-      <form onSubmit={submit} className="flex items-start gap-2.5" noValidate>
-        <Textarea
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          rows={2}
-          maxLength={1000}
-          placeholder="Viết bình luận của bạn..."
-          aria-label="Nội dung bình luận"
-          className="min-h-[44px] resize-none"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          variant="gradient"
-          disabled={pending || value.trim().length === 0}
-          aria-label="Gửi bình luận"
-        >
-          {pending ? <Spinner className="text-white" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-        </Button>
-      </form>
+      {currentUserId ? (
+        <form onSubmit={submit} className="flex items-start gap-2.5" noValidate>
+          <Textarea
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            rows={2}
+            maxLength={1000}
+            placeholder="Viết bình luận của bạn..."
+            aria-label="Nội dung bình luận"
+            className="min-h-[44px] resize-none"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            variant="gradient"
+            disabled={pending || value.trim().length === 0}
+            aria-label="Gửi bình luận"
+          >
+            {pending ? <Spinner className="text-white" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+          </Button>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-3 py-2.5 text-sm">
+          <span className="text-muted-foreground">Đăng nhập để bình luận về bài viết này.</span>
+          <Link
+            href={`/login?next=${encodeURIComponent(`/posts/${postId}`)}`}
+            className="font-semibold text-primary hover:underline"
+          >
+            Đăng nhập ngay
+          </Link>
+        </div>
+      )}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
 
       {comments.length === 0 ? (

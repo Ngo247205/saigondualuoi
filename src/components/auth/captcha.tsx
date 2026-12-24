@@ -15,6 +15,6 @@ export function Captcha({onToken,reset=0}:{onToken:(token:string)=>void;reset?:n
     const id=window.turnstile.render(container.current,{sitekey,theme:"auto",size:"flexible",callback:(token:string)=>callback.current(token),"expired-callback":()=>callback.current(""),"error-callback":()=>callback.current("")});
     return()=>{window.turnstile?.remove(id);callback.current("");};
   },[sitekey,ready,reset]);
-  if(!sitekey)return <p className="text-xs text-muted-foreground">Xác minh chống bot chưa được cấu hình. Tài khoản thật cần được quản trị viên kích hoạt.</p>;
+  if(!sitekey) return null;
   return <><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)}/><div ref={container} className="min-h-16" aria-label="Xác minh chống bot"/></>;
 }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CommentsSection } from "@/components/posts/comments-section";
 import { PostCard } from "@/components/posts/post-card";
-import { requireProfile } from "@/lib/auth";
+import { getCurrentProfile } from "@/lib/auth";
 import { getComments, getPostById } from "@/lib/queries";
 
 type Params = Promise<{ id: string }>;
@@ -17,11 +17,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function PostDetailPage({ params }: { params: Params }) {
   const { id } = await params;
-  const profile = await requireProfile();
+  const profile = await getCurrentProfile();
   const post = await getPostById(id);
   if (!post) notFound();
 
-  const comments = await getComments(id, profile.id);
+  const comments = await getComments(id, profile?.id ?? null);
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
@@ -33,10 +33,14 @@ export default async function PostDetailPage({ params }: { params: Params }) {
         Về bảng tin
       </Link>
 
-      <PostCard post={post} currentUserId={profile.id} />
+      <PostCard post={post} currentUserId={profile?.id ?? null} />
 
       <div className="rounded-2xl border bg-card p-4 shadow-sm">
-        <CommentsSection postId={post.id} initialComments={comments} currentUserId={profile.id} />
+        <CommentsSection
+          postId={post.id}
+          initialComments={comments}
+          currentUserId={profile?.id ?? null}
+        />
       </div>
     </div>
   );

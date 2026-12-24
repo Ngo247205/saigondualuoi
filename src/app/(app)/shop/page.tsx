@@ -1,3 +1,4 @@
-import {Shop} from "@/components/shop";
-import {requireProfile} from "@/lib/auth";
-export default async function ShopPage(){await requireProfile();return <Shop/>;}
+import { Shop } from "@/components/shop";
+export default function ShopPage() {
+  return <Shop />;
+}

@@ -1,3 +1,4 @@
-import {requireProfile} from "@/lib/auth";
-import {MobaArena} from "@/components/moba-arena";
-export default async function ArenaPage(){await requireProfile();return <MobaArena/>;}
+import { MobaArena } from "@/components/moba-arena";
+export default function ArenaPage() {
+  return <MobaArena />;
+}

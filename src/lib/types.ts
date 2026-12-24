@@ -117,3 +117,72 @@ export interface FriendListItem {
   profile: ProfileSummary;
   friendship: FriendshipState | null;
 }
+
+export type PlanCode = "free" | "slide_pro" | "creator_plus";
+
+export interface SubscriptionPlanDTO {
+  code: string;
+  name: string;
+  tagline: string;
+  price_monthly_vnd: number;
+  price_yearly_vnd: number;
+  max_slides: number;
+  max_cloud_docs: number;
+  unlocks_pro_templates: boolean;
+  unlocks_brand_kit: boolean;
+  badge_label: string | null;
+  features: string[];
+  sort_order: number;
+  active: boolean;
+}
+
+export interface UserEntitlement {
+  planCode: string;
+  planName: string;
+  badgeLabel: string | null;
+  maxSlides: number;
+  maxCloudDocs: number;
+  unlocksProTemplates: boolean;
+  unlocksBrandKit: boolean;
+  status: "active" | "trialing" | "expired" | "cancelled";
+  billingCycle: "monthly" | "yearly" | "lifetime";
+  expiresAt: string | null;
+  cloudDocCount: number;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+}
+
+export interface UpgradeRequestDTO {
+  id: string;
+  user_id: string;
+  plan_code: string;
+  billing_cycle: "monthly" | "yearly";
+  contact_note: string;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  admin_note: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  user?: ProfileSummary;
+}
+
+export interface StudioCloudDocSummary {
+  id: string;
+  title: string;
+  kind: "slides" | "word";
+  template_id: string;
+  slide_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminAuditLogDTO {
+  id: string;
+  admin_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  details: Record<string, unknown>;
+  created_at: string;
+  admin?: ProfileSummary;
+}

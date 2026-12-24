@@ -29,7 +29,15 @@ function translateAuthError(message: string): string {
   if (lower.includes("email not confirmed"))
     return "Email chưa được xác nhận. Kiểm tra hộp thư của bạn.";
   if (lower.includes("user already registered")) return "Email này đã được sử dụng.";
-  if (lower.includes("password should be at least")) return "Mật khẩu chưa đủ mạnh.";
+  if (lower.includes("password should be at least")) return "Mật khẩu chưa đủ mạnh (tối thiểu 12 ký tự).";
+  const waitMatch = lower.match(/after\s+(\d+)\s+second/);
+  if (waitMatch) {
+    return `Vui lòng đợi ${waitMatch[1]} giây trước khi gửi lại yêu cầu.`;
+  }
+  if (lower.includes("for security purposes") || lower.includes("over_email_send_rate_limit"))
+    return "Vui lòng đợi khoảng 1 phút trước khi gửi lại email.";
+  if (lower.includes("email rate limit"))
+    return "Đã đạt giới hạn gửi email tạm thời. Vui lòng thử lại sau ít phút.";
   if (lower.includes("rate limit") || lower.includes("too many"))
     return "Bạn thao tác quá nhanh. Vui lòng thử lại sau.";
   if (lower.includes("captcha")) return "Xác minh chống bot chưa hợp lệ hoặc đã hết hạn. Vui lòng xác minh lại.";

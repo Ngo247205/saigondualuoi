@@ -378,3 +378,23 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
 - **Authentication → Emails → Templates**: lưu mẫu `Confirm signup` và `Reset Password` trỏ về `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=...`.
 - **Turnstile CAPTCHA & SMTP**: muốn mở đăng ký công khai trên `https://saigondualuoi.vercel.app` cần cấu hình Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` trên Vercel + secret trong Supabase Attack Protection) và Custom SMTP (vì email mặc định của Supabase chỉ gửi được cho thành viên dự án, giới hạn ~2 thư/giờ).
 - **Chưa kiểm thử live 2 tài khoản thật** (`npm run check:rls`, đăng ký email thật, chat realtime, upload Storage qua trình duyệt) — cần làm ngay sau khi lưu cấu hình Auth URL & Email Templates.
+
+
+## 24/12/2026 (Lượt 5) — Trải nghiệm Khách trước/Đăng nhập sau, Gói Slide Pro, Lưu Studio Đám Mây & Trung Tâm Quản Trị
+
+### Đã triển khai & áp dụng live trên Supabase (`fdapppgjraedfodwdbws`)
+- **Database Migration 005 & 006 (đã chạy live trên `fdapppgjraedfodwdbws`):**
+  - `20261224000500_oauth_profile_trigger.sql`: cập nhật `handle_new_user()` hỗ trợ OAuth (GitHub/Google) tự lấy tên hiển thị & username không xung đột.
+  - `20261224000600_guest_premium_cloud_admin.sql`:
+    - Mở quyền đọc công khai an toàn cho khách (`anon`) chỉ trên bài viết `visibility = 'public'`, media/lượt thích/bình luận của bài công khai và cột hiển thị cơ bản của `profiles` (ẩn hoàn toàn `is_admin`, bài riêng tư/bạn bè, tin nhắn, thông báo, chặn).
+    - Tạo 4 bảng mới đều bật RLS: `subscription_plans` (3 gói: `Miễn phí`, `Slide Pro`, `Creator Plus`), `user_subscriptions`, `upgrade_requests`, `studio_documents` (DB-12 kèm trigger `enforce_studio_doc_quota`), `admin_audit_logs` (DB-01), cộng cột `resolved_by`/`resolved_at` trên `reports` và RPC `admin_set_user_admin`.
+  - Cấp quyền `is_admin = true` và gói `creator_plus` cho tài khoản chủ dự án `@ngotien` trên Supabase live.
+- **Trải nghiệm "Dùng trước — Đăng nhập sau" (Guest-First):**
+  - Cập nhật `src/middleware.ts`, `src/app/page.tsx`, `src/app/(app)/layout.tsx`, `AppShell`, `SocialHeader`, `FeedPage`, `VideosPage`, `StudioPage`, `Posts/[id]`, `Profile/[username]`, `Music`, `Games`, `Shop`, `Arena`: khách truy cập `https://saigondualuoi.vercel.app` vào thẳng Bảng tin, xem Thước phim công khai, mở ngay **Studio tạo Slide & Word** và xem bảng giá **Slide Pro** không cần đăng nhập trước; các thao tác tương tác hoặc vùng riêng tư (`/messages`, `/notifications`, `/friends`, `/saved`, `/settings`, `/admin`) mới yêu cầu đăng nhập.
+- **Hệ thống gói Slide Pro & Lưu trữ Studio đám mây:**
+  - `src/app/(app)/pricing/page.tsx` & `PricingClient`: trang bảng giá chi tiết (`Miễn phí` 0đ, `Slide Pro` 79.000đ/tháng, `Creator Plus` 149.000đ/tháng, chọn chu kỳ tháng/năm, bảng so sánh tính năng, gửi yêu cầu nâng hạng lưu vào `upgrade_requests` minh bạch — chưa thu thẻ tự động).
+  - `DocumentStudio` + `src/lib/studio-plans.ts` + `src/app/actions/subscriptions.ts`: phân hạng 40 mẫu Miễn phí & 24 mẫu độc quyền Slide Pro (xem trước tự do, khóa chọn mẫu Pro với người chưa nâng hạng), thêm nút **Lưu đám mây** và hộp thoại **Tài liệu đám mây** đồng bộ Supabase theo hạn mức gói.
+- **Trung tâm quản trị `/admin`:**
+  - `src/app/(app)/admin/page.tsx`, `AdminDashboard`, `src/app/actions/admin.ts`: chỉ mở cho tài khoản `is_admin = true` (`notFound()` với tài khoản thường); gồm thống kê KPI, duyệt/từ chối yêu cầu nâng hạng tự kích hoạt gói, quản lý người dùng & chuyển gói nhanh, chỉnh giá/hạn mức gói `subscription_plans` trực tiếp, xử lý báo cáo vi phạm và nhật ký kiểm tra `admin_audit_logs`.
+- **Auth & OAuth:**
+  - Kết nối thật **GitHub OAuth** (`saigondualuoi`) trên Supabase, cấu hình **URL Configuration** & **Minimum password length = 12**; ẩn các nút OAuth/SMS chưa kết nối khỏi giao diện đăng nhập; cải thiện dịch lỗi chờ gửi lại email xác thực.

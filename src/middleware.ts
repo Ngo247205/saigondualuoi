@@ -3,22 +3,13 @@ import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/env";
 
 const PROTECTED_PREFIXES = [
-  "/studio",
   "/security",
-  "/arena",
-  "/music",
-  "/games",
   "/privacy",
-  "/shop",
-  "/feed",
-  "/videos",
   "/messages",
   "/notifications",
   "/friends",
-  "/profile",
   "/settings",
   "/saved",
-  "/posts",
   "/admin",
 ];
 

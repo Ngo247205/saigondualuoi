@@ -92,6 +92,7 @@ export function authSiteOrigin(): string {
 }
 
 export function captchaRequired(): boolean {
+  if (process.env.AUTH_CAPTCHA_REQUIRED === "false") return false;
   return process.env.NODE_ENV === "production" || process.env.AUTH_CAPTCHA_REQUIRED === "true";
 }
 

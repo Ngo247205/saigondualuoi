@@ -18,7 +18,7 @@ export function PostFeed({
 }: {
   initialPosts: PostDTO[];
   initialCursor: string | null;
-  currentUserId: string;
+  currentUserId: string | null;
   authorId?: string;
   savedView?: boolean;
 }) {

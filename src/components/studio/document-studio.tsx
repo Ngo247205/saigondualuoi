@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import * as React from "react";
 import {
   AlertTriangle,
@@ -8,7 +9,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Cloud,
   Copy,
+  Crown,
   Download,
   Eye,
   EyeOff,
@@ -17,6 +20,7 @@ import {
   History,
   ImagePlus,
   LayoutTemplate,
+  Lock,
   Maximize2,
   Palette,
   Play,
@@ -34,7 +38,12 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import {
+  deleteStudioCloudDocAction,
+  loadStudioCloudDocAction,
+  saveStudioCloudDocAction,
+} from "@/app/actions/subscriptions";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -84,6 +93,8 @@ import {
   studioStyleTags,
   studioTemplates,
 } from "@/lib/studio-templates";
+import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, isProTemplate } from "@/lib/studio-plans";
+import type { StudioCloudDocSummary, UserEntitlement } from "@/lib/types";
 
 const DRAFT_KEY = "saigondualuoi-studio-v1";
 const HISTORY_KEY = "saigondualuoi-studio-history-v1";
@@ -103,13 +114,30 @@ interface ConfirmState {
   onConfirm: () => void;
 }
 
-export function DocumentStudio() {
+export function DocumentStudio({
+  entitlement,
+  initialCloudDocs = [],
+}: {
+  entitlement?: UserEntitlement;
+  initialCloudDocs?: StudioCloudDocSummary[];
+} = {}) {
+  const canUseProTemplates = entitlement ? entitlement.unlocksProTemplates : true;
+  const maxSlidesAllowed = entitlement ? entitlement.maxSlides : 30;
+  const isAuthenticated = entitlement ? entitlement.isAuthenticated : false;
+  const hasTierSystem = Boolean(entitlement);
+
   const [project, setProject] = React.useState<StudioProject | null>(null);
   const [draft, setDraft] = React.useState<StudioProject | null>(null);
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("Tất cả");
   const [styleTag, setStyleTag] = React.useState("Tất cả");
+  const [tierFilter, setTierFilter] = React.useState<"all" | "free" | "pro">("all");
   const [kind, setKind] = React.useState<"all" | "slides" | "document">("all");
+  const [proGateTemplate, setProGateTemplate] = React.useState<StudioTemplate | null>(null);
+  const [cloudDocs, setCloudDocs] = React.useState<StudioCloudDocSummary[]>(initialCloudDocs);
+  const [activeCloudDocId, setActiveCloudDocId] = React.useState<string | null>(null);
+  const [cloudOpen, setCloudOpen] = React.useState(false);
+  const [cloudBusy, setCloudBusy] = React.useState(false);
   const [active, setActive] = React.useState(0);
   const [tab, setTab] = React.useState<"content" | "design">("content");
   const [busy, setBusy] = React.useState(false);
@@ -281,10 +309,81 @@ export function DocumentStudio() {
   };
 
   const openTemplate = (template: StudioTemplate) => {
+    if (hasTierSystem && isProTemplate(template.id) && !canUseProTemplates) {
+      setPreviewTemplate(null);
+      setProGateTemplate(template);
+      return;
+    }
     setPreviewTemplate(null);
     askOverwriteIfNeeded(`dùng mẫu “${template.name}”`, () => {
+      setActiveCloudDocId(null);
       openProjectInEditor(createStudioProject(template));
     });
+  };
+
+  const handleSaveCloud = async () => {
+    if (!project) return;
+    if (!isAuthenticated) {
+      toast.info("Đăng nhập để lưu tài liệu Studio lên đám mây và mở trên mọi thiết bị.");
+      window.location.assign("/login?next=/studio");
+      return;
+    }
+    setCloudBusy(true);
+    try {
+      const result = await saveStudioCloudDocAction({ docId: activeCloudDocId, project });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.data) {
+        setActiveCloudDocId(result.data.id);
+        setCloudDocs((prev) => [
+          result.data!,
+          ...prev.filter((item) => item.id !== result.data!.id),
+        ]);
+      }
+      toast.success(result.message ?? "Đã lưu tài liệu lên đám mây.");
+    } catch {
+      toast.error("Không thể kết nối đám mây lúc này.");
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleOpenCloudDoc = async (docId: string) => {
+    setCloudBusy(true);
+    try {
+      const result = await loadStudioCloudDocAction(docId);
+      if (!result.ok || !result.data) {
+        toast.error(result.ok ? "Không mở được tài liệu." : result.error);
+        return;
+      }
+      setCloudOpen(false);
+      setActiveCloudDocId(result.data.id);
+      openProjectInEditor(result.data.project, `Đã mở tài liệu đám mây “${result.data.project.name}”.`);
+    } catch {
+      toast.error("Không thể tải tài liệu đám mây.");
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleDeleteCloudDoc = async (docId: string) => {
+    setCloudBusy(true);
+    try {
+      const result = await deleteStudioCloudDocAction(docId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setCloudDocs((prev) => prev.filter((item) => item.id !== docId));
+      if (activeCloudDocId === docId) setActiveCloudDocId(null);
+      toast.success(result.message ?? "Đã xóa tài liệu đám mây.");
+    } catch {
+      toast.error("Không thể xóa tài liệu lúc này.");
+    } finally {
+      setCloudBusy(false);
+    }
   };
 
   const openTemplatePreview = (template: StudioTemplate) => {
@@ -310,7 +409,12 @@ export function DocumentStudio() {
   };
 
   const newSlide = () => {
-    if (!project || project.slides.length >= 30) return;
+    if (!project || project.slides.length >= maxSlidesAllowed) {
+      if (project && project.slides.length >= maxSlidesAllowed && hasTierSystem && !canUseProTemplates) {
+        toast.info(`Gói ${entitlement?.planName} hỗ trợ tối đa ${maxSlidesAllowed} trang. Nâng cấp Slide Pro để tạo tới 50–100 trang.`);
+      }
+      return;
+    }
     const slide: StudioSlide = {
       id: crypto.randomUUID(),
       layout: "bullets",
@@ -676,6 +780,109 @@ export function DocumentStudio() {
     </Dialog>
   );
 
+  const proGateDialog = (
+    <Dialog open={Boolean(proGateTemplate)} onOpenChange={(open) => !open && setProGateTemplate(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-amber-500" aria-hidden="true" />
+            Mẫu độc quyền gói Slide Pro
+          </DialogTitle>
+          <DialogDescription>
+            Mẫu <strong>“{proGateTemplate?.name}”</strong> thuộc bộ {PRO_TEMPLATE_COUNT} mẫu cao
+            cấp của gói <strong>Slide Pro</strong>. Bạn có thể xem trước toàn bộ các trang miễn phí,
+            hoặc nâng hạng để mở khóa chỉnh sửa, xuất tệp và lưu tới 50–1.000 tài liệu trên đám mây.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setProGateTemplate(null)}>
+            Tiếp tục dùng 40 mẫu miễn phí
+          </Button>
+          <Link href="/pricing" className={buttonVariants({ variant: "gradient" })}>
+            <Crown className="h-4 w-4" aria-hidden="true" />
+            Xem gói Slide Pro
+          </Link>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const cloudDialog = (
+    <Dialog open={cloudOpen} onOpenChange={setCloudOpen}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Cloud className="h-5 w-5 text-primary" aria-hidden="true" />
+            Tài liệu Studio trên đám mây ({cloudDocs.length}/{entitlement?.maxCloudDocs ?? 0})
+          </DialogTitle>
+          <DialogDescription>
+            Đồng bộ an toàn trên cơ sở dữ liệu Supabase theo tài khoản của bạn.
+          </DialogDescription>
+        </DialogHeader>
+        {!isAuthenticated ? (
+          <div className="space-y-3 rounded-xl border bg-muted/40 p-4 text-sm">
+            <p className="text-muted-foreground">
+              Đăng nhập để lưu tài liệu lên đám mây và mở tiếp trên bất kỳ máy tính hay điện thoại nào.
+            </p>
+            <Link href="/login?next=/studio" className={buttonVariants({ variant: "gradient", size: "sm" })}>
+              Đăng nhập ngay
+            </Link>
+          </div>
+        ) : cloudDocs.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            Bạn chưa lưu tài liệu nào lên đám mây. Hãy mở một bài trong trình chỉnh sửa và bấm “Lưu đám mây”.
+          </p>
+        ) : (
+          <ul className="max-h-72 space-y-2 overflow-y-auto">
+            {cloudDocs.map((doc) => (
+              <li
+                key={doc.id}
+                className="flex items-center justify-between gap-2 rounded-xl border p-3 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{doc.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {doc.kind === "word" ? "Word (.docx)" : "PowerPoint (.pptx)"} · {doc.slide_count} trang
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={cloudBusy}
+                    onClick={() => void handleOpenCloudDoc(doc.id)}
+                  >
+                    Mở
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Xóa tài liệu ${doc.title}`}
+                    disabled={cloudBusy}
+                    onClick={() => void handleDeleteCloudDoc(doc.id)}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <DialogFooter>
+          <Link href="/pricing" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Crown className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+            Mở rộng dung lượng
+          </Link>
+          <Button type="button" variant="outline" size="sm" onClick={() => setCloudOpen(false)}>
+            Đóng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
   // =========================================================================
   // VIEW 1: QUICK CREATE + 64-TEMPLATE GALLERY
   // =========================================================================
@@ -683,6 +890,8 @@ export function DocumentStudio() {
     const normalizedQuery = query.trim().toLocaleLowerCase("vi");
     const filtered = studioTemplates.filter((template) => {
       if (kind !== "all" && template.kind !== kind) return false;
+      if (hasTierSystem && tierFilter === "free" && isProTemplate(template.id)) return false;
+      if (hasTierSystem && tierFilter === "pro" && !isProTemplate(template.id)) return false;
       if (category !== "Tất cả" && template.category !== category) return false;
       if (styleTag !== "Tất cả" && template.styleTag !== styleTag) return false;
       if (!normalizedQuery) return true;
@@ -726,6 +935,29 @@ export function DocumentStudio() {
             </div>
           </div>
           <div className="studio-top-actions">
+            {hasTierSystem && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCloudOpen(true)}
+              >
+                <Cloud className="h-4 w-4" aria-hidden="true" />
+                Đám mây ({cloudDocs.length}/{entitlement?.maxCloudDocs ?? 0})
+              </Button>
+            )}
+            {hasTierSystem && (
+              <Link
+                href="/pricing"
+                className={buttonVariants({
+                  variant: canUseProTemplates ? "secondary" : "gradient",
+                  size: "sm",
+                })}
+              >
+                <Crown className="h-4 w-4" aria-hidden="true" />
+                {canUseProTemplates ? entitlement?.planName ?? "Slide Pro" : "Nâng cấp Slide Pro"}
+              </Link>
+            )}
             {draft && (
               <Button
                 type="button"
@@ -769,6 +1001,26 @@ export function DocumentStudio() {
                 </button>
               ))}
             </div>
+            {hasTierSystem && (
+              <div className="studio-kind-tabs" role="group" aria-label="Lọc theo hạng mẫu">
+                {(
+                  [
+                    ["all", "Mọi hạng"],
+                    ["free", `Miễn phí (${FREE_TEMPLATE_COUNT})`],
+                    ["pro", `Slide Pro (${PRO_TEMPLATE_COUNT})`],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={tierFilter === value}
+                    onClick={() => setTierFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="studio-filter-row">
@@ -865,13 +1117,22 @@ export function DocumentStudio() {
                       </div>
                     )}
                     <span className="studio-card-badge">
+                      {hasTierSystem && isProTemplate(template.id) ? "★ Slide Pro · " : ""}
                       {template.styleTag} · {preview.slides.length} {template.kind === "slides" ? "slide" : "mục"}
                     </span>
                   </div>
 
                   <div className="studio-template-meta">
                     <div className="min-w-0">
-                      <h4>{template.name}</h4>
+                      <h4 className="flex items-center gap-1.5">
+                        <span className="truncate">{template.name}</span>
+                        {hasTierSystem && isProTemplate(template.id) ? (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                            <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                            Pro
+                          </span>
+                        ) : null}
+                      </h4>
                       <span>
                         {template.category} · {template.kind === "slides" ? "PowerPoint" : "Word"}
                       </span>
@@ -889,12 +1150,19 @@ export function DocumentStudio() {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant={hasTierSystem && isProTemplate(template.id) && !canUseProTemplates ? "secondary" : "outline"}
                         size="sm"
                         aria-label={`Dùng mẫu ${template.name}`}
                         onClick={() => openTemplate(template)}
                       >
-                        Dùng mẫu
+                        {hasTierSystem && isProTemplate(template.id) && !canUseProTemplates ? (
+                          <>
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            Slide Pro
+                          </>
+                        ) : (
+                          "Dùng mẫu"
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -923,9 +1191,11 @@ export function DocumentStudio() {
           )}
 
           <p className="studio-local-note">
-            Soạn và xuất tệp trực tiếp trên trình duyệt. Bản nháp tự lưu trên thiết bị hiện tại; hãy tải tệp JSON để sao lưu riêng. Phạm vi hiện tại chưa hỗ trợ đồng bộ đám mây, cộng tác nhiều người trực tuyến hoặc nhập tệp .pptx/.docx có sẵn.
+            Soạn và xuất tệp .pptx/.docx chỉnh sửa được trực tiếp trên trình duyệt. Bản nháp tự lưu trên thiết bị hiện tại; tài khoản đăng nhập có thể lưu trữ đám mây trên Supabase theo hạn mức gói (Miễn phí: 3 bài · Slide Pro: 50 bài · Creator Plus: 1.000 bài).
           </p>
         </div>
+        {proGateDialog}
+        {cloudDialog}
 
         {/* Template Preview Modal */}
         <Dialog open={Boolean(previewTemplate)} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
@@ -1070,6 +1340,30 @@ export function DocumentStudio() {
         </div>
 
         <div className="studio-export-actions">
+          {hasTierSystem && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy || cloudBusy}
+              onClick={() => void handleSaveCloud()}
+            >
+              <Cloud className="h-4 w-4" aria-hidden="true" />
+              {cloudBusy ? "Đang lưu…" : activeCloudDocId ? "Cập nhật đám mây" : "Lưu đám mây"}
+            </Button>
+          )}
+          {hasTierSystem && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setCloudOpen(true)}
+            >
+              <FolderOpen className="h-4 w-4" aria-hidden="true" />
+              Đám mây ({cloudDocs.length})
+            </Button>
+          )}
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setFindOpen(true)}>
             <Replace className="h-4 w-4" aria-hidden="true" />
             Tìm & Thay thế
@@ -1141,13 +1435,13 @@ export function DocumentStudio() {
         <aside className="studio-pages">
           <div className="studio-pages-title">
             <strong>
-              {project.kind === "slides" ? "Các slide" : "Các mục"} ({project.slides.length}/30)
+              {project.kind === "slides" ? "Các slide" : "Các mục"} ({project.slides.length}/{maxSlidesAllowed})
             </strong>
             <button
               type="button"
               aria-label="Thêm trang mới"
               title="Thêm trang mới"
-              disabled={project.slides.length >= 30 || busy}
+              disabled={project.slides.length >= maxSlidesAllowed || busy}
               onClick={newSlide}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1855,6 +2149,8 @@ export function DocumentStudio() {
         </DialogContent>
       </Dialog>
 
+      {proGateDialog}
+      {cloudDialog}
       {confirmDialog}
       {fileInputs}
     </section>

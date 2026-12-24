@@ -6,7 +6,8 @@ import { PostComposer } from "@/components/posts/post-composer";
 import { PostFeed } from "@/components/posts/post-feed";
 import { ProfileActions } from "@/components/profile/profile-actions";
 import { Avatar } from "@/components/ui/avatar";
-import { requireProfile } from "@/lib/auth";
+import { buttonVariants } from "@/components/ui/button";
+import { getCurrentProfile } from "@/lib/auth";
 import { fetchPosts, getProfilePageData } from "@/lib/queries";
 import { formatRelativeTime } from "@/lib/format";
 
@@ -19,12 +20,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProfilePage({ params }: { params: Params }) {
   const { username } = await params;
-  const viewer = await requireProfile();
-  const data = await getProfilePageData(username, viewer.id);
+  const viewer = await getCurrentProfile();
+  const data = await getProfilePageData(username, viewer?.id ?? null);
   if (!data) notFound();
 
   const { profile, friendship, blocked_by_me, has_blocked_me } = data;
-  const isSelf = profile.id === viewer.id;
+  const isSelf = Boolean(viewer && profile.id === viewer.id);
   const { posts, nextCursor } = await fetchPosts({ authorId: profile.id, limit: 8 });
 
   return (
@@ -56,14 +57,23 @@ export default async function ProfilePage({ params }: { params: Params }) {
               ring
               className="border-4 border-card"
             />
-            <ProfileActions
-              targetId={profile.id}
-              targetUsername={profile.username}
-              isSelf={isSelf}
-              friendship={friendship}
-              blockedByMe={blocked_by_me}
-              hasBlockedMe={has_blocked_me}
-            />
+            {viewer ? (
+              <ProfileActions
+                targetId={profile.id}
+                targetUsername={profile.username}
+                isSelf={isSelf}
+                friendship={friendship}
+                blockedByMe={blocked_by_me}
+                hasBlockedMe={has_blocked_me}
+              />
+            ) : (
+              <Link
+                href={`/login?next=${encodeURIComponent(`/profile/${profile.username}`)}`}
+                className={buttonVariants({ variant: "gradient", size: "sm" })}
+              >
+                Đăng nhập để kết bạn
+              </Link>
+            )}
           </div>
 
           <div className="mt-3 space-y-1">
@@ -98,12 +108,12 @@ export default async function ProfilePage({ params }: { params: Params }) {
         <span className="text-xs text-muted-foreground">{profile.display_name}</span>
       </div>
 
-      {isSelf ? <PostComposer profile={viewer} /> : null}
+      {isSelf && viewer ? <PostComposer profile={viewer} /> : null}
 
       <PostFeed
         initialPosts={posts}
         initialCursor={nextCursor}
-        currentUserId={viewer.id}
+        currentUserId={viewer?.id ?? null}
         authorId={profile.id}
       />
     </div>

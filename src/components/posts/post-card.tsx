@@ -62,11 +62,11 @@ export function PostCard({
   currentUserId,
 }: {
   post: PostDTO;
-  currentUserId: string;
+  currentUserId: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isOwner = post.author.id === currentUserId;
+  const isOwner = Boolean(currentUserId && post.author.id === currentUserId);
 
   const [liked, setLiked] = React.useState(post.liked_by_me);
   const [likeCount, setLikeCount] = React.useState(post.like_count);
@@ -105,6 +105,11 @@ export function PostCard({
   };
 
   const handleLike = () => {
+    if (!currentUserId) {
+      toast.info("Đăng nhập để thả cảm xúc cho bài viết.");
+      router.push(`/login?next=${encodeURIComponent(pathname || "/feed")}`);
+      return;
+    }
     if (likePending) return;
     const next = !liked;
     setLiked(next);
@@ -129,6 +134,11 @@ export function PostCard({
   };
 
   const handleBookmark = () => {
+    if (!currentUserId) {
+      toast.info("Đăng nhập để lưu bài viết vào bộ sưu tập.");
+      router.push(`/login?next=${encodeURIComponent(pathname || "/feed")}`);
+      return;
+    }
     if (bookmarkPending) return;
     const next = !bookmarked;
     setBookmarked(next);
