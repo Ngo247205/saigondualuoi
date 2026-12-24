@@ -60,6 +60,12 @@
   --aura-rgb: 16, 185, 129;
   --aura-soft: rgba(16, 185, 129, 0.15);
 }
+.social-app[data-section="producer"] {
+  --aura-from: #10b981;
+  --aura-to: #8b5cf6;
+  --aura-rgb: 16, 185, 129;
+  --aura-soft: rgba(16, 185, 129, 0.16);
+}
 .social-app[data-section="games"] {
   --aura-from: #3b82f6;
   --aura-to: #9333ea;

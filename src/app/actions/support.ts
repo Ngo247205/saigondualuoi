@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
-import { allowAuthAttempt, clientIpFromHeaders } from "@/lib/auth-security";
+import {
+  allowAuthAttempt,
+  captchaInput,
+  captchaRequired,
+  clientIpFromHeaders,
+} from "@/lib/auth-security";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,6 +64,33 @@ export async function submitSupportTicketAction(
       ok: false,
       error: "Bạn vừa gửi nhiều yêu cầu liên tiếp. Vui lòng đợi ít phút trước khi gửi tiếp.",
     };
+  }
+
+  const token = captchaInput(formData);
+  if (captchaRequired() && (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || !token)) {
+    return {
+      ok: false,
+      error: "Hoàn thành bước xác minh chống bot trước khi gửi yêu cầu hỗ trợ.",
+    };
+  }
+  if (token && process.env.TURNSTILE_SECRET_KEY) {
+    try {
+      const verifyBody = new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY,
+        response: token,
+        ...(ip && ip !== "unknown" ? { remoteip: ip } : {}),
+      });
+      const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        body: verifyBody,
+      });
+      const verifyJson = (await verifyRes.json()) as { success?: boolean };
+      if (!verifyJson.success) {
+        return { ok: false, error: "Xác minh chống bot không hợp lệ hoặc đã hết hạn." };
+      }
+    } catch {
+      return { ok: false, error: "Không thể xác minh chống bot lúc này. Vui lòng thử lại." };
+    }
   }
 
   const parsed = supportTicketSchema.safeParse({
@@ -157,12 +189,13 @@ export async function adminReplySupportTicketAction(input: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Cần đăng nhập quản trị." };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!profile?.is_admin) return { ok: false, error: "Bạn không có quyền quản trị." };
+  const [{ data: profile }, { data: aal }] = await Promise.all([
+    supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+  if (!profile?.is_admin || aal?.currentLevel !== "aal2") {
+    return { ok: false, error: "Tài khoản quản trị bắt buộc xác minh 2 bước (2FA) trước khi thao tác." };
+  }
 
   const parsed = adminReplySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Nội dung phản hồi không hợp lệ." };

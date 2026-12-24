@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminDashboard, type AdminReportRow, type AdminSupportRow, type AdminUserRow } from "@/components/admin/admin-dashboard";
+import { AdminMfaGate } from "@/components/admin/admin-mfa-gate";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscriptionPlans } from "@/lib/subscriptions";
@@ -13,6 +14,17 @@ export default async function AdminPage() {
   if (!profile.is_admin) notFound();
 
   const supabase = await createClient();
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== "aal2") {
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const verified = (factors?.totp ?? []).find((f) => f.status === "verified");
+    return (
+      <AdminMfaGate
+        hasVerifiedFactor={Boolean(verified)}
+        verifiedFactorId={verified?.id ?? null}
+      />
+    );
+  }
 
   const [
     { data: profilesData },

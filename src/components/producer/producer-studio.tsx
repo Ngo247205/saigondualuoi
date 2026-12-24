@@ -1,0 +1,1393 @@
+"use client";
+
+import * as React from "react";
+import {
+  AudioWaveform,
+  Copy,
+  Download,
+  ExternalLink,
+  FileAudio,
+  FileText,
+  Info,
+  Layers,
+  Mic,
+  Music2,
+  Pause,
+  Play,
+  Plus,
+  Radio,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Square,
+  Trash2,
+  Upload,
+  Volume2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  analyzeAudioBuffer,
+  CHORD_PRESETS,
+  encodeWav16,
+  exportChordSheetText,
+  exportChordsToMidi,
+  formatChordName,
+  formatMidiNoteName,
+  getChordMidiNotes,
+  midiToFreq,
+  NOTE_NAMES,
+  QUALITY_LABELS,
+  splitVocalAndBeat,
+  type ChordBar,
+  type ChordQuality,
+  type RhythmPattern,
+  type SplitAudioStems,
+} from "@/lib/producer-music";
+
+const ALL_QUALITIES: ChordQuality[] = [
+  "maj",
+  "min",
+  "maj7",
+  "min7",
+  "7",
+  "sus2",
+  "sus4",
+  "dim",
+  "add9",
+];
+
+const PATTERN_LABELS: Record<RhythmPattern, string> = {
+  block: "Block Chords (Đệm nền)",
+  pulse: "EDM / Vinahouse Pulse",
+  arp: "Arpeggio (Rải nốt)",
+  ballad: "Ballad Broken (Êm ái)",
+};
+
+const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function safeSlug(input: string): string {
+  const cleaned = input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return cleaned || "saigondualuoi-producer";
+}
+
+function formatSec(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
+
+export function ProducerStudio() {
+  const [activeTab, setActiveTab] = React.useState<"chords" | "vocal">("chords");
+
+  // =========================================================================
+  // TAB 1 STATE: Chordify Analyzer + FL Studio Piano Roll & MIDI Builder
+  // =========================================================================
+  const [projectTitle, setProjectTitle] = React.useState("V-Pop Ballad Cảm Xúc");
+  const [bpm, setBpm] = React.useState(84);
+  const [keyLabel, setKeyLabel] = React.useState("C Major");
+  const [pattern, setPattern] = React.useState<RhythmPattern>("ballad");
+  const [includeBass, setIncludeBass] = React.useState(true);
+  const [metronome, setMetronome] = React.useState(false);
+  const [flNotation, setFlNotation] = React.useState(true);
+  const [bars, setBars] = React.useState<ChordBar[]>(() =>
+    CHORD_PRESETS[0].bars.map((b, i) => ({ ...b, id: `init-${i}` })),
+  );
+  const [selectedBarIdx, setSelectedBarIdx] = React.useState(0);
+  const [isPlayingChords, setIsPlayingChords] = React.useState(false);
+  const [playingBarIdx, setPlayingBarIdx] = React.useState<number | null>(null);
+  const [analyzingAudio, setAnalyzingAudio] = React.useState(false);
+
+  const chordAudioCtxRef = React.useRef<AudioContext | null>(null);
+  const playTimerRef = React.useRef<number | null>(null);
+  const chordFileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // =========================================================================
+  // TAB 2 STATE: Vocal Remover / Beat Splitter & Local Video Audio Extractor
+  // =========================================================================
+  const [sourceFileName, setSourceFileName] = React.useState<string>("");
+  const [sourceBuffer, setSourceBuffer] = React.useState<AudioBuffer | null>(null);
+  const [stems, setStems] = React.useState<SplitAudioStems | null>(null);
+  const [splitting, setSplitting] = React.useState(false);
+  const [vocalGain, setVocalGain] = React.useState(0); // Default Karaoke / Beat mode: vocal muted, beat 100%
+  const [beatGain, setBeatGain] = React.useState(100);
+  const [playbackRate, setPlaybackRate] = React.useState(1.0);
+  const [isPlayingStem, setIsPlayingStem] = React.useState(false);
+  const [stemOffset, setStemOffset] = React.useState(0);
+  const [stemCurrentTime, setStemCurrentTime] = React.useState(0);
+
+  const stemCtxRef = React.useRef<AudioContext | null>(null);
+  const instNodeRef = React.useRef<AudioBufferSourceNode | null>(null);
+  const vocNodeRef = React.useRef<AudioBufferSourceNode | null>(null);
+  const instGainNodeRef = React.useRef<GainNode | null>(null);
+  const vocGainNodeRef = React.useRef<GainNode | null>(null);
+  const stemStartWallRef = React.useRef<number>(0);
+  const stemRafRef = React.useRef<number | null>(null);
+  const waveCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const vocalFileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const safeSelectedIdx = Math.min(selectedBarIdx, Math.max(0, bars.length - 1));
+  const selectedBar = bars[safeSelectedIdx];
+
+  // Clean up audio nodes on unmount
+  React.useEffect(() => {
+    return () => {
+      if (playTimerRef.current) window.clearTimeout(playTimerRef.current);
+      if (stemRafRef.current) cancelAnimationFrame(stemRafRef.current);
+      try {
+        instNodeRef.current?.stop();
+        vocNodeRef.current?.stop();
+      } catch {
+        // ignore already stopped
+      }
+      void chordAudioCtxRef.current?.close();
+      void stemCtxRef.current?.close();
+    };
+  }, []);
+
+  // =========================================================================
+  // Web Audio Polyphonic Synth for Chord Preview & Piano Keys
+  // =========================================================================
+  const ensureChordCtx = () => {
+    if (!chordAudioCtxRef.current || chordAudioCtxRef.current.state === "closed") {
+      chordAudioCtxRef.current = new AudioContext();
+    }
+    if (chordAudioCtxRef.current.state === "suspended") {
+      void chordAudioCtxRef.current.resume();
+    }
+    return chordAudioCtxRef.current;
+  };
+
+  const playNote = React.useCallback((midi: number, durationSec = 0.7, gainPeak = 0.14, delaySec = 0) => {
+    const ctx = ensureChordCtx();
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    osc.type = "triangle";
+    osc2.type = "sine";
+    const freq = midiToFreq(midi);
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(750, now + durationSec);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + durationSec + 0.04);
+    osc2.stop(now + durationSec + 0.04);
+  }, []);
+
+  const playClick = React.useCallback((accent: boolean, delaySec = 0) => {
+    const ctx = ensureChordCtx();
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(accent ? 1320 : 880, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }, []);
+
+  const auditionBar = React.useCallback(
+    (bar: ChordBar, currentBpm: number, pat: RhythmPattern, withBass: boolean, withMetro: boolean) => {
+      const beatSec = 60 / currentBpm;
+      const barSec = beatSec * bar.beats;
+      const notes = getChordMidiNotes(bar);
+      const bassMidi = Math.max(28, notes[0] - 12);
+
+      if (pat === "block") {
+        notes.forEach((m, i) => playNote(m, barSec * 0.92, 0.11, i * 0.02));
+      } else if (pat === "pulse") {
+        for (let b = 0; b < bar.beats; b += 1) {
+          notes.forEach((m) => playNote(m, beatSec * 0.65, b === 0 ? 0.11 : 0.08, b * beatSec));
+        }
+      } else if (pat === "arp") {
+        const steps = bar.beats * 2;
+        for (let s = 0; s < steps; s += 1) {
+          playNote(notes[s % notes.length], beatSec * 0.55, 0.13, s * (beatSec / 2));
+        }
+      } else {
+        for (let h = 0; h < 2; h += 1) {
+          notes.forEach((m, i) =>
+            playNote(m, barSec * 0.48, h === 0 ? 0.11 : 0.085, h * (barSec / 2) + i * (beatSec / 4)),
+          );
+        }
+      }
+
+      if (withBass) {
+        playNote(bassMidi, barSec * 0.9, 0.16, 0);
+      }
+      if (withMetro) {
+        for (let b = 0; b < bar.beats; b += 1) {
+          playClick(b === 0, b * beatSec);
+        }
+      }
+    },
+    [playClick, playNote],
+  );
+
+  const stopChordPlayback = React.useCallback(() => {
+    if (playTimerRef.current) {
+      window.clearTimeout(playTimerRef.current);
+      playTimerRef.current = null;
+    }
+    setIsPlayingChords(false);
+    setPlayingBarIdx(null);
+  }, []);
+
+  const togglePlayProgression = () => {
+    if (isPlayingChords) {
+      stopChordPlayback();
+      return;
+    }
+    if (bars.length === 0) return;
+    setIsPlayingChords(true);
+
+    let cursor = safeSelectedIdx;
+    const step = () => {
+      const currentBar = bars[cursor];
+      if (!currentBar) {
+        stopChordPlayback();
+        return;
+      }
+      setPlayingBarIdx(cursor);
+      setSelectedBarIdx(cursor);
+      auditionBar(currentBar, bpm, pattern, includeBass, metronome);
+      const barMs = (60 / bpm) * currentBar.beats * 1000;
+      cursor = (cursor + 1) % bars.length;
+      playTimerRef.current = window.setTimeout(step, barMs);
+    };
+    step();
+  };
+
+  const applyPreset = (presetId: string) => {
+    const preset = CHORD_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    stopChordPlayback();
+    setProjectTitle(preset.name);
+    setBpm(preset.bpm);
+    setKeyLabel(preset.keyLabel);
+    setPattern(preset.pattern);
+    setBars(preset.bars.map((b, idx) => ({ ...b, id: `${preset.id}-${idx}-${Date.now()}` })));
+    setSelectedBarIdx(0);
+    toast.success(`Đã nạp mẫu hợp âm “${preset.name}” (${preset.bpm} BPM).`);
+  };
+
+  const updateSelectedBar = (patch: Partial<ChordBar>) => {
+    setBars((prev) => {
+      const next = prev.map((b, idx) => (idx === safeSelectedIdx ? { ...b, ...patch } : b));
+      const updated = next[safeSelectedIdx];
+      if (updated && !isPlayingChords) {
+        auditionBar(updated, bpm, "block", includeBass, false);
+      }
+      return next;
+    });
+  };
+
+  const addBar = () => {
+    if (bars.length >= 32) {
+      toast.info("Tối đa 32 ô nhịp mỗi vòng hợp âm.");
+      return;
+    }
+    const base = selectedBar ?? { root: 0, quality: "maj" as ChordQuality, octave: 4, inversion: 0 as const, beats: 4 };
+    const nextBar: ChordBar = {
+      id: `bar-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      root: base.root,
+      quality: base.quality,
+      octave: base.octave,
+      inversion: base.inversion,
+      beats: 4,
+    };
+    setBars((prev) => [...prev, nextBar]);
+    setSelectedBarIdx(bars.length);
+  };
+
+  const removeBar = (index: number) => {
+    if (bars.length <= 1) return;
+    stopChordPlayback();
+    setBars((prev) => prev.filter((_, i) => i !== index));
+    setSelectedBarIdx((prev) => Math.max(0, Math.min(prev, bars.length - 2)));
+  };
+
+  const runChordAnalysisOnBuffer = (buffer: AudioBuffer, name: string) => {
+    stopChordPlayback();
+    const res = analyzeAudioBuffer(buffer);
+    setProjectTitle(name.replace(/\.[^.]+$/, "") || "Phân tích hợp âm");
+    setBpm(res.bpm);
+    setKeyLabel(res.keyLabel);
+    setBars(res.bars);
+    setSelectedBarIdx(0);
+    setActiveTab("chords");
+    toast.success(
+      `Đã phân tích xong: ${res.bpm} BPM · Tông ước lượng ${res.keyLabel} · ${res.bars.length} ô nhịp!`,
+    );
+  };
+
+  const handleAnalyzeAudioFile = async (file: File) => {
+    if (file.size > 60 * 1024 * 1024) {
+      toast.error("Tệp tối đa 60 MB để xử lý mượt trong trình duyệt.");
+      return;
+    }
+    setAnalyzingAudio(true);
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const ctx = ensureChordCtx();
+      const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+      runChordAnalysisOnBuffer(decoded, file.name);
+      // Also store into Vocal tab so user can immediately split vocal/beat without re-uploading!
+      setSourceFileName(file.name);
+      setSourceBuffer(decoded);
+      setStems(splitVocalAndBeat(ctx, decoded));
+      setStemOffset(0);
+      setStemCurrentTime(0);
+    } catch {
+      toast.error("Không thể giải mã âm thanh từ tệp này. Hãy dùng MP3, WAV, OGG, M4A hoặc MP4/WEBM có âm thanh.");
+    } finally {
+      setAnalyzingAudio(false);
+    }
+  };
+
+  const handleExportMidi = () => {
+    if (bars.length === 0) return;
+    const blob = exportChordsToMidi(bars, bpm, {
+      pattern,
+      includeBass,
+      title: projectTitle,
+    });
+    triggerDownload(blob, `${safeSlug(projectTitle)}-${bpm}bpm-flstudio.mid`);
+    toast.success("Đã xuất tệp MIDI (.mid)! Kéo thả trực tiếp vào Piano Roll trong FL Studio.");
+  };
+
+  const handleExportChordSheet = () => {
+    if (bars.length === 0) return;
+    const blob = exportChordSheetText(bars, bpm, projectTitle);
+    triggerDownload(blob, `${safeSlug(projectTitle)}-chords.txt`);
+    toast.success("Đã tải bảng hợp âm (.txt).");
+  };
+
+  // =========================================================================
+  // TAB 2: Vocal / Beat Splitter Playback & Waveform
+  // =========================================================================
+  const stopStemPlayback = React.useCallback(() => {
+    if (stemRafRef.current) {
+      cancelAnimationFrame(stemRafRef.current);
+      stemRafRef.current = null;
+    }
+    try {
+      instNodeRef.current?.stop();
+      vocNodeRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    instNodeRef.current = null;
+    vocNodeRef.current = null;
+    setIsPlayingStem(false);
+  }, []);
+
+  // Update live mix gains while playing
+  React.useEffect(() => {
+    if (instGainNodeRef.current) instGainNodeRef.current.gain.value = beatGain / 100;
+    if (vocGainNodeRef.current) vocGainNodeRef.current.gain.value = vocalGain / 100;
+  }, [beatGain, vocalGain]);
+
+  React.useEffect(() => {
+    if (instNodeRef.current) instNodeRef.current.playbackRate.value = playbackRate;
+    if (vocNodeRef.current) vocNodeRef.current.playbackRate.value = playbackRate;
+  }, [playbackRate]);
+
+  // Draw waveform preview whenever sourceBuffer or playhead changes
+  React.useEffect(() => {
+    const canvas = waveCanvasRef.current;
+    if (!canvas || !sourceBuffer) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const data = sourceBuffer.getChannelData(0);
+    const barCount = 120;
+    const step = Math.max(1, Math.floor(data.length / barCount));
+    const progress = sourceBuffer.duration > 0 ? stemCurrentTime / sourceBuffer.duration : 0;
+
+    for (let i = 0; i < barCount; i += 1) {
+      let peak = 0;
+      const start = i * step;
+      for (let j = 0; j < step; j += 16) {
+        const val = Math.abs(data[start + j] ?? 0);
+        if (val > peak) peak = val;
+      }
+      const barH = Math.max(4, peak * (height - 14));
+      const x = (i / barCount) * width;
+      const w = Math.max(2, width / barCount - 2);
+      const y = (height - barH) / 2;
+      const played = i / barCount <= progress;
+      ctx.fillStyle = played ? "#10b981" : "rgba(148, 163, 184, 0.35)";
+      ctx.fillRect(x, y, w, barH);
+    }
+  }, [sourceBuffer, stemCurrentTime]);
+
+  const startStemPlayback = (fromSec: number) => {
+    if (!stems || !sourceBuffer) return;
+    stopStemPlayback();
+    if (!stemCtxRef.current || stemCtxRef.current.state === "closed") {
+      stemCtxRef.current = new AudioContext();
+    }
+    const ctx = stemCtxRef.current;
+    if (ctx.state === "suspended") void ctx.resume();
+
+    const instSrc = ctx.createBufferSource();
+    const vocSrc = ctx.createBufferSource();
+    instSrc.buffer = stems.instrumental;
+    vocSrc.buffer = stems.vocal;
+    instSrc.playbackRate.value = playbackRate;
+    vocSrc.playbackRate.value = playbackRate;
+
+    const instGain = ctx.createGain();
+    const vocGain = ctx.createGain();
+    instGain.gain.value = beatGain / 100;
+    vocGain.gain.value = vocalGain / 100;
+
+    instSrc.connect(instGain);
+    vocSrc.connect(vocGain);
+    instGain.connect(ctx.destination);
+    vocGain.connect(ctx.destination);
+
+    const safeFrom = Math.max(0, Math.min(fromSec, Math.max(0, sourceBuffer.duration - 0.1)));
+    instSrc.start(0, safeFrom);
+    vocSrc.start(0, safeFrom);
+
+    instNodeRef.current = instSrc;
+    vocNodeRef.current = vocSrc;
+    instGainNodeRef.current = instGain;
+    vocGainNodeRef.current = vocGain;
+    stemStartWallRef.current = ctx.currentTime;
+    setStemOffset(safeFrom);
+    setIsPlayingStem(true);
+
+    const tick = () => {
+      if (!stemCtxRef.current || !sourceBuffer) return;
+      const elapsed = (stemCtxRef.current.currentTime - stemStartWallRef.current) * playbackRate;
+      const pos = safeFrom + elapsed;
+      if (pos >= sourceBuffer.duration) {
+        setStemCurrentTime(0);
+        setStemOffset(0);
+        stopStemPlayback();
+        return;
+      }
+      setStemCurrentTime(pos);
+      stemRafRef.current = requestAnimationFrame(tick);
+    };
+    stemRafRef.current = requestAnimationFrame(tick);
+  };
+
+  const handleLoadVocalFile = async (file: File) => {
+    if (file.size > 60 * 1024 * 1024) {
+      toast.error("Tệp tối đa 60 MB để xử lý mượt trong trình duyệt.");
+      return;
+    }
+    stopStemPlayback();
+    setSplitting(true);
+    try {
+      const buf = await file.arrayBuffer();
+      if (!stemCtxRef.current || stemCtxRef.current.state === "closed") {
+        stemCtxRef.current = new AudioContext();
+      }
+      const decoded = await stemCtxRef.current.decodeAudioData(buf.slice(0));
+      const split = splitVocalAndBeat(stemCtxRef.current, decoded);
+      setSourceFileName(file.name);
+      setSourceBuffer(decoded);
+      setStems(split);
+      setStemOffset(0);
+      setStemCurrentTime(0);
+      toast.success(`Đã tách xong Vocal & Beat từ “${file.name}”! Kéo thanh trượt để nghe thử.`);
+    } catch {
+      toast.error("Không thể giải mã âm thanh. Hỗ trợ MP3, WAV, OGG, M4A và file video cục bộ MP4/WEBM.");
+    } finally {
+      setSplitting(false);
+    }
+  };
+
+  const handleDownloadStem = (kind: "beat" | "vocal" | "original") => {
+    if (!sourceBuffer) return;
+    const target =
+      kind === "original" ? sourceBuffer : kind === "beat" ? stems?.instrumental : stems?.vocal;
+    if (!target) return;
+    const wavBlob = encodeWav16(target);
+    const suffix = kind === "original" ? "audio-extracted" : kind === "beat" ? "beat-instrumental" : "vocal-isolated";
+    triggerDownload(wavBlob, `${safeSlug(sourceFileName)}-${suffix}.wav`);
+    toast.success(`Đã tải xuống tệp WAV (${suffix}) sẵn sàng kéo vào FL Studio!`);
+  };
+
+  // Piano Roll pitch range: C3 (48) .. B5 (83)
+  const activeMidiSet = React.useMemo(
+    () => new Set(selectedBar ? getChordMidiNotes(selectedBar) : []),
+    [selectedBar],
+  );
+  const pianoKeys = React.useMemo(() => {
+    const keys: number[] = [];
+    for (let m = 48; m <= 79; m += 1) keys.push(m);
+    return keys;
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-12">
+      {/* Hidden file inputs */}
+      <input
+        ref={chordFileInputRef}
+        type="file"
+        accept="audio/*,video/mp4,video/webm"
+        className="sr-only"
+        aria-label="Tải nhạc hoặc video để phân tích hợp âm"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleAnalyzeAudioFile(f);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={vocalFileInputRef}
+        type="file"
+        accept="audio/*,video/mp4,video/webm"
+        className="sr-only"
+        aria-label="Tải nhạc hoặc video để tách Vocal và Beat"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleLoadVocalFile(f);
+          e.target.value = "";
+        }}
+      />
+
+      {/* Hero Header */}
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-slate-950 via-violet-950/90 to-emerald-950/80 p-6 text-white shadow-lg sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl space-y-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              saigondualuoi Producer Lab · Hỗ trợ FL Studio
+            </span>
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Phân tích hợp âm (Chordify) · Xuất MIDI FL Studio · Tách Vocal / Beat
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-300">
+              Tải bản nhạc hoặc video từ máy để tự động dò <strong>BPM & vòng hợp âm</strong>, vẽ
+              hợp âm trực quan trên <strong>FL Studio Piano Roll</strong> rồi xuất thẳng tệp{" "}
+              <strong>.mid</strong> kéo thả vào FL Studio, hoặc tách <strong>Vocal / Beat (.wav)</strong>{" "}
+              ngay trên trình duyệt mà không cần cài phần mềm.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={activeTab === "chords" ? "gradient" : "outline"}
+              className={activeTab === "chords" ? "" : "border-white/25 bg-white/10 text-white hover:bg-white/20"}
+              onClick={() => setActiveTab("chords")}
+            >
+              <Music2 className="h-4 w-4" aria-hidden="true" />
+              Hợp âm & MIDI FL Studio
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "vocal" ? "gradient" : "outline"}
+              className={activeTab === "vocal" ? "" : "border-white/25 bg-white/10 text-white hover:bg-white/20"}
+              onClick={() => setActiveTab("vocal")}
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              Tách Vocal / Beat & Video → WAV
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          TAB 1: CHORDIFY ANALYZER + FL STUDIO PIANO ROLL & MIDI EXPORTER
+         ===================================================================== */}
+      {activeTab === "chords" && (
+        <div className="space-y-6">
+          {/* Quick Presets + Audio Analyzer Upload Bar */}
+          <section className="rounded-3xl border bg-card p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold">
+                  <AudioWaveform className="h-5 w-5 text-emerald-500" aria-hidden="true" />
+                  Bước 1: Nạp nhạc để dò hợp âm tự động hoặc chọn vòng hợp âm Producer
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Hỗ trợ MP3, WAV, OGG, M4A và file video cục bộ MP4/WEBM (tự trích âm thanh, xử lý 100% cục bộ trên máy bạn).
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="gradient"
+                disabled={analyzingAudio}
+                onClick={() => chordFileInputRef.current?.click()}
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                {analyzingAudio ? "Đang dò BPM & hợp âm..." : "Tải file nhạc / video dò hợp âm"}
+              </Button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {CHORD_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset.id)}
+                  className="btn-luminous rounded-xl border bg-muted/40 px-3 py-2 text-left text-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10"
+                >
+                  <strong className="block text-foreground">{preset.name}</strong>
+                  <span className="text-[11px] text-muted-foreground">
+                    {preset.genre} · {preset.bpm} BPM · {preset.keyLabel}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Controls + Export MIDI to FL Studio */}
+          <section className="rounded-3xl border bg-card p-5 shadow-sm">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
+              <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1">
+                  <Label htmlFor="prod-title">Tên dự án / vòng hợp âm</Label>
+                  <Input
+                    id="prod-title"
+                    value={projectTitle}
+                    onChange={(e) => setProjectTitle(e.target.value)}
+                    maxLength={80}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="prod-bpm">Nhịp độ (BPM): {bpm}</Label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="prod-bpm"
+                      type="range"
+                      min={60}
+                      max={180}
+                      value={bpm}
+                      onChange={(e) => setBpm(Number(e.target.value))}
+                      className="w-full accent-emerald-500"
+                    />
+                    <Badge variant="secondary">{keyLabel}</Badge>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="prod-pattern">Kiểu rải hợp âm (MIDI Pattern)</Label>
+                  <select
+                    id="prod-pattern"
+                    value={pattern}
+                    onChange={(e) => setPattern(e.target.value as RhythmPattern)}
+                    className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    {(Object.entries(PATTERN_LABELS) as [RhythmPattern, string][]).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-4 text-xs font-medium">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={includeBass}
+                      onChange={(e) => setIncludeBass(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-500"
+                    />
+                    Kèm track Bass Root
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={metronome}
+                      onChange={(e) => setMetronome(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-500"
+                    />
+                    Metronome
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={flNotation}
+                      onChange={(e) => setFlNotation(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-500"
+                    />
+                    Quãng 8 FL Studio (C5)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="default" onClick={togglePlayProgression}>
+                  {isPlayingChords ? (
+                    <>
+                      <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+                      Dừng nghe thử
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      Nghe vòng hợp âm
+                    </>
+                  )}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={addBar}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Thêm ô nhịp
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={handleExportChordSheet}>
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  Tải Chord Sheet (.txt)
+                </Button>
+                <Button type="button" variant="gradient" onClick={handleExportMidi}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Xuất MIDI kéo vào FL Studio (.mid)
+                </Button>
+              </div>
+            </div>
+
+            {/* Chordify-Style Bar Timeline Grid */}
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Lưới hợp âm theo ô nhịp ({bars.length} ô nhịp · Bấm vào ô nhịp để sửa hợp âm)
+                </span>
+                <span>Kéo thả file .mid vào Piano Roll hoặc Channel Rack của FL Studio</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+                {bars.map((bar, idx) => {
+                  const isSel = idx === safeSelectedIdx;
+                  const isNow = idx === playingBarIdx;
+                  const chordLabel = formatChordName(bar.root, bar.quality);
+                  const noteNames = getChordMidiNotes(bar)
+                    .map((m) => formatMidiNoteName(m, flNotation))
+                    .join(" ");
+
+                  return (
+                    <div
+                      key={bar.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setSelectedBarIdx(idx);
+                        if (!isPlayingChords) auditionBar(bar, bpm, "block", includeBass, false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedBarIdx(idx);
+                          if (!isPlayingChords) auditionBar(bar, bpm, "block", includeBass, false);
+                        }
+                      }}
+                      className={`group relative cursor-pointer rounded-2xl border p-3 transition-all ${
+                        isNow
+                          ? "scale-[1.03] border-emerald-400 bg-gradient-to-br from-emerald-500/25 via-cyan-500/15 to-violet-500/20 shadow-lg shadow-emerald-500/25"
+                          : isSel
+                            ? "border-violet-500 bg-violet-500/10 ring-1 ring-violet-500/40"
+                            : "bg-muted/30 hover:border-primary/40 hover:bg-accent/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
+                        <span>BAR {String(idx + 1).padStart(2, "0")}</span>
+                        {bars.length > 1 ? (
+                          <button
+                            type="button"
+                            aria-label={`Xóa ô nhịp ${idx + 1}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeBar(idx);
+                            }}
+                            className="opacity-0 transition group-hover:opacity-100 hover:text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-xl font-extrabold tracking-tight">{chordLabel}</p>
+                      <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
+                        {noteNames}
+                      </p>
+                      {bar.confidence ? (
+                        <span className="mt-1 inline-block text-[9px] text-emerald-600 dark:text-emerald-400">
+                          Khớp ~{bar.confidence}%
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Selected Bar Editor + FL Studio Piano Roll Visualizer */}
+            {selectedBar ? (
+              <div className="mt-6 grid gap-5 lg:grid-cols-12">
+                {/* Left: Chord Inspector */}
+                <div className="space-y-4 rounded-2xl border bg-muted/20 p-4 lg:col-span-5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold">
+                      Sửa Bar {String(safeSelectedIdx + 1).padStart(2, "0")}:{" "}
+                      <span className="text-primary">
+                        {formatChordName(selectedBar.root, selectedBar.quality)}
+                      </span>
+                    </h3>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const copy = {
+                          ...selectedBar,
+                          id: `dup-${Date.now()}`,
+                        };
+                        setBars((prev) => [
+                          ...prev.slice(0, safeSelectedIdx + 1),
+                          copy,
+                          ...prev.slice(safeSelectedIdx + 1),
+                        ]);
+                        setSelectedBarIdx(safeSelectedIdx + 1);
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Nhân đôi
+                    </Button>
+                  </div>
+
+                  <div>
+                    <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+                      Nốt gốc (Root)
+                    </span>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {NOTE_NAMES.map((note, pc) => (
+                        <button
+                          key={note}
+                          type="button"
+                          onClick={() => updateSelectedBar({ root: pc })}
+                          className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                            selectedBar.root === pc
+                              ? "bg-primary text-primary-foreground shadow"
+                              : "border bg-card hover:bg-accent"
+                          }`}
+                        >
+                          {note}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+                      Loại hợp âm (Quality)
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ALL_QUALITIES.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => updateSelectedBar({ quality: q })}
+                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                            selectedBar.quality === q
+                              ? "bg-emerald-600 text-white shadow"
+                              : "border bg-card hover:bg-accent"
+                          }`}
+                        >
+                          {NOTE_NAMES[selectedBar.root]}
+                          {QUALITY_LABELS[q] || "maj"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <span className="mb-1 block font-semibold text-muted-foreground">
+                        Đảo thế (Inversion)
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {([0, 1, 2] as const).map((inv) => (
+                          <button
+                            key={inv}
+                            type="button"
+                            onClick={() => updateSelectedBar({ inversion: inv })}
+                            className={`rounded-lg py-1.5 font-semibold ${
+                              selectedBar.inversion === inv
+                                ? "bg-primary text-primary-foreground"
+                                : "border bg-card hover:bg-accent"
+                            }`}
+                          >
+                            {inv === 0 ? "Gốc" : `Đảo ${inv}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="mb-1 block font-semibold text-muted-foreground">
+                        Quãng 8 (Octave)
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[3, 4, 5].map((oct) => (
+                          <button
+                            key={oct}
+                            type="button"
+                            onClick={() => updateSelectedBar({ octave: oct })}
+                            className={`rounded-lg py-1.5 font-semibold ${
+                              selectedBar.octave === oct
+                                ? "bg-primary text-primary-foreground"
+                                : "border bg-card hover:bg-accent"
+                            }`}
+                          >
+                            Oct {flNotation ? oct + 1 : oct}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: FL Studio Style Piano Roll & Interactive Keyboard */}
+                <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/25 bg-[#1b222a] p-4 text-white lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Layers className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <strong className="text-sm">FL Studio Piano Roll Preview</strong>
+                    </div>
+                    <span className="font-mono text-xs text-emerald-300">
+                      Nốt vẽ:{" "}
+                      {getChordMidiNotes(selectedBar)
+                        .map((m) => formatMidiNoteName(m, flNotation))
+                        .join(" · ")}
+                    </span>
+                  </div>
+
+                  {/* Mini FL Studio Green Note Grid */}
+                  <div className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-[#141a21] p-3">
+                    <div className="space-y-1">
+                      {getChordMidiNotes(selectedBar)
+                        .slice()
+                        .reverse()
+                        .map((midi) => (
+                          <div key={midi} className="flex items-center gap-2">
+                            <span className="w-11 shrink-0 rounded bg-white/10 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-slate-200">
+                              {formatMidiNoteName(midi, flNotation)}
+                            </span>
+                            <div className="relative h-6 flex-1 rounded bg-[#1d2630]">
+                              <div
+                                className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded border border-emerald-200/70 bg-gradient-to-r from-emerald-400 to-teal-300 px-2 font-mono text-[10px] font-extrabold text-slate-950 shadow-sm"
+                              >
+                                {formatMidiNoteName(midi, flNotation)} · {PATTERN_LABELS[pattern].split(" ")[0]}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      {includeBass ? (
+                        <div className="flex items-center gap-2 pt-1">
+                          <span className="w-11 shrink-0 rounded bg-cyan-500/20 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-cyan-300">
+                            {formatMidiNoteName(Math.max(28, getChordMidiNotes(selectedBar)[0] - 12), flNotation)}
+                          </span>
+                          <div className="relative h-6 flex-1 rounded bg-[#1d2630]">
+                            <div className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded border border-cyan-200/60 bg-gradient-to-r from-cyan-400 to-sky-400 px-2 font-mono text-[10px] font-extrabold text-slate-950">
+                              BASS ROOT ({formatMidiNoteName(Math.max(28, getChordMidiNotes(selectedBar)[0] - 12), flNotation)})
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Interactive 2.5-Octave Piano Keyboard */}
+                  <div className="mt-3 overflow-x-auto pb-1">
+                    <div className="flex min-w-[520px] gap-0.5 rounded-xl bg-black/40 p-2">
+                      {pianoKeys.map((midi) => {
+                        const pc = midi % 12;
+                        const isBlack = BLACK_PCS.has(pc);
+                        const isPressed = activeMidiSet.has(midi);
+                        return (
+                          <button
+                            key={midi}
+                            type="button"
+                            title={formatMidiNoteName(midi, flNotation)}
+                            onClick={() => playNote(midi, 0.65, 0.16)}
+                            className={`flex flex-1 flex-col items-center justify-end rounded-b-md pb-1 text-[9px] font-bold transition ${
+                              isPressed
+                                ? "bg-emerald-400 text-slate-950 shadow-md shadow-emerald-400/50"
+                                : isBlack
+                                  ? "h-14 bg-slate-800 text-slate-400 hover:bg-slate-700"
+                                  : "h-20 bg-slate-100 text-slate-700 hover:bg-white"
+                            } ${isPressed ? (isBlack ? "h-14" : "h-20") : ""}`}
+                          >
+                            {isPressed || pc === 0 ? formatMidiNoteName(midi, flNotation) : ""}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    Mẹo FL Studio: bấm <strong>Xuất MIDI (.mid)</strong> → kéo thẳng file vừa tải vào
+                    kênh Piano/Synth (FL Keys, Flex, Serum…) trong FL Studio → chọn <em>Accept</em> để
+                    nạp đúng BPM và toàn bộ nốt hợp âm.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAB 2: VOCAL REMOVER / BEAT SPLITTER & LOCAL VIDEO → WAV EXTRACTOR
+         ===================================================================== */}
+      {activeTab === "vocal" && (
+        <div className="space-y-5">
+          <section className="rounded-3xl border bg-card p-6 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-2xl space-y-1.5">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  <Sliders className="h-5 w-5 text-violet-500" aria-hidden="true" />
+                  Tách Vocal / Beat & Trích xuất âm thanh từ Video cục bộ
+                </h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Tải trực tiếp tệp âm thanh (<strong>MP3, WAV, M4A, OGG</strong>) hoặc tệp video trên
+                  máy (<strong>MP4, WEBM</strong>) để tách riêng <strong>Beat / Nhạc nền</strong> (giữ
+                  trầm Sub-bass &lt; 150 Hz) và <strong>Vocal</strong> ngay trong trình duyệt, nghe
+                  trộn A/B rồi xuất <strong>.wav 16-bit</strong> kéo thẳng vào FL Studio.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="gradient"
+                disabled={splitting}
+                onClick={() => vocalFileInputRef.current?.click()}
+              >
+                <FileAudio className="h-4 w-4" aria-hidden="true" />
+                {splitting ? "Đang giải mã & tách track..." : "Chọn file nhạc / video từ máy"}
+              </Button>
+            </div>
+
+            {!sourceBuffer ? (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => vocalFileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") vocalFileInputRef.current?.click();
+                }}
+                className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-violet-500/30 bg-muted/20 px-6 py-12 text-center transition hover:border-violet-500/60 hover:bg-violet-500/5"
+              >
+                <Radio className="h-10 w-10 text-violet-500" aria-hidden="true" />
+                <p className="mt-3 text-sm font-bold">
+                  Bấm vào đây để chọn bài hát (.mp3 / .wav) hoặc video cục bộ (.mp4 / .webm)
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Xử lý 100% trên máy bạn (tối đa 60 MB) · Không gửi nhạc ra máy chủ ngoài
+                </p>
+              </div>
+            ) : (
+              <div className="mt-6 space-y-5 rounded-2xl border border-violet-500/20 bg-slate-950 p-5 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
+                      Đã tách 2 track thành công
+                    </p>
+                    <h3 className="text-base font-bold">{sourceFileName}</h3>
+                    <p className="text-xs text-slate-400">
+                      Thời lượng: {formatSec(sourceBuffer.duration)} · {sourceBuffer.sampleRate} Hz · Stereo
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                      onClick={() => runChordAnalysisOnBuffer(sourceBuffer, sourceFileName)}
+                    >
+                      <Music2 className="h-4 w-4" aria-hidden="true" />
+                      Dò hợp âm bài này →
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-slate-300 hover:bg-white/10 hover:text-white"
+                      onClick={() => {
+                        stopStemPlayback();
+                        setSourceBuffer(null);
+                        setStems(null);
+                        setSourceFileName("");
+                      }}
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      Chọn bài khác
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Waveform + Seek */}
+                <div className="space-y-2">
+                  <canvas
+                    ref={waveCanvasRef}
+                    width={960}
+                    height={92}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                      const targetSec = ratio * sourceBuffer.duration;
+                      setStemCurrentTime(targetSec);
+                      setStemOffset(targetSec);
+                      if (isPlayingStem) startStemPlayback(targetSec);
+                    }}
+                    className="h-24 w-full cursor-pointer rounded-xl bg-slate-900/90"
+                  />
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span>{formatSec(stemCurrentTime)}</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="gradient"
+                        onClick={() => {
+                          if (isPlayingStem) {
+                            setStemOffset(stemCurrentTime);
+                            stopStemPlayback();
+                          } else {
+                            startStemPlayback(stemOffset);
+                          }
+                        }}
+                      >
+                        {isPlayingStem ? (
+                          <>
+                            <Pause className="h-4 w-4" aria-hidden="true" />
+                            Tạm dừng
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-4 w-4" aria-hidden="true" />
+                            Nghe thử bản trộn
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <span>{formatSec(sourceBuffer.duration)}</span>
+                  </div>
+                </div>
+
+                {/* Dual-Stem Sliders (inspired by vocalremover.org) */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3.5">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="flex items-center gap-1.5 text-violet-300">
+                        <Mic className="h-4 w-4" aria-hidden="true" />
+                        Vocal (Giọng hát)
+                      </span>
+                      <span>{vocalGain}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={150}
+                      value={vocalGain}
+                      onChange={(e) => setVocalGain(Number(e.target.value))}
+                      aria-label="Âm lượng Vocal"
+                      className="mt-2.5 w-full accent-violet-400"
+                    />
+                  </div>
+
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="flex items-center gap-1.5 text-emerald-300">
+                        <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        Beat / Nhạc nền
+                      </span>
+                      <span>{beatGain}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={150}
+                      value={beatGain}
+                      onChange={(e) => setBeatGain(Number(e.target.value))}
+                      aria-label="Âm lượng Beat"
+                      className="mt-2.5 w-full accent-emerald-400"
+                    />
+                  </div>
+
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="text-cyan-300">Tốc độ / Pitch</span>
+                      <span>{playbackRate.toFixed(2)}x</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.75}
+                      max={1.25}
+                      step={0.05}
+                      value={playbackRate}
+                      onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                      aria-label="Tốc độ và cao độ"
+                      className="mt-2.5 w-full accent-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                {/* Quick Mix Presets + Real WAV Downloads */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVocalGain(0);
+                        setBeatGain(110);
+                      }}
+                      className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
+                    >
+                      Chỉ nghe Beat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVocalGain(120);
+                        setBeatGain(0);
+                      }}
+                      className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
+                    >
+                      Chỉ nghe Vocal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVocalGain(100);
+                        setBeatGain(100);
+                        setPlaybackRate(1.0);
+                      }}
+                      className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
+                    >
+                      Bản gốc cân bằng
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="gradient"
+                      onClick={() => handleDownloadStem("beat")}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Tải Beat (.wav)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                      onClick={() => handleDownloadStem("vocal")}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Tải Vocal (.wav)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                      onClick={() => handleDownloadStem("original")}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Trích âm thanh gốc (.wav)
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Honest Technical & Copyright Notice */}
+            <div className="mt-5 grid gap-3 md:grid-cols-2">
+              <div className="rounded-2xl border bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
+                <p className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <Info className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Lưu ý kỹ thuật tách Vocal cục bộ
+                </p>
+                <p className="mt-1">
+                  Công cụ tích hợp sẵn dùng DSP <strong>Mid-Side + giữ Sub-bass (&lt; 150 Hz)</strong>{" "}
+                  ngay trên trình duyệt (miễn phí, tức thì, bảo mật tuyệt đối). Với bản phối có reverb
+                  dày hoặc giọng lệch stereo, bạn có thể mở thêm công cụ AI chuyên sâu bên ngoài:
+                </p>
+                <a
+                  href="https://vocalremover.org/vi/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                >
+                  Mở VocalRemover.org (AI tách stem ngoài)
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+
+              <div className="rounded-2xl border bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
+                <p className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <Info className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  Bản quyền & An toàn người dùng
+                </p>
+                <p className="mt-1">
+                  saigondualuoi <strong>không nhúng công cụ tải lậu YouTube / y2mate</strong> để tránh
+                  vi phạm bản quyền và quảng cáo/mã độc bên thứ ba. Bạn hãy tải lên tệp nhạc hoặc video
+                  cục bộ (<code>.mp4</code>, <code>.webm</code>, <code>.mp3</code>, <code>.wav</code>)
+                  thuộc quyền sở hữu hợp pháp của bạn để trích xuất âm thanh <code>.wav</code> và phân
+                  tích hợp âm.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

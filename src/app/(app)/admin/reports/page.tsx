@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { AdminMfaGate } from "@/components/admin/admin-mfa-gate";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
@@ -30,6 +31,17 @@ export default async function AdminReportsPage() {
   if (!profile.is_admin) notFound();
 
   const supabase = await createClient();
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== "aal2") {
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const verified = (factors?.totp ?? []).find((f) => f.status === "verified");
+    return (
+      <AdminMfaGate
+        hasVerifiedFactor={Boolean(verified)}
+        verifiedFactorId={verified?.id ?? null}
+      />
+    );
+  }
   const { data } = await supabase
     .from("reports")
     .select(

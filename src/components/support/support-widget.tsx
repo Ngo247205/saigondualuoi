@@ -32,7 +32,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
+import { Captcha } from "@/components/auth/captcha";
 import type { Profile } from "@/lib/types";
+
+const PUBLIC_SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "";
 
 const QUICK_FAQS = [
   {
@@ -76,6 +79,8 @@ export function SupportWidget({ profile }: { profile: Profile | null }) {
   const [message, setMessage] = React.useState("");
   const [tickets, setTickets] = React.useState<SupportTicketItem[]>([]);
   const [loadedTickets, setLoadedTickets] = React.useState(false);
+  const [captchaToken, setCaptchaToken] = React.useState("");
+  const [captchaReset, setCaptchaReset] = React.useState(0);
   const [pending, startTransition] = React.useTransition();
 
   React.useEffect(() => {
@@ -114,7 +119,9 @@ export function SupportWidget({ profile }: { profile: Profile | null }) {
       fd.set("subject", subject);
       fd.set("message", message);
       fd.set("pageUrl", pathname || "/");
+      fd.set("captchaToken", captchaToken);
       const res = await submitSupportTicketAction(fd);
+      setCaptchaReset((v) => v + 1);
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -153,13 +160,15 @@ export function SupportWidget({ profile }: { profile: Profile | null }) {
               <HelpCircle className="h-4 w-4 text-cyan-500" aria-hidden="true" />
               Câu hỏi thường gặp
             </button>
-            <a
-              href="mailto:0987221622tien@gmail.com?subject=Ho%20tro%20saigondualuoi"
-              className="support-mini-pill"
-            >
-              <Mail className="h-4 w-4 text-rose-500" aria-hidden="true" />
-              Email hỗ trợ trực tiếp
-            </a>
+            {PUBLIC_SUPPORT_EMAIL ? (
+              <a
+                href={`mailto:${PUBLIC_SUPPORT_EMAIL}?subject=Ho%20tro%20saigondualuoi`}
+                className="support-mini-pill"
+              >
+                <Mail className="h-4 w-4 text-rose-500" aria-hidden="true" />
+                Email hỗ trợ trực tiếp
+              </a>
+            ) : null}
             <Link
               href="/pricing"
               onClick={() => setExpanded(false)}
@@ -305,13 +314,21 @@ export function SupportWidget({ profile }: { profile: Profile | null }) {
                 />
               </div>
 
+              <Captcha onToken={setCaptchaToken} reset={captchaReset} />
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <a
-                  href="mailto:0987221622tien@gmail.com?subject=Ho%20tro%20saigondualuoi"
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Hoặc gửi email: 0987221622tien@gmail.com
-                </a>
+                {PUBLIC_SUPPORT_EMAIL ? (
+                  <a
+                    href={`mailto:${PUBLIC_SUPPORT_EMAIL}?subject=Ho%20tro%20saigondualuoi`}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Hoặc gửi email: {PUBLIC_SUPPORT_EMAIL}
+                  </a>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Yêu cầu được lưu an toàn & chỉ quản trị viên đã xác minh mới đọc được.
+                  </span>
+                )}
                 <Button type="submit" variant="gradient" disabled={pending}>
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {pending ? "Đang gửi..." : "Gửi yêu cầu ngay"}

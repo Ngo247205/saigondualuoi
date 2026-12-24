@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? await Promise.all([
         getUnreadMessageCount(),
         getUnreadNotificationCount(profile.id),
-        getUserEntitlement(profile.id, profile.is_admin),
+        getUserEntitlement(profile.id, false),
       ])
     : [0, 0, null];
 

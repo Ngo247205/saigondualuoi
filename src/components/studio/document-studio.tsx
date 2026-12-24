@@ -37,6 +37,7 @@ import {
 import { toast } from "sonner";
 import {
   deleteStudioCloudDocAction,
+  getProTemplateProjectAction,
   loadStudioCloudDocAction,
   saveStudioCloudDocAction,
 } from "@/app/actions/subscriptions";
@@ -85,13 +86,8 @@ import {
   type StudioStyle,
   type StudioTemplate,
 } from "@/lib/studio-model";
-import {
-  getTemplateById,
-  studioCategories,
-  studioStyleTags,
-  studioTemplates,
-} from "@/lib/studio-templates";
-import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, isProTemplate } from "@/lib/studio-plans";
+import type { StudioCatalogDTO } from "@/lib/studio-pro.server";
+import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT } from "@/lib/studio-plans";
 import type { StudioCloudDocSummary, UserEntitlement } from "@/lib/types";
 
 const DRAFT_KEY = "saigondualuoi-studio-v1";
@@ -113,12 +109,30 @@ interface ConfirmState {
 }
 
 export function DocumentStudio({
+  catalog,
   entitlement,
   initialCloudDocs = [],
 }: {
+  catalog: StudioCatalogDTO;
   entitlement?: UserEntitlement;
   initialCloudDocs?: StudioCloudDocSummary[];
-} = {}) {
+}) {
+  const studioTemplates = catalog.templates;
+  const studioCategories = catalog.categories;
+  const studioStyleTags = catalog.styleTags;
+  const proTemplateIdSet = React.useMemo(
+    () => new Set(catalog.proTemplateIds),
+    [catalog.proTemplateIds],
+  );
+  const isProTemplate = React.useCallback(
+    (id: string) => proTemplateIdSet.has(id),
+    [proTemplateIdSet],
+  );
+  const getTemplateById = React.useCallback(
+    (id: string) => studioTemplates.find((item) => item.id === id),
+    [studioTemplates],
+  );
+
   const canUseProTemplates = entitlement ? entitlement.unlocksProTemplates : true;
   const maxSlidesAllowed = entitlement ? entitlement.maxSlides : 30;
   const isAuthenticated = entitlement ? entitlement.isAuthenticated : false;
@@ -314,6 +328,24 @@ export function DocumentStudio({
     setPreviewTemplate(null);
     askOverwriteIfNeeded(`dùng mẫu “${template.name}”`, () => {
       setActiveCloudDocId(null);
+      if (hasTierSystem && isProTemplate(template.id)) {
+        setBusy(true);
+        setBusyLabel("Đang tải mẫu Slide Pro từ máy chủ…");
+        void getProTemplateProjectAction(template.id)
+          .then((res) => {
+            if (!res.ok || !res.data) {
+              toast.error(res.ok ? "Không thể mở mẫu Slide Pro." : res.error);
+              return;
+            }
+            openProjectInEditor(res.data);
+          })
+          .catch(() => toast.error("Không thể tải mẫu Slide Pro lúc này."))
+          .finally(() => {
+            setBusy(false);
+            setBusyLabel("");
+          });
+        return;
+      }
       openProjectInEditor(createStudioProject(template));
     });
   };

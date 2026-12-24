@@ -27,6 +27,7 @@ import { SettingsCenter } from "@/components/settings-center";
 import { MobaArena } from "@/components/moba-arena";
 import {AccountSecurity} from "@/components/account-security";
 import { DocumentStudio } from "@/components/studio/document-studio";
+import type { StudioCatalogDTO } from "@/lib/studio-pro.server";
 import { Shop } from "@/components/shop";
 import { MusicRoom, GameRoom, DemoPrivacy } from "@/components/experience-hub";
 
@@ -80,7 +81,13 @@ const initialState: DemoState = {
   },
 };
 
-export function DemoWorkspace({ section }: { section: string }) {
+export function DemoWorkspace({
+  section,
+  studioCatalog,
+}: {
+  section: string;
+  studioCatalog?: StudioCatalogDTO;
+}) {
   const [state, setState] = React.useState<DemoState>(initialState);
   const [loaded, setLoaded] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -398,7 +405,7 @@ export function DemoWorkspace({ section }: { section: string }) {
             {section === "games" && <GameRoom />}
             {section === "privacy" && <SettingsCenter demo><DemoPrivacy /></SettingsCenter>}
             {section === "shop" && <Shop />}
-            {section === "studio" && <DocumentStudio/>}
+            {section === "studio" && studioCatalog && <DocumentStudio catalog={studioCatalog} />}
             {section === "arena" && <MobaArena/>}
             {section === "security" && <AccountSecurity demo/>}
             {section === "activity" && <section className="space-y-4"><h1 className="text-3xl font-bold">Nhật ký hoạt động</h1><p className="text-sm text-muted-foreground">Các hoạt động của bạn trong bản xem thử trên thiết bị này.</p>{state.posts.filter(post=>post.mine||post.liked||post.saved).map(post=><Card key={post.id} className="p-4"><p className="mb-2 text-sm font-semibold">{post.mine?"Bạn đã đăng bài":post.saved?"Bạn đã lưu bài viết":"Bạn đã thích bài viết"}</p><p className="line-clamp-2 text-sm text-muted-foreground">{post.content}</p></Card>)}</section>}

@@ -67,7 +67,11 @@ export async function deleteFriendshipAction(friendshipId: string): Promise<Acti
   if (!userId) return { ok: false, error: "Bạn cần đăng nhập." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("friendships").delete().eq("id", friendshipId);
+  const { error } = await supabase
+    .from("friendships")
+    .delete()
+    .eq("id", friendshipId)
+    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
   if (error) return { ok: false, error: messageFor(error) };
 
   revalidatePath("/friends");

@@ -22,10 +22,10 @@ import {
   Video,
   Gamepad2,
   Music2,
-  ShoppingBag,
   Presentation,
   Crown,
   LogIn,
+  Sliders,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/ui/avatar";
@@ -114,12 +114,12 @@ export function SocialHeader({
             ["/feed", Home, "Bảng tin"],
             ["/videos", Video, "Thước phim"],
             ["/studio", Presentation, "Tạo slide & Word"],
+            ["/producer", Sliders, "Producer & FL MIDI"],
             ["/pricing", Crown, "Gói Slide Pro"],
-            ["/shop", ShoppingBag, "Mua sắm"],
             ["/games", Gamepad2, "Chơi game"],
           ].map(([path, Icon, label]) => {
             const Glyph = Icon as typeof Home;
-            const target = path === "/pricing" ? "/pricing" : href(String(path));
+            const target = path === "/pricing" || path === "/producer" ? String(path) : href(String(path));
             return (
               <Link
                 key={String(path)}

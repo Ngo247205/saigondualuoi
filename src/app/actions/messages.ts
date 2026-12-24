@@ -118,6 +118,20 @@ export async function loadOlderMessagesAction(
   conversationId: string,
   before: string | null,
 ): Promise<{ messages: MessageDTO[]; nextCursor: string | null; hasMore: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { messages: [], nextCursor: null, hasMore: false };
+
+  const { data: membership } = await supabase
+    .from("conversation_members")
+    .select("conversation_id")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!membership) return { messages: [], nextCursor: null, hasMore: false };
+
   const page = await getMessagesPage(conversationId, { before });
   return {
     messages: page.messages,
@@ -129,5 +143,10 @@ export async function loadOlderMessagesAction(
 export async function getRealtimeMessageAction(
   messageId: string,
 ): Promise<MessageDTO | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
   return getMessageById(messageId);
 }

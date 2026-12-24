@@ -14,13 +14,12 @@ async function requireAdminSession() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, is_admin")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: aal }] = await Promise.all([
+    supabase.from("profiles").select("id, is_admin").eq("id", user.id).maybeSingle(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
 
-  if (!profile?.is_admin) return null;
+  if (!profile?.is_admin || aal?.currentLevel !== "aal2") return null;
   return { supabase, adminId: user.id };
 }
 

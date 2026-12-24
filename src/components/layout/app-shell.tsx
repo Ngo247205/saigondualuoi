@@ -20,6 +20,7 @@ import {
   Crown,
   LogIn,
   Sparkles,
+  Sliders,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,6 +35,7 @@ function sectionFromPath(path: string): string {
   if (path.startsWith("/messages")) return "messages";
   if (path.startsWith("/notifications")) return "notifications";
   if (path.startsWith("/shop")) return "shop";
+  if (path.startsWith("/producer")) return "producer";
   if (path.startsWith("/music")) return "music";
   if (path.startsWith("/games") || path.startsWith("/arena")) return "games";
   if (path.startsWith("/admin")) return "admin";
@@ -79,6 +81,7 @@ export function AppShell({
 
   const discover = [
     { href: "/studio", label: "Tạo slide & Word", icon: Presentation, color: "purple" },
+    ...(!demo ? [{ href: "/producer", label: "Producer & FL MIDI", icon: Sliders, color: "cyan" }] : []),
     ...(!demo ? [{ href: "/pricing", label: "Gói Slide Pro", icon: Crown, color: "orange" }] : []),
     { href: "/friends", label: "Bạn bè", icon: Users, color: "blue" },
     { href: "/saved", label: "Đã lưu", icon: Bookmark, color: "purple" },
@@ -97,6 +100,7 @@ export function AppShell({
 
   const immersive =
     path === "/music" ||
+    path === "/producer" ||
     path === "/games" ||
     path === "/shop" ||
     path === "/arena" ||
@@ -181,7 +185,10 @@ export function AppShell({
           <div className="mx-3 my-4 border-t" />
           <h2 className="px-3 pb-3 text-sm font-semibold text-muted-foreground">Khám phá</h2>
           {discover.map((item) => {
-            const target = item.href === "/pricing" ? "/pricing" : href(item.href);
+            const target =
+              item.href === "/pricing" || item.href === "/producer"
+                ? item.href
+                : href(item.href);
             return (
               <Link
                 key={item.label}
@@ -221,7 +228,11 @@ export function AppShell({
           {discover.map((item) => (
             <Link
               key={item.label}
-              href={item.href === "/pricing" ? "/pricing" : href(item.href)}
+              href={
+                item.href === "/pricing" || item.href === "/producer"
+                  ? item.href
+                  : href(item.href)
+              }
             >
               <item.icon className="h-4 w-4" />
               {item.label}

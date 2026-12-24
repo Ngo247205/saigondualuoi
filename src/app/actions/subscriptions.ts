@@ -6,7 +6,10 @@ import type { ActionResult } from "@/lib/action-result";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { getUserEntitlement } from "@/lib/subscriptions";
-import { isProTemplate } from "@/lib/studio-plans";
+import {
+  getFullProTemplateProjectServer,
+  isProTemplateServer,
+} from "@/lib/studio-pro.server";
 import { projectSchema, type StudioProject } from "@/lib/studio-model";
 import type { StudioCloudDocSummary, UpgradeRequestDTO } from "@/lib/types";
 
@@ -132,12 +135,12 @@ export async function saveStudioCloudDocAction(input: {
   }
   const project = parsed.data;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-  const entitlement = await getUserEntitlement(user.id, Boolean(profile?.is_admin));
+  const [{ data: profile }, { data: aal }] = await Promise.all([
+    supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+  const verifiedAdmin = Boolean(profile?.is_admin && aal?.currentLevel === "aal2");
+  const entitlement = await getUserEntitlement(user.id, verifiedAdmin);
 
   if (project.slides.length > entitlement.maxSlides) {
     return {
@@ -147,7 +150,7 @@ export async function saveStudioCloudDocAction(input: {
   }
 
   const safeTemplateId = (input.templateId ?? "").slice(0, 80);
-  if (safeTemplateId && isProTemplate(safeTemplateId) && !entitlement.unlocksProTemplates) {
+  if (safeTemplateId && isProTemplateServer(safeTemplateId) && !entitlement.unlocksProTemplates) {
     return {
       ok: false,
       error: "Mẫu này thuộc gói Slide Pro. Vui lòng nâng cấp tại trang Gói Slide Pro để lưu lên đám mây.",
@@ -279,4 +282,51 @@ export async function deleteStudioCloudDocAction(docId: string): Promise<ActionR
 
   revalidatePath("/studio");
   return { ok: true, message: "Đã xóa tài liệu khỏi đám mây." };
+}
+
+/**
+ * Server-side gated delivery of the 24 Slide Pro templates.
+ * Free users and guests are rejected after live database entitlement verification.
+ */
+export async function getProTemplateProjectAction(
+  templateId: string,
+): Promise<ActionResult<StudioProject>> {
+  const safeId = String(templateId ?? "").trim().slice(0, 80);
+  if (!safeId) return { ok: false, error: "Mã mẫu không hợp lệ." };
+
+  if (!isProTemplateServer(safeId)) {
+    const project = getFullProTemplateProjectServer(safeId);
+    if (!project) return { ok: false, error: "Không tìm thấy mẫu thiết kế." };
+    return { ok: true, data: project };
+  }
+
+  if (!isSupabaseConfigured) {
+    return { ok: false, error: "Dịch vụ tài khoản chưa kết nối." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { ok: false, error: "Đăng nhập và nâng hạng gói Slide Pro để mở mẫu cao cấp này." };
+  }
+
+  const [{ data: profile }, { data: aal }] = await Promise.all([
+    supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+  const verifiedAdmin = Boolean(profile?.is_admin && aal?.currentLevel === "aal2");
+  const entitlement = await getUserEntitlement(user.id, verifiedAdmin);
+
+  if (!entitlement.unlocksProTemplates) {
+    return {
+      ok: false,
+      error: "Mẫu này dành riêng cho gói Slide Pro hoặc Creator Plus.",
+    };
+  }
+
+  const project = getFullProTemplateProjectServer(safeId);
+  if (!project) return { ok: false, error: "Không tìm thấy mẫu Slide Pro." };
+  return { ok: true, data: project };
 }
