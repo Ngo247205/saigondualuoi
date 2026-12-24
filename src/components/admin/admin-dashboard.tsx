@@ -9,6 +9,7 @@ import {
   Crown,
   Database,
   FileText,
+  Headphones,
   History,
   Search,
   ShieldAlert,
@@ -24,6 +25,7 @@ import {
   adminUpdatePlanAction,
   adminUpdateReportStatusAction,
 } from "@/app/actions/admin";
+import { adminReplySupportTicketAction } from "@/app/actions/support";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +59,22 @@ export interface AdminReportRow {
   reporter: { id: string; username: string; display_name: string; avatar_url: string | null } | null;
 }
 
-type TabKey = "requests" | "users" | "plans" | "reports" | "audit";
+export interface AdminSupportRow {
+  id: string;
+  user_id: string | null;
+  sender_name: string;
+  contact: string;
+  category: string;
+  subject: string;
+  message: string;
+  page_url: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  admin_reply: string;
+  replied_at: string | null;
+  created_at: string;
+}
+
+type TabKey = "requests" | "support" | "users" | "plans" | "reports" | "audit";
 
 export function AdminDashboard({
   currentAdminId,
@@ -66,6 +83,7 @@ export function AdminDashboard({
   initialRequests,
   initialPlans,
   initialReports,
+  initialSupportTickets = [],
   initialAuditLogs,
 }: {
   currentAdminId: string;
@@ -75,11 +93,13 @@ export function AdminDashboard({
     totalCloudDocs: number;
     pendingRequests: number;
     openReports: number;
+    openSupport: number;
   };
   initialUsers: AdminUserRow[];
   initialRequests: UpgradeRequestDTO[];
   initialPlans: SubscriptionPlanDTO[];
   initialReports: AdminReportRow[];
+  initialSupportTickets?: AdminSupportRow[];
   initialAuditLogs: AdminAuditLogDTO[];
 }) {
   const [tab, setTab] = React.useState<TabKey>("requests");
@@ -87,6 +107,8 @@ export function AdminDashboard({
   const [requests, setRequests] = React.useState(initialRequests);
   const [plans, setPlans] = React.useState(initialPlans);
   const [reports, setReports] = React.useState(initialReports);
+  const [supportTickets, setSupportTickets] = React.useState(initialSupportTickets);
+  const [replyByTicket, setReplyByTicket] = React.useState<Record<string, string>>({});
   const [userSearch, setUserSearch] = React.useState("");
   const [noteByRequest, setNoteByRequest] = React.useState<Record<string, string>>({});
   const [pending, startTransition] = React.useTransition();
@@ -199,6 +221,25 @@ export function AdminDashboard({
     });
   };
 
+  const handleReplySupport = (
+    ticketId: string,
+    status: "open" | "in_progress" | "resolved" | "closed",
+  ) => {
+    const existing = supportTickets.find((t) => t.id === ticketId);
+    const adminReply = replyByTicket[ticketId] ?? existing?.admin_reply ?? "";
+    startTransition(async () => {
+      const res = await adminReplySupportTicketAction({ ticketId, status, adminReply });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setSupportTickets((prev) =>
+        prev.map((t) => (t.id === ticketId ? { ...t, status, admin_reply: adminReply } : t)),
+      );
+      toast.success(res.message ?? "Đã cập nhật hỗ trợ.");
+    });
+  };
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border bg-card p-6 shadow-sm">
@@ -231,12 +272,13 @@ export function AdminDashboard({
         </div>
       </header>
 
-      <section aria-label="Thống kê tổng quan" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label="Thống kê tổng quan" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {[
           { label: "Tổng tài khoản", value: stats.totalUsers, icon: Users, tone: "text-violet-500" },
           { label: "Bài viết & video", value: stats.totalPosts, icon: FileText, tone: "text-blue-500" },
           { label: "Tài liệu Studio mây", value: stats.totalCloudDocs, icon: Cloud, tone: "text-cyan-500" },
           { label: "Yêu cầu Pro chờ duyệt", value: stats.pendingRequests, icon: Crown, tone: "text-amber-500" },
+          { label: "Hỗ trợ chờ xử lý", value: stats.openSupport, icon: Headphones, tone: "text-emerald-500" },
           { label: "Báo cáo đang mở", value: stats.openReports, icon: ShieldAlert, tone: "text-rose-500" },
         ].map((item) => (
           <div key={item.label} className="rounded-2xl border bg-card p-4 shadow-sm">
@@ -256,6 +298,7 @@ export function AdminDashboard({
         {(
           [
             ["requests", `Yêu cầu nâng hạng (${requests.filter((r) => r.status === "pending").length})`, Crown],
+            ["support", `Hỗ trợ (${supportTickets.filter((t) => t.status === "open" || t.status === "in_progress").length})`, Headphones],
             ["users", `Người dùng & gói (${users.length})`, Users],
             ["plans", `Cấu hình gói Pro (${plans.length})`, Database],
             ["reports", `Báo cáo (${reports.filter((r) => r.status === "open").length})`, ShieldAlert],
@@ -350,6 +393,70 @@ export function AdminDashboard({
                   ) : req.admin_note ? (
                     <p className="mt-2 text-xs text-primary">Phản hồi đã lưu: {req.admin_note}</p>
                   ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === "support" && (
+        <section className="space-y-3 rounded-3xl border bg-card p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Headphones className="h-5 w-5 text-emerald-500" aria-hidden="true" />
+            Hộp thư hỗ trợ khách hàng (Khách & Thành viên)
+          </h2>
+          {supportTickets.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Chưa có yêu cầu hỗ trợ nào.</p>
+          ) : (
+            <ul className="space-y-3">
+              {supportTickets.map((ticket) => (
+                <li key={ticket.id} className="rounded-2xl border bg-muted/20 p-4 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">{ticket.subject}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Từ <strong>{ticket.sender_name}</strong> · Liên hệ:{" "}
+                        <strong>{ticket.contact}</strong> · Nhóm: {ticket.category} ·{" "}
+                        {formatDateTime(ticket.created_at)}
+                        {ticket.page_url ? ` · Trang: ${ticket.page_url}` : ""}
+                      </p>
+                    </div>
+                    <Badge variant={ticket.status === "resolved" ? "secondary" : "warning"}>
+                      {ticket.status}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap rounded-xl bg-card px-3 py-2 text-xs">
+                    {ticket.message}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Input
+                      placeholder="Nhập phản hồi cho người dùng..."
+                      value={replyByTicket[ticket.id] ?? ticket.admin_reply ?? ""}
+                      onChange={(e) =>
+                        setReplyByTicket((prev) => ({ ...prev, [ticket.id]: e.target.value }))
+                      }
+                      className="max-w-lg text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => handleReplySupport(ticket.id, "in_progress")}
+                    >
+                      Đang xử lý
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="gradient"
+                      disabled={pending}
+                      onClick={() => handleReplySupport(ticket.id, "resolved")}
+                    >
+                      Gửi phản hồi & Hoàn tất
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

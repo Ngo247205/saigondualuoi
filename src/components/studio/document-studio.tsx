@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Cloud,
   Copy,
@@ -35,7 +33,6 @@ import {
   Settings2,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -56,6 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SlidePreview } from "@/components/studio/slide-preview";
+import { ButterflySlideStage } from "@/components/studio/butterfly-slide-stage";
 import {
   StudioQuickCreate,
   type QuickCreatePresetStyle,
@@ -162,7 +160,6 @@ export function DocumentStudio({
 
   const importInput = React.useRef<HTMLInputElement>(null);
   const imageInput = React.useRef<HTMLInputElement>(null);
-  const touchStartX = React.useRef<number | null>(null);
   const projectRef = React.useRef(project);
   projectRef.current = project;
   const activeRef = React.useRef(active);
@@ -1197,9 +1194,9 @@ export function DocumentStudio({
         {proGateDialog}
         {cloudDialog}
 
-        {/* Template Preview Modal */}
+        {/* Template Preview Modal with Butterfly 3D Wing Showcase */}
         <Dialog open={Boolean(previewTemplate)} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
-          <DialogContent className="max-w-3xl">
+          <DialogContent className="max-w-4xl">
             {previewTemplate && previewedProject && (
               <>
                 <DialogHeader>
@@ -1212,44 +1209,18 @@ export function DocumentStudio({
                 </DialogHeader>
 
                 {previewTemplate.kind === "slides" ? (
-                  <div className="studio-modal-preview-body">
-                    <div className="studio-modal-slide-stage">
-                      <SlidePreview
-                        project={previewedProject}
-                        slide={previewedProject.slides[previewSlideIndex] ?? previewedProject.slides[0]}
-                        index={previewSlideIndex}
-                        label={`Trang ${previewSlideIndex + 1} của mẫu ${previewTemplate.name}`}
-                      />
-                    </div>
-                    <div className="studio-modal-slide-nav">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={previewSlideIndex === 0}
-                        onClick={() => setPreviewSlideIndex((value) => Math.max(0, value - 1))}
-                      >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                        Trang trước
-                      </Button>
-                      <span>
-                        Slide {previewSlideIndex + 1} / {previewedProject.slides.length} (
-                        {layoutNames[previewedProject.slides[previewSlideIndex]?.layout ?? "cover"]})
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={previewSlideIndex >= previewedProject.slides.length - 1}
-                        onClick={() =>
-                          setPreviewSlideIndex((value) => Math.min(previewedProject.slides.length - 1, value + 1))
-                        }
-                      >
-                        Trang sau
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </div>
+                  <ButterflySlideStage
+                    compact
+                    eyebrow={previewTemplate.category.toUpperCase()}
+                    activeIndex={previewSlideIndex}
+                    onChangeIndex={setPreviewSlideIndex}
+                    items={previewedProject.slides.map((s, idx) => ({
+                      project: previewedProject,
+                      slide: s,
+                      index: idx,
+                      label: s.title || `Trang ${idx + 1}`,
+                    }))}
+                  />
                 ) : (
                   <div
                     className="studio-modal-word-preview"
@@ -1573,8 +1544,16 @@ export function DocumentStudio({
           </div>
 
           {project.kind === "slides" ? (
-            <div className="studio-canvas">
-              <SlidePreview project={project} slide={slide} index={safeActive} />
+            <div
+              className="studio-canvas"
+              style={{
+                boxShadow: `0 18px 46px -22px #${theme.accent}70`,
+                borderColor: `#${theme.accent}45`,
+              }}
+            >
+              <div key={`${slide.id}-${safeActive}`} className="bf-enter-silk">
+                <SlidePreview project={project} slide={slide} index={safeActive} />
+              </div>
             </div>
           ) : (
             <div className="studio-word-preview" style={{ fontFamily: project.font }}>
@@ -1959,74 +1938,27 @@ export function DocumentStudio({
         </aside>
       </div>
 
-      {/* Presentation Mode (visible slides only) */}
+      {/* Presentation Mode (Butterfly-Wing 3D Arc Cinema) */}
       {presenting && (() => {
         const visibleSlides = project.slides.filter((item) => !item.hidden);
         const deck = visibleSlides.length > 0 ? visibleSlides : project.slides;
         const idx = Math.min(presentationIndex, deck.length - 1);
         return (
-          <div
-            className="studio-presentation"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Chế độ trình chiếu"
-            onTouchStart={(event) => {
-              touchStartX.current = event.touches[0]?.clientX ?? null;
-            }}
-            onTouchEnd={(event) => {
-              if (touchStartX.current === null) return;
-              const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-              touchStartX.current = null;
-              if (delta < -40) {
-                setPresentationIndex((value) => Math.min(deck.length - 1, value + 1));
-              } else if (delta > 40) {
-                setPresentationIndex((value) => Math.max(0, value - 1));
-              }
-            }}
-          >
-            <button
-              type="button"
-              className="studio-close-presentation"
-              aria-label="Đóng trình chiếu"
-              onClick={() => setPresenting(false)}
-            >
-              <X aria-hidden="true" />
-            </button>
-
-            <div
-              className="studio-presentation-slide"
-              onClick={() => setPresentationIndex((value) => Math.min(deck.length - 1, value + 1))}
-            >
-              <SlidePreview
-                project={project}
-                slide={deck[idx] ?? deck[0]}
-                index={idx}
-                label={`Trình chiếu trang ${idx + 1}`}
-              />
-            </div>
-
-            <div className="studio-presentation-controls">
-              <button
-                type="button"
-                aria-label="Slide trước"
-                disabled={idx === 0}
-                onClick={() => setPresentationIndex((value) => Math.max(0, value - 1))}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </button>
-              <span>
-                {idx + 1} / {deck.length}
-              </span>
-              <button
-                type="button"
-                aria-label="Slide sau"
-                disabled={idx >= deck.length - 1}
-                onClick={() => setPresentationIndex((value) => Math.min(deck.length - 1, value + 1))}
-              >
-                <ChevronRight aria-hidden="true" />
-              </button>
-              <small>← → hoặc Space chuyển trang · Esc thoát</small>
-            </div>
+          <div role="dialog" aria-modal="true" aria-label="Chế độ trình chiếu">
+            <ButterflySlideStage
+              fullscreen
+              eyebrow={project.name.toUpperCase()}
+              activeIndex={idx}
+              onChangeIndex={setPresentationIndex}
+              onClose={() => setPresenting(false)}
+              hint="Bấm slide bên cạnh, phím ← → hoặc Space để chuyển trang · Esc thoát"
+              items={deck.map((s, slideIdx) => ({
+                project,
+                slide: s,
+                index: slideIdx,
+                label: s.title || `Slide ${slideIdx + 1}`,
+              }))}
+            />
           </div>
         );
       })()}

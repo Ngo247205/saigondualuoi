@@ -24,7 +24,21 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { SocialHeader, PolicyLinks } from "@/components/layout/social-header";
+import { SupportWidget } from "@/components/support/support-widget";
 import type { Profile } from "@/lib/types";
+
+function sectionFromPath(path: string): string {
+  if (path.startsWith("/videos")) return "videos";
+  if (path.startsWith("/studio")) return "studio";
+  if (path.startsWith("/pricing")) return "pricing";
+  if (path.startsWith("/messages")) return "messages";
+  if (path.startsWith("/notifications")) return "notifications";
+  if (path.startsWith("/shop")) return "shop";
+  if (path.startsWith("/music")) return "music";
+  if (path.startsWith("/games") || path.startsWith("/arena")) return "games";
+  if (path.startsWith("/admin")) return "admin";
+  return "feed";
+}
 
 export function AppShell({
   profile,
@@ -90,8 +104,13 @@ export function AppShell({
     path === "/pricing" ||
     path.startsWith("/admin");
 
+  const section = sectionFromPath(path);
+
   return (
-    <div className={`social-app min-h-dvh ${path === "/privacy" ? "settings-active" : ""}`}>
+    <div
+      data-section={section}
+      className={`social-app min-h-dvh ${path === "/privacy" ? "settings-active" : ""}`}
+    >
       <SocialHeader profile={profile} demo={demo} active={path} planBadge={planBadge} />
       <aside className="social-sidebar">
         {profile ? (
@@ -242,6 +261,7 @@ export function AppShell({
           );
         })}
       </nav>
+      {!demo ? <SupportWidget profile={profile} /> : null}
     </div>
   );
 }

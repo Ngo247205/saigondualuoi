@@ -33,8 +33,19 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
-import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, formatVnd } from "@/lib/studio-plans";
+import { ButterflySlideStage, type ButterflyShowcaseItem } from "@/components/studio/butterfly-slide-stage";
+import { createStudioProject } from "@/lib/studio-model";
+import { studioTemplates } from "@/lib/studio-templates";
+import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, formatVnd, isProTemplate } from "@/lib/studio-plans";
 import type { SubscriptionPlanDTO, UpgradeRequestDTO, UserEntitlement } from "@/lib/types";
+
+const SHOWCASE_JEWELS = [
+  { label: "Đỏ Ruby · Executive Pitch", accent: "#f43f5e", accent2: "#fb923c" },
+  { label: "Xanh Sapphire · Chiến lược công nghệ", accent: "#38bdf8", accent2: "#6366f1" },
+  { label: "Tím Hoàng Gia · Sáng tạo thương hiệu", accent: "#a855f7", accent2: "#ec4899" },
+  { label: "Lục Bảo · Báo cáo tăng trưởng", accent: "#10b981", accent2: "#06b6d4" },
+  { label: "Vàng Hoàng Kim · Hồ sơ doanh nghiệp", accent: "#f59e0b", accent2: "#f43f5e" },
+];
 
 const statusMap: Record<UpgradeRequestDTO["status"], { label: string; tone: "secondary" | "warning" | "outline" }> = {
   pending: { label: "Chờ quản trị duyệt", tone: "warning" },
@@ -53,10 +64,29 @@ export function PricingClient({
   initialRequests: UpgradeRequestDTO[];
 }) {
   const [cycle, setCycle] = React.useState<"monthly" | "yearly">("monthly");
+  const [showcaseIndex, setShowcaseIndex] = React.useState(0);
   const [selectedPlan, setSelectedPlan] = React.useState<SubscriptionPlanDTO | null>(null);
   const [contactNote, setContactNote] = React.useState("");
   const [requests, setRequests] = React.useState<UpgradeRequestDTO[]>(initialRequests);
   const [pending, startTransition] = React.useTransition();
+
+  const showcaseItems = React.useMemo<ButterflyShowcaseItem[]>(() => {
+    const proSlides = studioTemplates
+      .filter((t) => t.kind === "slides" && isProTemplate(t.id))
+      .slice(0, 5);
+    return proSlides.map((tpl, idx) => {
+      const proj = createStudioProject(tpl);
+      const jewel = SHOWCASE_JEWELS[idx % SHOWCASE_JEWELS.length];
+      return {
+        project: proj,
+        slide: proj.slides[0],
+        index: 0,
+        label: `${tpl.name} — ${jewel.label.split("·")[0].trim()}`,
+        accentHex: jewel.accent,
+        accent2Hex: jewel.accent2,
+      };
+    });
+  }, []);
 
   const planNames = React.useMemo(
     () => new Map(plans.map((p) => [p.code, p.name])),
@@ -188,6 +218,26 @@ export function PricingClient({
           </p>
         </div>
       </section>
+
+      {showcaseItems.length > 0 ? (
+        <section aria-label="Trình diễn hiệu ứng Slide Pro cánh bướm 3D">
+          <ButterflySlideStage
+            eyebrow="SLIDE PRO SHOWCASE"
+            activeIndex={showcaseIndex}
+            onChangeIndex={setShowcaseIndex}
+            items={showcaseItems}
+            hint="Bấm vào slide cánh trái/phải hoặc các ô thu nhỏ bên dưới để xem hiệu ứng cánh bướm 3D & chuyển sắc"
+            extraControls={
+              <Link
+                href="/studio"
+                className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-white/25"
+              >
+                Mở Studio ngay →
+              </Link>
+            }
+          />
+        </section>
+      ) : null}
 
       <section aria-label="Bảng gói dịch vụ" className="grid gap-5 md:grid-cols-3">
         {plans.map((plan) => {

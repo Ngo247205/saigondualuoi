@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminDashboard, type AdminReportRow, type AdminUserRow } from "@/components/admin/admin-dashboard";
+import { AdminDashboard, type AdminReportRow, type AdminSupportRow, type AdminUserRow } from "@/components/admin/admin-dashboard";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscriptionPlans } from "@/lib/subscriptions";
@@ -21,6 +21,7 @@ export default async function AdminPage() {
     { count: totalPosts },
     { data: requestsData },
     { data: reportsData },
+    { data: supportData },
     { data: auditData },
     plans,
   ] = await Promise.all([
@@ -46,6 +47,11 @@ export default async function AdminPage() {
       .select(
         "id, target_type, target_id, reason, details, status, created_at, reporter:profiles!reports_reporter_id_fkey(id, username, display_name, avatar_url)",
       )
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("support_tickets")
+      .select("id, user_id, sender_name, contact, category, subject, message, page_url, status, admin_reply, replied_at, created_at")
       .order("created_at", { ascending: false })
       .limit(50),
     supabase
@@ -84,6 +90,7 @@ export default async function AdminPage() {
 
   const requests = (requestsData ?? []) as unknown as UpgradeRequestDTO[];
   const reports = (reportsData ?? []) as unknown as AdminReportRow[];
+  const supportTickets = (supportData ?? []) as unknown as AdminSupportRow[];
   const auditLogs = (auditData ?? []) as unknown as AdminAuditLogDTO[];
 
   return (
@@ -95,11 +102,13 @@ export default async function AdminPage() {
         totalCloudDocs: (docsData ?? []).length,
         pendingRequests: requests.filter((r) => r.status === "pending").length,
         openReports: reports.filter((r) => r.status === "open").length,
+        openSupport: supportTickets.filter((t) => t.status === "open" || t.status === "in_progress").length,
       }}
       initialUsers={users}
       initialRequests={requests}
       initialPlans={plans}
       initialReports={reports}
+      initialSupportTickets={supportTickets}
       initialAuditLogs={auditLogs}
     />
   );

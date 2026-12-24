@@ -1,0 +1,709 @@
+/* ============================================================================
+   saigondualuoi Motion & Color-Morph System
+   Inspired by smooth jewel-tone aura transitions & butterfly-wing 3D glides.
+   ============================================================================ */
+
+.social-app {
+  --aura-from: #7c3aed;
+  --aura-to: #06b6d4;
+  --aura-rgb: 124, 58, 237;
+  --aura-soft: rgba(124, 58, 237, 0.14);
+  transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Route-adaptive ambient jewel palettes */
+.social-app[data-section="feed"] {
+  --aura-from: #7c3aed;
+  --aura-to: #4f46e5;
+  --aura-rgb: 124, 58, 237;
+  --aura-soft: rgba(124, 58, 237, 0.14);
+}
+.social-app[data-section="videos"] {
+  --aura-from: #e11d48;
+  --aura-to: #c026d3;
+  --aura-rgb: 225, 29, 72;
+  --aura-soft: rgba(225, 29, 72, 0.14);
+}
+.social-app[data-section="studio"] {
+  --aura-from: #7c3aed;
+  --aura-to: #06b6d4;
+  --aura-rgb: 124, 58, 237;
+  --aura-soft: rgba(6, 182, 212, 0.14);
+}
+.social-app[data-section="pricing"] {
+  --aura-from: #f59e0b;
+  --aura-to: #ec4899;
+  --aura-rgb: 245, 158, 11;
+  --aura-soft: rgba(245, 158, 11, 0.16);
+}
+.social-app[data-section="messages"] {
+  --aura-from: #2563eb;
+  --aura-to: #06b6d4;
+  --aura-rgb: 37, 99, 235;
+  --aura-soft: rgba(37, 99, 235, 0.14);
+}
+.social-app[data-section="notifications"] {
+  --aura-from: #f43f5e;
+  --aura-to: #8b5cf6;
+  --aura-rgb: 244, 63, 94;
+  --aura-soft: rgba(244, 63, 94, 0.14);
+}
+.social-app[data-section="shop"] {
+  --aura-from: #ea580c;
+  --aura-to: #f59e0b;
+  --aura-rgb: 234, 88, 12;
+  --aura-soft: rgba(234, 88, 12, 0.15);
+}
+.social-app[data-section="music"] {
+  --aura-from: #10b981;
+  --aura-to: #0ea5e9;
+  --aura-rgb: 16, 185, 129;
+  --aura-soft: rgba(16, 185, 129, 0.15);
+}
+.social-app[data-section="games"] {
+  --aura-from: #3b82f6;
+  --aura-to: #9333ea;
+  --aura-rgb: 59, 130, 246;
+  --aura-soft: rgba(59, 130, 246, 0.15);
+}
+.social-app[data-section="admin"] {
+  --aura-from: #4f46e5;
+  --aura-to: #0891b2;
+  --aura-rgb: 79, 70, 229;
+  --aura-soft: rgba(79, 70, 229, 0.16);
+}
+
+/* Header ambient luminous aura */
+.social-app .social-header {
+  transition: border-color 0.45s ease, box-shadow 0.45s ease;
+  box-shadow: 0 1px 0 rgba(var(--aura-rgb), 0.16), 0 8px 28px -18px rgba(var(--aura-rgb), 0.32);
+}
+
+/* Top nav items: liquid gradient underline & smooth glow */
+.social-app .top-nav-item {
+  position: relative;
+  border-bottom: 0;
+  border-radius: 12px;
+  height: 52px;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+.social-app .top-nav-item::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--aura-from), var(--aura-to));
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.social-app .top-nav-item:hover {
+  color: var(--aura-from);
+  background: var(--aura-soft);
+  transform: translateY(-1px);
+}
+
+.social-app .top-nav-item:active {
+  transform: scale(0.95);
+}
+
+.social-app .top-nav-item.active {
+  color: var(--aura-from);
+  background: linear-gradient(135deg, rgba(var(--aura-rgb), 0.14), rgba(var(--aura-rgb), 0.04));
+  box-shadow: 0 6px 18px -10px rgba(var(--aura-rgb), 0.55);
+}
+
+.social-app .top-nav-item.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Sidebar nav rows: smooth color sweep + luminous active pill */
+.social-app .social-nav-row {
+  position: relative;
+  overflow: hidden;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.social-app .social-nav-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3.5px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(180deg, var(--aura-from), var(--aura-to));
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.social-app .social-nav-row:hover {
+  background: linear-gradient(90deg, rgba(var(--aura-rgb), 0.13), transparent 95%);
+  color: var(--aura-from);
+  transform: translateX(4px);
+}
+
+.social-app .social-nav-row:active {
+  transform: translateX(2px) scale(0.98);
+}
+
+.social-app .social-nav-row.selected {
+  background: linear-gradient(100deg, rgba(var(--aura-rgb), 0.18), rgba(var(--aura-rgb), 0.05));
+  color: var(--aura-from);
+  box-shadow: 0 8px 22px -12px rgba(var(--aura-rgb), 0.55);
+}
+
+.social-app .social-nav-row.selected::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.dark .social-app .social-nav-row.selected,
+.dark .social-app .top-nav-item.active {
+  color: #fff;
+}
+
+/* Mobile discover & bottom nav smooth color morph */
+.social-app .mobile-discover a,
+.social-app .mobile-bottom a {
+  transition: color 0.28s ease, background-color 0.28s ease, transform 0.22s ease;
+}
+.social-app .mobile-discover a:hover,
+.social-app .mobile-discover a:active {
+  background: var(--aura-soft);
+  color: var(--aura-from);
+  transform: scale(0.97);
+}
+.social-app .mobile-bottom a[aria-current="page"] {
+  color: var(--aura-from);
+}
+
+/* Studio filter tabs & category pills: silky jewel color morph */
+.studio-kind-tabs button,
+.studio-style-pills button,
+.studio-categories button {
+  transition: background 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s ease,
+    border-color 0.3s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease !important;
+}
+
+.studio-kind-tabs button:hover,
+.studio-style-pills button:hover,
+.studio-categories button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(var(--aura-rgb), 0.45);
+}
+
+.studio-kind-tabs button:active,
+.studio-style-pills button:active,
+.studio-categories button:active {
+  transform: scale(0.95);
+}
+
+.studio-kind-tabs button[aria-pressed="true"],
+.studio-style-pills button[aria-pressed="true"],
+.studio-categories button[aria-pressed="true"] {
+  background: linear-gradient(120deg, var(--aura-from), var(--aura-to)) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 22px -8px rgba(var(--aura-rgb), 0.65) !important;
+}
+
+/* Luminous Button Sheen & Tactile Feedback */
+.btn-luminous {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    color 0.28s ease,
+    filter 0.28s ease;
+}
+
+.btn-luminous::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 72%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-luminous:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 26px -10px rgba(var(--aura-rgb), 0.55);
+}
+
+.btn-luminous:hover:not(:disabled)::after {
+  transform: translateX(130%) skewX(-18deg);
+}
+
+.btn-luminous:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ============================================================================
+   Butterfly-Wing 3D Arc Stage (Inspired by buombaydamcuoi.com)
+   ============================================================================ */
+.butterfly-stage {
+  --bf-accent: #e11d48;
+  --bf-accent-2: #7c3aed;
+  --bf-glow: rgba(225, 29, 72, 0.42);
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 28px 20px 24px;
+  background:
+    radial-gradient(62% 58% at 50% 34%, color-mix(in srgb, var(--bf-accent) 28%, transparent), transparent 72%),
+    radial-gradient(48% 50% at 15% 85%, color-mix(in srgb, var(--bf-accent-2) 22%, transparent), transparent 70%),
+    radial-gradient(44% 46% at 86% 80%, color-mix(in srgb, var(--bf-accent) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, #171022 0%, #1c1228 52%, #120b1a 100%);
+  color: #f8f5ff;
+  border: 1px solid color-mix(in srgb, var(--bf-accent) 32%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 24px 70px -24px var(--bf-glow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.65s ease,
+    box-shadow 0.75s ease;
+}
+
+.butterfly-stage.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  border-radius: 0;
+  border: 0;
+  padding: 24px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Glowing curved arch halo like buombaydamcuoi.com */
+.butterfly-halo-arc {
+  position: absolute;
+  left: 50%;
+  top: -170px;
+  width: min(820px, 92vw);
+  height: 440px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--bf-accent) 44%, rgba(255, 228, 214, 0.4));
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    color-mix(in srgb, var(--bf-accent) 22%, transparent) 0%,
+    transparent 68%
+  );
+  box-shadow: 0 0 60px color-mix(in srgb, var(--bf-accent) 30%, transparent);
+  pointer-events: none;
+  transition: border-color 0.7s ease, box-shadow 0.7s ease, background 0.7s ease;
+}
+
+/* Floating luminous butterflies & glowing motes */
+.butterfly-mote {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.42;
+  color: var(--bf-accent);
+  filter: drop-shadow(0 0 10px var(--bf-accent));
+  animation: bfDrift 7.5s ease-in-out infinite;
+  transition: color 0.7s ease, filter 0.7s ease;
+}
+.butterfly-mote.m1 { left: 5%; top: 14%; animation-delay: 0s; transform: rotate(-16deg) scale(0.95); }
+.butterfly-mote.m2 { right: 6%; top: 18%; animation-delay: -2.2s; transform: rotate(18deg) scale(0.85); }
+.butterfly-mote.m3 { left: 9%; bottom: 18%; animation-delay: -4.1s; transform: rotate(12deg) scale(0.75); }
+.butterfly-mote.m4 { right: 8%; bottom: 16%; animation-delay: -5.4s; transform: rotate(-14deg) scale(0.9); }
+
+@keyframes bfDrift {
+  0%, 100% { transform: translateY(0) rotate(-10deg) scale(1); opacity: 0.35; }
+  50% { transform: translateY(-14px) rotate(8deg) scale(1.09); opacity: 0.68; }
+}
+
+/* 3D Wing-Arc Carousel */
+.butterfly-arena {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 1.35fr) minmax(0, 0.42fr);
+  align-items: center;
+  gap: 14px;
+  perspective: 1500px;
+  margin: 12px auto 18px;
+  max-width: 1120px;
+  width: 100%;
+}
+
+.butterfly-stage.compact .butterfly-arena {
+  grid-template-columns: minmax(0, 0.32fr) minmax(0, 1.4fr) minmax(0, 0.32fr);
+  gap: 10px;
+  margin: 4px auto 14px;
+}
+
+.butterfly-wing {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--bf-accent) 45%, rgba(255, 255, 255, 0.16));
+  background: rgba(15, 10, 24, 0.65);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 28px color-mix(in srgb, var(--bf-accent) 28%, transparent);
+  opacity: 0.58;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease,
+    box-shadow 0.55s ease,
+    border-color 0.55s ease;
+}
+
+.butterfly-wing.wing-left {
+  transform: rotateY(24deg) rotateZ(-3deg) translateY(14px) scale(0.9);
+  transform-origin: right center;
+}
+
+.butterfly-wing.wing-right {
+  transform: rotateY(-24deg) rotateZ(3deg) translateY(14px) scale(0.9);
+  transform-origin: left center;
+}
+
+.butterfly-wing:hover {
+  opacity: 0.92;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 38px color-mix(in srgb, var(--bf-accent) 55%, transparent);
+}
+.butterfly-wing.wing-left:hover {
+  transform: rotateY(14deg) rotateZ(-1deg) translateY(4px) scale(0.95);
+}
+.butterfly-wing.wing-right:hover {
+  transform: rotateY(-14deg) rotateZ(1deg) translateY(4px) scale(0.95);
+}
+
+.butterfly-wing-placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.butterfly-center-wrap {
+  position: relative;
+  z-index: 4;
+  border-radius: 20px;
+  padding: 5px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--bf-accent) 75%, #fff),
+    color-mix(in srgb, var(--bf-accent-2) 55%, transparent),
+    color-mix(in srgb, var(--bf-accent) 75%, #fff)
+  );
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.58),
+    0 0 54px color-mix(in srgb, var(--bf-accent) 44%, transparent);
+  animation: bfCenterFloat 5.6s ease-in-out infinite;
+  transition: background 0.65s ease, box-shadow 0.65s ease;
+}
+
+.butterfly-center-inner {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0d0914;
+}
+
+@keyframes bfCenterFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* 3D Butterfly-Wing Glide Entrance Animations */
+.bf-enter-next {
+  animation: bfWingEnterNext 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bf-enter-prev {
+  animation: bfWingEnterPrev 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bf-enter-silk {
+  animation: bfSilkEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bfWingEnterNext {
+  0% {
+    opacity: 0;
+    transform: translate3d(64px, 24px, -120px) rotateY(-22deg) rotateZ(2.5deg) scale(0.88);
+    filter: brightness(1.18);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-4px, -4px, 12px) rotateY(2deg) rotateZ(-0.4deg) scale(1.01);
+    filter: brightness(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes bfWingEnterPrev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-64px, 24px, -120px) rotateY(22deg) rotateZ(-2.5deg) scale(0.88);
+    filter: brightness(1.18);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(4px, -4px, 12px) rotateY(-2deg) rotateZ(0.4deg) scale(1.01);
+    filter: brightness(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes bfSilkEnter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Bottom label & mini glowing orb selector (just like buombaydamcuoi.com) */
+.butterfly-meta {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.butterfly-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--bf-accent) 72%, #fff);
+  transition: color 0.55s ease;
+}
+
+.butterfly-title {
+  margin-top: 4px;
+  font-size: clamp(20px, 2.5vw, 30px);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 0 4px 24px color-mix(in srgb, var(--bf-accent) 55%, transparent);
+}
+
+.butterfly-dock {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.butterfly-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.butterfly-arrow:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bf-accent) 35%, rgba(255, 255, 255, 0.14));
+  border-color: var(--bf-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bf-accent) 55%, transparent);
+  transform: scale(1.08);
+}
+.butterfly-arrow:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.butterfly-orbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  max-width: min(620px, 72vw);
+  padding: 6px 4px;
+}
+
+.butterfly-orb {
+  position: relative;
+  flex-shrink: 0;
+  width: 68px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  opacity: 0.62;
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.butterfly-orb:hover {
+  opacity: 0.95;
+  transform: translateY(-4px) scale(1.06);
+}
+
+.butterfly-orb.active {
+  opacity: 1;
+  transform: translateY(-3px) scale(1.12);
+  border-color: var(--bf-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bf-accent) 35%, transparent),
+    0 8px 24px color-mix(in srgb, var(--bf-accent) 55%, transparent);
+}
+
+/* Editor main canvas color-morph aura */
+.studio-canvas {
+  transition: box-shadow 0.55s ease, border-color 0.55s ease, background 0.55s ease;
+}
+
+/* ============================================================================
+   Floating Instant Support Dock (bottom-right, inspired by buombaydamcuoi.com)
+   ============================================================================ */
+.support-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.support-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c3aed, #ec4899, #06b6d4);
+  background-size: 200% 200%;
+  animation: supportGradientShift 6s ease infinite;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(124, 58, 237, 0.45);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.support-fab::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid rgba(139, 92, 246, 0.45);
+  animation: supportPulse 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+.support-fab:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 16px 38px rgba(124, 58, 237, 0.58);
+}
+
+@keyframes supportGradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes supportPulse {
+  0% { transform: scale(0.98); opacity: 0.7; }
+  70% { transform: scale(1.12); opacity: 0; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.support-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card) / 0.96);
+  color: hsl(var(--foreground));
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(12px);
+  transition: transform 0.22s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.support-mini-pill:hover {
+  transform: translateX(-3px);
+  border-color: var(--aura-from, #7c3aed);
+  color: var(--aura-from, #7c3aed);
+}
+
+@media (max-width: 767px) {
+  .butterfly-arena,
+  .butterfly-stage.compact .butterfly-arena {
+    grid-template-columns: 1fr;
+  }
+  .butterfly-wing,
+  .butterfly-wing-placeholder {
+    display: none;
+  }
+  .butterfly-stage {
+    padding: 18px 12px 18px;
+    border-radius: 18px;
+  }
+  .butterfly-orb {
+    width: 52px;
+  }
+  .support-dock {
+    right: 12px;
+    bottom: 76px;
+  }
+  .support-fab {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly-mote,
+  .butterfly-center-wrap,
+  .support-fab,
+  .support-fab::before,
+  .bf-enter-next,
+  .bf-enter-prev,
+  .bf-enter-silk {
+    animation: none !important;
+  }
+}
