@@ -13,29 +13,34 @@ import {
 } from "@/lib/studio-templates";
 import type { ButterflyShowcaseItem } from "@/components/studio/butterfly-slide-stage";
 
-const PRO_TEMPLATE_ID_SET: ReadonlySet<string> = (() => {
-  const proIds = new Set<string>();
-  const byCategory = new Map<string, StudioTemplate[]>();
-  for (const tpl of studioTemplates) {
-    const list = byCategory.get(tpl.category) ?? [];
-    list.push(tpl);
-    byCategory.set(tpl.category, list);
-  }
-  for (const list of byCategory.values()) {
-    const ranked = [...list].sort((a, b) => {
-      const score = (t: StudioTemplate) =>
-        (t.style === "executive" ? 3 : t.style === "visual" ? 3 : t.style === "bold" ? 2 : 0) +
-        (t.sections.length >= 5 ? 2 : 0) +
-        (t.styleTag === "Nền tối" || t.styleTag === "Nhiều ảnh" ? 2 : 0);
-      return score(b) - score(a);
-    });
-    const take = Math.min(Math.floor(list.length / 2), 3);
-    for (let i = 0; i < take && proIds.size < 24; i += 1) {
-      if (ranked[i]) proIds.add(ranked[i].id);
-    }
-  }
-  return proIds;
-})();
+// Pin the original tiers so adding a design never reclassifies an existing free template.
+const PRO_TEMPLATE_ID_SET: ReadonlySet<string> = new Set([
+  "biz-company-profile",
+  "biz-brand-showcase",
+  "biz-annual-strategy",
+  "startup-pitch-deck",
+  "startup-product-launch",
+  "startup-mvp-roadmap",
+  "mkt-lookbook-visual",
+  "mkt-channel-audit",
+  "mkt-campaign-plan",
+  "edu-stem-visual",
+  "edu-classroom-lesson",
+  "edu-academic-seminar",
+  "res-executive-summary",
+  "res-market-report",
+  "word-analysis-report",
+  "tech-system-architecture",
+  "tech-security-briefing",
+  "tech-sprint-review",
+  "travel-trip-itinerary",
+  "travel-group-tour",
+  "travel-food-guide",
+  "event-recap-visual",
+  "event-conference-agenda",
+  "event-sponsorship-deck",
+  ...studioTemplates.filter((template) => template.edition === "pro").map(({ id }) => id),
+]);
 
 export interface StudioCatalogDTO {
   templates: StudioTemplate[];
@@ -53,25 +58,16 @@ export function isProTemplateServer(templateId: string): boolean {
 
 /**
  * Returns the template catalog tailored to the viewer's verified server entitlement.
- * When `unlocksProTemplates` is false, all 24 Pro templates are stripped to cover-only
- * stubs so inner slide layouts and copy are NEVER transmitted to guests or free users.
+ * Locked projects contain public cover fields and a count, never slide or closing copy.
  */
 export function getStudioCatalogForViewer(unlocksProTemplates: boolean): StudioCatalogDTO {
   const templates = studioTemplates.map((tpl): StudioTemplate => {
-    if (unlocksProTemplates || !PRO_TEMPLATE_ID_SET.has(tpl.id)) {
-      return tpl;
-    }
-    // Strip inner slides completely for non-Pro viewers: cover-only preview card.
+    const pageCount = createStudioProject(tpl).slides.length;
+    if (unlocksProTemplates || !PRO_TEMPLATE_ID_SET.has(tpl.id)) return { ...tpl, pageCount };
+    const { id, name, category, kind, themeId, style, font, styleTag, title, description, coverImage, edition } = tpl;
     return {
-      ...tpl,
-      sections: [
-        {
-          layout: "bullets",
-          title: `Nội dung chuyên sâu thuộc gói Slide Pro (${tpl.sections.length + 2} trang)`,
-          subtitle: "Nâng hạng Slide Pro để mở khóa toàn bộ bố cục & xuất tệp gốc",
-          body: "Bố cục chi tiết của mẫu cao cấp này được bảo vệ ở máy chủ và mở khóa ngay khi tài khoản nâng hạng Slide Pro.",
-        },
-      ],
+      id, name, category, kind, themeId, style, font, styleTag, title, description, coverImage, edition,
+      sections: [], coverOnly: true, pageCount,
     };
   });
 
@@ -116,7 +112,7 @@ export function getProShowcaseItemsServer(): ButterflyShowcaseItem[] {
       project: { ...proj, slides: [proj.slides[0]] },
       slide: proj.slides[0],
       index: 0,
-      label: `${tpl.name} — ${jewel.label}`,
+      label: `${tpl.name} · ${tpl.styleTag}`,
       accentHex: jewel.accent,
       accent2Hex: jewel.accent2,
     };

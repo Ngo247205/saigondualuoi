@@ -1,5 +1,6 @@
 import { createSlideScene } from "@/lib/studio-layout";
 import {
+  MAX_STUDIO_PAGES,
   type StudioFont,
   type StudioLayout,
   type StudioProject,
@@ -27,6 +28,7 @@ export interface GenerateDocumentInput {
   author?: string;
   slideCountMode: "auto" | "custom";
   targetSlides?: number;
+  maxPages?: number;
   kind: StudioProject["kind"];
   themeId: StudioThemeId;
   style: StudioStyle;
@@ -60,7 +62,6 @@ interface ParsedSection {
   explicitDivider?: boolean;
 }
 
-const MAX_PAGES = 30;
 const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F]/g;
 
 function sanitizeText(value: string): string {
@@ -610,6 +611,7 @@ function buildCondensedProjectWithNotes(
 }
 
 export function generateProjectFromContent(input: GenerateDocumentInput): GenerateDocumentResult {
+  const pageLimit = Math.min(input.maxPages ?? MAX_STUDIO_PAGES, MAX_STUDIO_PAGES);
   const topic = sanitizeText(input.topic);
   const content = sanitizeText(input.content);
   const audience = sanitizeText(input.audience);
@@ -716,7 +718,7 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
 
   // Respect custom slide count limit without silently dropping information
   if (input.slideCountMode === "custom") {
-    const targetSlides = Math.max(3, Math.min(MAX_PAGES, Math.round(input.targetSlides ?? 6)));
+    const targetSlides = Math.max(3, Math.min(pageLimit, Math.round(input.targetSlides ?? 6)));
 
     if (fullWithToc.length <= targetSlides) {
       return {
@@ -741,7 +743,7 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
 
     const requiredSlides = fullWithoutToc.length;
     const naturalProject =
-      requiredSlides <= MAX_PAGES ? { ...projectShell, slides: fullWithoutToc } : null;
+      requiredSlides <= pageLimit ? { ...projectShell, slides: fullWithoutToc } : null;
     const notesCondensedProject = buildCondensedProjectWithNotes(
       projectShell,
       coverSlide,
@@ -754,18 +756,18 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
       status: "exceeds_limit",
       requiredSlides,
       targetSlides,
-      maxAllowed: MAX_PAGES,
+      maxAllowed: pageLimit,
       naturalProject,
       notesCondensedProject,
       message:
-        requiredSlides > MAX_PAGES
-          ? `Nội dung hiện cần ${requiredSlides} trang để giữ chữ dễ đọc, vượt giới hạn tối đa ${MAX_PAGES} trang của Studio. Bạn nên tách thành 2 tài liệu hoặc rút gọn bớt.`
+        requiredSlides > pageLimit
+          ? `Nội dung hiện cần ${requiredSlides} trang để giữ chữ dễ đọc, vượt giới hạn tối đa ${pageLimit} trang của Studio. Bạn nên tách thành 2 tài liệu hoặc rút gọn bớt.`
           : `Nội dung hiện cần khoảng ${requiredSlides} trang để hiển thị rõ ràng mà không ép chữ nhỏ hay cắt mất ý (bạn đang chọn ${targetSlides} trang).`,
     };
   }
 
   // Auto slide count mode
-  if (fullWithToc.length <= MAX_PAGES) {
+  if (fullWithToc.length <= pageLimit) {
     return {
       status: "ready",
       isOutlineOnly,
@@ -773,7 +775,7 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
     };
   }
 
-  if (fullWithoutToc.length <= MAX_PAGES) {
+  if (fullWithoutToc.length <= pageLimit) {
     return {
       status: "ready",
       isOutlineOnly,
@@ -787,16 +789,16 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
     coverSlide,
     closingSlide,
     sections,
-    MAX_PAGES,
+    pageLimit,
   );
   return {
     status: "exceeds_limit",
     requiredSlides: fullWithoutToc.length,
-    targetSlides: MAX_PAGES,
-    maxAllowed: MAX_PAGES,
+    targetSlides: pageLimit,
+    maxAllowed: pageLimit,
     naturalProject: null,
     notesCondensedProject,
-    message: `Nội dung rất dài (cần ${fullWithoutToc.length} trang để giữ chữ dễ đọc), vượt giới hạn tối đa ${MAX_PAGES} trang của Studio.`,
+    message: `Nội dung rất dài (cần ${fullWithoutToc.length} trang để giữ chữ dễ đọc), vượt giới hạn tối đa ${pageLimit} trang của Studio.`,
   };
 }
 
@@ -804,7 +806,9 @@ export function generateProjectFromContent(input: GenerateDocumentInput): Genera
  * 1-click helper inside Editor: splits an overflowing slide into multiple clean slides
  * without losing any text.
  */
-export function splitOverflowingSlide(project: StudioProject, slideIndex: number): StudioProject | null {
+export function splitOverflowingSlide(
+  project: StudioProject, slideIndex: number, maxPages = MAX_STUDIO_PAGES,
+): StudioProject | null {
   const slide = project.slides[slideIndex];
   if (!slide) return null;
 
@@ -830,7 +834,7 @@ export function splitOverflowingSlide(project: StudioProject, slideIndex: number
 
   const nextSlides = [...project.slides];
   nextSlides.splice(slideIndex, 1, ...replacement);
-  if (nextSlides.length > MAX_PAGES) return null;
+  if (nextSlides.length > Math.min(maxPages, MAX_STUDIO_PAGES)) return null;
 
   return { ...project, slides: nextSlides };
 }

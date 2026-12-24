@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, TOTAL_TEMPLATE_COUNT } from "@/lib/studio-plans";
 import type {
   StudioCloudDocSummary,
   SubscriptionPlanDTO,
@@ -24,7 +25,7 @@ export const FALLBACK_PLANS: SubscriptionPlanDTO[] = [
     badge_label: null,
     features: [
       "Đầy đủ mạng xã hội, bảng tin, thước phim và tin nhắn realtime",
-      "40 mẫu Slide & Word cơ bản (chỉnh sửa và xuất .pptx/.docx thật)",
+      `${FREE_TEMPLATE_COUNT} mẫu Slide và Word có thể chỉnh sửa và xuất tệp`,
       "Tạo nhanh từ nội dung sẵn có, tối đa 15 trang/tài liệu",
       "Lưu tối đa 3 tài liệu trên đám mây + lưu nháp cục bộ không giới hạn",
     ],
@@ -35,7 +36,7 @@ export const FALLBACK_PLANS: SubscriptionPlanDTO[] = [
     code: "slide_pro",
     name: "Slide Pro",
     tagline:
-      "Mở khóa toàn bộ thư viện 64 mẫu cao cấp và không gian lưu trữ đám mây cho học tập & công việc.",
+      `Mở toàn bộ ${TOTAL_TEMPLATE_COUNT} mẫu và lưu dự án trên đám mây.`,
     price_monthly_vnd: 79000,
     price_yearly_vnd: 750000,
     max_slides: 50,
@@ -44,10 +45,10 @@ export const FALLBACK_PLANS: SubscriptionPlanDTO[] = [
     unlocks_brand_kit: true,
     badge_label: "Slide Pro",
     features: [
-      "Mở khóa toàn bộ 64/64 mẫu Slide & Word (bao gồm 24 mẫu Slide Pro độc quyền)",
+      `${TOTAL_TEMPLATE_COUNT} mẫu Slide và Word, gồm ${PRO_TEMPLATE_COUNT} mẫu Pro`,
       "Tạo tài liệu chuyên sâu tới 50 trang/tài liệu, bảng dữ liệu native",
       "Lưu trữ đám mây tới 50 dự án Studio đồng bộ giữa các thiết bị",
-      "Đầy đủ 12 bảng màu, 8 phong cách thiết kế và bộ phông chữ tiếng Việt",
+      "12 bảng màu, 12 phong cách thiết kế và phông chữ tiếng Việt",
       "Huy hiệu Slide Pro trên trang cá nhân & ưu tiên hỗ trợ",
     ],
     sort_order: 2,
@@ -93,11 +94,20 @@ export const GUEST_ENTITLEMENT: UserEntitlement = {
   isAdmin: false,
 };
 
+// Existing installations can still have the original catalog figures in plan copy.
+function refreshCatalogCopy(value: string) {
+  return value
+    .replace(/\b40 mẫu Slide/g, FREE_TEMPLATE_COUNT + " mẫu Slide")
+    .replace(/\b64(?:\/64)? mẫu/g, TOTAL_TEMPLATE_COUNT + " mẫu")
+    .replace(/\b24 mẫu Slide Pro/g, PRO_TEMPLATE_COUNT + " mẫu Slide Pro")
+    .replace(/12 bảng màu, 8 phong cách/g, "12 bảng màu, 12 phong cách");
+}
+
 function normalizePlan(row: any): SubscriptionPlanDTO {
   return {
     code: String(row.code),
     name: String(row.name),
-    tagline: String(row.tagline ?? ""),
+    tagline: refreshCatalogCopy(String(row.tagline ?? "")),
     price_monthly_vnd: Number(row.price_monthly_vnd ?? 0),
     price_yearly_vnd: Number(row.price_yearly_vnd ?? 0),
     max_slides: Number(row.max_slides ?? 15),
@@ -105,7 +115,7 @@ function normalizePlan(row: any): SubscriptionPlanDTO {
     unlocks_pro_templates: Boolean(row.unlocks_pro_templates),
     unlocks_brand_kit: Boolean(row.unlocks_brand_kit),
     badge_label: row.badge_label ? String(row.badge_label) : null,
-    features: Array.isArray(row.features) ? row.features.map(String) : [],
+    features: Array.isArray(row.features) ? row.features.map((item: unknown) => refreshCatalogCopy(String(item))) : [],
     sort_order: Number(row.sort_order ?? 0),
     active: Boolean(row.active ?? true),
   };

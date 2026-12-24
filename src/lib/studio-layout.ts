@@ -9,6 +9,7 @@ export type SceneNode =
       h: number;
       color: string;
       ellipse?: boolean;
+      opacity?: number;
       radius?: number;
       strokeColor?: string;
       strokeWidth?: number;
@@ -199,7 +200,132 @@ export function parseComparisonSides(body: string): [ComparisonSide, ComparisonS
   ];
 }
 
+// The gallery, presentation mode and native PowerPoint export share this geometry.
+function editorialScene(project: StudioProject, slide: StudioSlide, index: number): SlideScene | null {
+  const { style, font, author, name } = project;
+  const { layout, image, title, body, subtitle } = slide;
+  const theme = getStudioTheme(project.themeId);
+  const night = style === "press" || style === "cinema";
+  const paper = night ? theme.dark : theme.bg;
+  const ink = night ? "FFFFFF" : theme.ink;
+  const accent = night ? mixHex(theme.accent, "FFFFFF", 0.67) : mixHex(theme.accent, theme.ink, 0.32);
+  const scene: SlideScene = { background: paper, nodes: [], warnings: [] };
+  const page = String(index + 1).padStart(2, "0");
+  const photo = (x: number, y: number, w: number, h: number) => {
+    if (image) scene.nodes.push({ kind: "image", x, y, w, h, data: image });
+  };
+  const rule = (x: number, y: number, w: number, color = accent) => {
+    scene.nodes.push({ kind: "shape", x, y, w, h: 2, color });
+  };
+  const wash = () => {
+    photo(0, 0, 1280, 720);
+    if (image) scene.nodes.push({ kind: "shape", x: 0, y: 0, w: 1280, h: 720, color: "080C14", opacity: 0.47 });
+  };
+  // Leave room for differences between browser and Office font metrics.
+  const type = (
+    value: string, x: number, y: number, w: number, h: number, preferred: number,
+    color = ink, align: "left" | "center" | "right" = "left",
+    face: string = font, bold = false, vertical: "top" | "middle" | "bottom" = "top",
+  ) => {
+    if (!value.trim()) return;
+    let size = preferred;
+    const min = Math.min(18, preferred);
+    const fit = face === "Verdana" || bold ? 0.88 : 0.93;
+    let lines = wrapStudioText(value, w * fit, size);
+    while (lines.length * size * 1.24 > h && size > min) {
+      size -= 1;
+      lines = wrapStudioText(value, w * fit, size);
+    }
+    const height = lines.length * size * 1.24;
+    if (height > h + 1) scene.warnings.push(`“${value.slice(0, 32)}…” quá dài. Hãy tách nội dung sang trang khác.`);
+    const offset = vertical === "top" ? 0 : Math.max(0, h - height) / (vertical === "middle" ? 2 : 1);
+    scene.nodes.push({ kind: "text", x, y: y + offset, w, h: h - offset, size, lines, color, align, font: face, bold });
+  };
+  const heavy = font !== "Georgia" && font !== "Times New Roman";
+  const signature = (color: string) => {
+    type(name.toLocaleUpperCase("vi"), 64, 40, 760, 48, 17, color, "left", "Arial", true);
+    type(author, 850, 40, 366, 48, 17, color, "right", "Arial");
+  };
+
+  if (layout === "cover" || layout === "closing") {
+    const caption = [subtitle, body].filter(Boolean).join("\n");
+    if (style === "cinema" || !image) {
+      if (style === "cinema") wash();
+      signature(ink);
+      type(title, 66, 148, 1148, caption ? 290 : 418, 114, ink, "center", font, heavy, "middle");
+      if (caption) {
+        rule(594, 462, 92, ink);
+        type(caption, 138, 505, 1004, 145, 29, ink, "center", "Arial");
+      }
+    } else if (style === "poster") {
+      signature(ink);
+      type(title, 60, 94, 1160, 151, 112, ink, "left", font, heavy, "middle");
+      photo(0, 262, 1280, 328);
+      type(caption, 64, 607, 1152, 91, 28, ink, "left", "Arial", false, "middle");
+    } else {
+      const leftImage = style === "press";
+      const x = leftImage ? 697 : 67;
+      const w = leftImage ? 528 : 550;
+      if (leftImage) photo(0, 0, 626, 720);
+      else photo(651, 47, 578, 626);
+      type(name.toLocaleUpperCase("vi"), x, 59, w, 58, 17, accent, "left", "Arial", true);
+      rule(x, 129, w);
+      type(title, x, 149, w, 284, 94, ink, "left", font, heavy, "middle");
+      type(caption, x, 464, w, 124, 26, ink, "left", "Arial");
+      type(author, x, 620, w, 62, 19, accent, "left", "Arial");
+    }
+    return scene;
+  }
+
+  if (layout === "quote") {
+    if (image) wash();
+    const color = image ? "FFFFFF" : ink;
+    type(title, 81, 73, 1118, 86, 26, color, "left", "Arial", true);
+    type(body, 80, 184, 1120, 351, 71, color, "left", font, false, "middle");
+    rule(83, 578, 86, color);
+    type(subtitle, 83, 610, 1014, 77, 23, color, "left", "Arial");
+    type(page, 1121, 610, 79, 40, 21, color, "right", "Arial");
+    return scene;
+  }
+
+  if (layout === "image" && image) {
+    const onLeft = index % 2 === 0;
+    const x = onLeft ? 717 : 65;
+    photo(onLeft ? 0 : 627, 0, 653, 720);
+    type(page, x, 52, 95, 55, 32, accent);
+    rule(x + 95, 74, 402);
+    type(title, x, 136, 500, 190, 55, ink, "left", font, heavy, "middle");
+    type([subtitle, body].filter(Boolean).join("\n"), x, 361, 500, 284, 27, ink, "left", "Arial");
+    return scene;
+  }
+
+  const lines = body.split("\n").map((line) => line.trim()).filter(Boolean);
+  if ((layout === "process" || layout === "toc" || layout === "bullets") && lines.length >= 2 && lines.length <= 4) {
+    const across = layout === "process";
+    type(name.toLocaleUpperCase("vi"), 64, 45, 1040, 45, 17, accent, "left", "Arial", true);
+    type(page, 1100, 42, 116, 44, 21, accent, "right", "Arial");
+    type(title, 62, 107, across ? 1150 : 441, across ? 112 : 292, 65, ink, "left", font, heavy);
+    type(subtitle, 64, across ? 228 : 432, across ? 1152 : 414, across ? 80 : 184, 22, ink, "left", "Arial");
+    lines.forEach((line, i) => {
+      const width = 1180 / lines.length;
+      const row = 544 / lines.length;
+      const x = across ? 64 + i * width : 555;
+      const y = across ? 330 : 114 + i * row;
+      rule(x, y, across ? width - 36 : 660);
+      type(String(i + 1).padStart(2, "0"), x, y + 22, 139, 114, across ? 78 : 33, accent);
+      if (across) type(line, x, y + 146, width - 37, 193, 29, ink, "left", "Arial");
+      else type(line, x + 88, y + 24, 567, row - 38, 28, ink, "left", "Arial");
+    });
+    return scene;
+  }
+  return null;
+}
+
 export function createSlideScene(project: StudioProject, slide: StudioSlide, index: number): SlideScene {
+  if (["cinema", "press", "poster", "folio"].includes(project.style)) {
+    const spread = editorialScene(project, slide, index);
+    if (spread) return spread;
+  }
   const theme = getStudioTheme(project.themeId);
   const style = project.style;
   const dark = style === "bold";

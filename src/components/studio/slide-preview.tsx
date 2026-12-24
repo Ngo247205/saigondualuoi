@@ -52,6 +52,7 @@ export function SlidePreview({
                 rx={node.radius ?? 0}
                 ry={node.radius ?? 0}
                 fill={`#${node.color}`}
+                fillOpacity={node.opacity}
                 stroke={node.strokeColor ? `#${node.strokeColor}` : undefined}
                 strokeWidth={node.strokeWidth}
               />

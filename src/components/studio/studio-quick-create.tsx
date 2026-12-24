@@ -41,11 +41,12 @@ export interface QuickCreatePresetStyle {
 }
 
 interface StudioQuickCreateProps {
+  maxPages: number;
   appliedStyle?: QuickCreatePresetStyle | null;
   onCreateProject: (project: StudioProject, notice?: string) => void;
 }
 
-export function StudioQuickCreate({ appliedStyle, onCreateProject }: StudioQuickCreateProps) {
+export function StudioQuickCreate({ appliedStyle, onCreateProject, maxPages }: StudioQuickCreateProps) {
   const [topic, setTopic] = React.useState("");
   const [content, setContent] = React.useState("");
   const [purpose, setPurpose] = React.useState<StudioPurposeId>("presentation");
@@ -103,6 +104,7 @@ export function StudioQuickCreate({ appliedStyle, onCreateProject }: StudioQuick
       audience,
       slideCountMode,
       targetSlides,
+      maxPages,
       kind,
       themeId,
       style,
@@ -270,15 +272,15 @@ export function StudioQuickCreate({ appliedStyle, onCreateProject }: StudioQuick
                     id="quick-slide-count"
                     type="number"
                     min={3}
-                    max={30}
+                    max={maxPages}
                     value={targetSlides}
                     onChange={(event) => {
                       const next = Number(event.target.value);
-                      if (!Number.isNaN(next)) setTargetSlides(Math.max(3, Math.min(30, next)));
+                      if (!Number.isNaN(next)) setTargetSlides(Math.max(3, Math.min(maxPages, next)));
                       if (feedback) setFeedback(null);
                     }}
                   />
-                  <span>trang (3–30)</span>
+                  <span>trang (3–{maxPages})</span>
                 </div>
               )}
             </div>

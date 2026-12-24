@@ -1,3 +1,4 @@
+import { TOTAL_TEMPLATE_COUNT } from "@/lib/studio-plans";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Crown, LogIn, Presentation, Sparkles, UserPlus } from "lucide-react";
@@ -37,7 +38,7 @@ export default async function FeedPage() {
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   Xem bảng tin cộng đồng, trải nghiệm ngay công cụ{" "}
-                  <strong>Tạo Slide & Word (64 mẫu)</strong>, xem thước phim và giải trí. Khi muốn
+                  <strong>Tạo Slide & Word ({TOTAL_TEMPLATE_COUNT} mẫu)</strong>, xem thước phim và giải trí. Khi muốn
                   đăng bài, nhắn tin realtime hoặc lưu tài liệu lên đám mây, chỉ cần đăng nhập sau.
                 </p>
               </div>

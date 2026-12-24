@@ -23,13 +23,11 @@ import {
   Palette,
   Play,
   Plus,
-  Presentation,
   Printer,
   RefreshCw,
   Replace,
   Save,
   Scissors,
-  Search,
   Settings2,
   Trash2,
   Upload,
@@ -66,6 +64,7 @@ import {
   validateProjectScenes,
 } from "@/lib/studio-layout";
 import {
+  MAX_STUDIO_PAGES,
   applyTemplateDesignKeepingContent,
   createStudioProject,
   getStudioTheme,
@@ -87,7 +86,7 @@ import {
   type StudioTemplate,
 } from "@/lib/studio-model";
 import type { StudioCatalogDTO } from "@/lib/studio-pro.server";
-import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT } from "@/lib/studio-plans";
+import { StudioGallery, StudioSpotlight, StudioFilmstrip, type GalleryTier } from "@/components/studio/studio-gallery";
 import type { StudioCloudDocSummary, UserEntitlement } from "@/lib/types";
 
 const DRAFT_KEY = "saigondualuoi-studio-v1";
@@ -118,8 +117,6 @@ export function DocumentStudio({
   initialCloudDocs?: StudioCloudDocSummary[];
 }) {
   const studioTemplates = catalog.templates;
-  const studioCategories = catalog.categories;
-  const studioStyleTags = catalog.styleTags;
   const proTemplateIdSet = React.useMemo(
     () => new Set(catalog.proTemplateIds),
     [catalog.proTemplateIds],
@@ -134,17 +131,21 @@ export function DocumentStudio({
   );
 
   const canUseProTemplates = entitlement ? entitlement.unlocksProTemplates : true;
-  const maxSlidesAllowed = entitlement ? entitlement.maxSlides : 30;
+  const maxSlidesAllowed = Math.min(entitlement?.maxSlides ?? MAX_STUDIO_PAGES, MAX_STUDIO_PAGES);
   const isAuthenticated = entitlement ? entitlement.isAuthenticated : false;
   const hasTierSystem = Boolean(entitlement);
 
   const [project, setProject] = React.useState<StudioProject | null>(null);
   const [draft, setDraft] = React.useState<StudioProject | null>(null);
-  const [query, setQuery] = React.useState("");
-  const [category, setCategory] = React.useState("Tất cả");
-  const [styleTag, setStyleTag] = React.useState("Tất cả");
-  const [tierFilter, setTierFilter] = React.useState<"all" | "free" | "pro">("all");
-  const [kind, setKind] = React.useState<"all" | "slides" | "document">("all");
+  const [tier, setTier] = React.useState<GalleryTier>("all");
+  const [galleryVersion, setGalleryVersion] = React.useState(0);
+  const [quick, setQuick] = React.useState(false);
+  const browse = (filter: GalleryTier) => {
+    setQuick(false);
+    setTier(filter);
+    setGalleryVersion((version) => version + 1);
+    requestAnimationFrame(() => document.getElementById("studio-library")?.scrollIntoView({ block: "start" }));
+  };
   const [proGateTemplate, setProGateTemplate] = React.useState<StudioTemplate | null>(null);
   const [cloudDocs, setCloudDocs] = React.useState<StudioCloudDocSummary[]>(initialCloudDocs);
   const [activeCloudDocId, setActiveCloudDocId] = React.useState<string | null>(null);
@@ -461,7 +462,7 @@ export function DocumentStudio({
   };
 
   const duplicate = () => {
-    if (!project || project.slides.length >= 30) return;
+    if (!project || project.slides.length >= maxSlidesAllowed) return;
     const slides = [...project.slides];
     slides.splice(active + 1, 0, { ...slides[active], id: crypto.randomUUID() });
     patch({ slides });
@@ -556,9 +557,9 @@ export function DocumentStudio({
 
   const handleAutoSplitActiveSlide = () => {
     if (!project) return;
-    const next = splitOverflowingSlide(project, active);
+    const next = splitOverflowingSlide(project, active, maxSlidesAllowed);
     if (!next) {
-      toast.error("Không thể tách thêm vì tài liệu sẽ vượt giới hạn 30 trang hoặc trang chưa có nội dung để tách.");
+      toast.error(`Không thể tách thêm vì tài liệu sẽ vượt giới hạn ${maxSlidesAllowed} trang hoặc trang chưa có nội dung để tách.`);
       return;
     }
     setProject(next);
@@ -627,7 +628,7 @@ export function DocumentStudio({
       const parsedJson = JSON.parse(await file.text());
       const result = projectSchema.safeParse(parsedJson);
       if (!result.success) {
-        throw new Error(result.error.issues[0]?.message ?? "Bản nháp không đúng định dạng hoặc vượt giới hạn 30 trang.");
+        throw new Error(result.error.issues[0]?.message ?? `Bản nháp không đúng định dạng hoặc vượt giới hạn ${MAX_STUDIO_PAGES} trang.`);
       }
       const nextProject = result.data;
       if (projectRef.current || draft) {
@@ -703,7 +704,7 @@ export function DocumentStudio({
             ? {
                 ...slide,
                 image: data,
-                layout: slide.layout === "cover" || slide.layout === "closing" ? slide.layout : "image",
+                layout: slideLayoutForImage(slide.layout),
               }
             : slide,
         ),
@@ -733,6 +734,7 @@ export function DocumentStudio({
   };
 
   const slideLayoutForImage = (current: StudioLayout): StudioLayout => {
+    if (current === "quote" && project && ["cinema", "folio", "press", "poster"].includes(project.style)) return current;
     return current === "cover" || current === "closing" ? current : "image";
   };
 
@@ -818,14 +820,13 @@ export function DocumentStudio({
             Mẫu độc quyền gói Slide Pro
           </DialogTitle>
           <DialogDescription>
-            Mẫu <strong>“{proGateTemplate?.name}”</strong> thuộc bộ {PRO_TEMPLATE_COUNT} mẫu cao
-            cấp của gói <strong>Slide Pro</strong>. Bạn có thể xem trước toàn bộ các trang miễn phí,
-            hoặc nâng hạng để mở khóa chỉnh sửa, xuất tệp và lưu tới 50–1.000 tài liệu trên đám mây.
+            <strong>{proGateTemplate?.name}</strong> thuộc bộ {catalog.proCount} mẫu Pro. Bạn có thể xem bìa miễn phí.
+            Gói Slide Pro và Creator Plus mở toàn bộ {proGateTemplate?.pageCount} trang để chỉnh sửa và tải về.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setProGateTemplate(null)}>
-            Tiếp tục dùng 40 mẫu miễn phí
+          <Button type="button" variant="outline" onClick={() => { setProGateTemplate(null); browse("free"); }}>
+            Xem {catalog.freeCount} mẫu miễn phí
           </Button>
           <Link href="/pricing" className={buttonVariants({ variant: "gradient" })}>
             <Crown className="h-4 w-4" aria-hidden="true" />
@@ -913,56 +914,15 @@ export function DocumentStudio({
   );
 
   // =========================================================================
-  // VIEW 1: QUICK CREATE + 64-TEMPLATE GALLERY
-  // =========================================================================
+  // Gallery and quick creation
   if (!project) {
-    const normalizedQuery = query.trim().toLocaleLowerCase("vi");
-    const filtered = studioTemplates.filter((template) => {
-      if (kind !== "all" && template.kind !== kind) return false;
-      if (hasTierSystem && tierFilter === "free" && isProTemplate(template.id)) return false;
-      if (hasTierSystem && tierFilter === "pro" && !isProTemplate(template.id)) return false;
-      if (category !== "Tất cả" && template.category !== category) return false;
-      if (styleTag !== "Tất cả" && template.styleTag !== styleTag) return false;
-      if (!normalizedQuery) return true;
-      return `${template.name} ${template.description} ${template.category} ${template.styleTag}`
-        .toLocaleLowerCase("vi")
-        .includes(normalizedQuery);
-    });
 
     const previewedProject = previewTemplate ? createStudioProject(previewTemplate) : null;
 
     return (
       <section className="document-studio">
-        {/* Top brand strip & draft actions */}
         <div className="studio-top-banner">
-          <div>
-            <span className="studio-mark">
-              <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
-              saigondualuoi Studio
-            </span>
-            <h1>Tạo slide PowerPoint & tài liệu Word từ nội dung của bạn</h1>
-            <p>
-              Nhập nội dung hoặc chọn từ {studioTemplates.length} mẫu thiết kế sẵn thuộc {studioCategories.length} chủ đề. Chỉnh sửa trực tiếp và tải tệp .pptx / .docx chỉnh sửa được hoàn toàn.
-            </p>
-            <div className="studio-format-pills">
-              <span>
-                <Presentation aria-hidden="true" />
-                PowerPoint .pptx
-              </span>
-              <span>
-                <FileText aria-hidden="true" />
-                Word .docx
-              </span>
-              <span>
-                <Palette aria-hidden="true" />
-                {studioTemplates.length} mẫu · {studioThemes.length} bảng màu · {studioStyles.length} phong cách
-              </span>
-              <span>
-                <Check aria-hidden="true" />
-                Chỉnh sửa native
-              </span>
-            </div>
-          </div>
+          <h1><LayoutTemplate size={23} aria-hidden /> Slide & Word</h1>
           <div className="studio-top-actions">
             {hasTierSystem && (
               <Button
@@ -972,19 +932,19 @@ export function DocumentStudio({
                 onClick={() => setCloudOpen(true)}
               >
                 <Cloud className="h-4 w-4" aria-hidden="true" />
-                Đám mây ({cloudDocs.length}/{entitlement?.maxCloudDocs ?? 0})
+                {isAuthenticated ? `Đám mây (${cloudDocs.length}/${entitlement?.maxCloudDocs ?? 0})` : "Đám mây"}
               </Button>
             )}
             {hasTierSystem && (
               <Link
                 href="/pricing"
                 className={buttonVariants({
-                  variant: canUseProTemplates ? "secondary" : "gradient",
+                  variant: "outline",
                   size: "sm",
                 })}
               >
                 <Crown className="h-4 w-4" aria-hidden="true" />
-                {canUseProTemplates ? entitlement?.planName ?? "Slide Pro" : "Nâng cấp Slide Pro"}
+                {canUseProTemplates ? entitlement?.planName ?? "Slide Pro" : "Gói Pro"}
               </Link>
             )}
             {draft && (
@@ -1000,235 +960,32 @@ export function DocumentStudio({
             )}
             <Button type="button" variant="outline" size="sm" onClick={() => importInput.current?.click()}>
               <Upload className="h-4 w-4" aria-hidden="true" />
-              Mở tệp nháp (.json)
+              Mở nháp
+            </Button>
+            <Button type="button" aria-expanded={quick} aria-controls="studio-quick-create" onClick={() => setQuick(!quick)}>
+              {quick ? <ChevronUp size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+              {quick ? "Thu gọn" : "Tạo nhanh"}
             </Button>
           </div>
         </div>
-
-        {/* Prominent Quick Create flow */}
-        <StudioQuickCreate appliedStyle={appliedQuickStyle} onCreateProject={handleQuickCreate} />
-
-        {/* Template Library */}
-        <div className="studio-library-section">
-          <div className="studio-gallery-toolbar">
-            <div>
-              <h2>Thư viện mẫu thiết kế sẵn</h2>
-              <p className="studio-library-sub">
-                Xem trước đầy đủ các trang của từng mẫu trước khi chọn dùng hoặc áp dụng phong cách cho nội dung của bạn.
-              </p>
-            </div>
-            <div className="studio-kind-tabs" role="group" aria-label="Lọc theo định dạng tài liệu">
-              {(
-                [
-                  ["all", `Tất cả (${studioTemplates.length})`],
-                  ["slides", `PowerPoint (${studioTemplates.filter((t) => t.kind === "slides").length})`],
-                  ["document", `Word (${studioTemplates.filter((t) => t.kind === "document").length})`],
-                ] as const
-              ).map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            {hasTierSystem && (
-              <div className="studio-kind-tabs" role="group" aria-label="Lọc theo hạng mẫu">
-                {(
-                  [
-                    ["all", "Mọi hạng"],
-                    ["free", `Miễn phí (${FREE_TEMPLATE_COUNT})`],
-                    ["pro", `Slide Pro (${PRO_TEMPLATE_COUNT})`],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={tierFilter === value}
-                    onClick={() => setTierFilter(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="studio-filter-row">
-            <div className="studio-search-and-style">
-              <label className="studio-search">
-                <Search className="h-4 w-4" aria-hidden="true" />
-                <input
-                  aria-label="Tìm kiếm mẫu tài liệu"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Tìm theo tên mẫu, chủ đề, phong cách…"
-                />
-              </label>
-
-              <div className="studio-style-pills" role="group" aria-label="Lọc theo phong cách">
-                {["Tất cả", ...studioStyleTags].map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={styleTag === tag}
-                    onClick={() => setStyleTag(tag)}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="studio-categories" role="group" aria-label="Lọc theo nhóm chủ đề">
-              {["Tất cả", ...studioCategories].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={category === value}
-                  onClick={() => setCategory(value)}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="studio-gallery-heading">
-            <h3>
-              {category === "Tất cả" ? "Toàn bộ mẫu thiết kế" : category}
-              {styleTag !== "Tất cả" ? ` · ${styleTag}` : ""}
-            </h3>
-            <span>{filtered.length} mẫu phù hợp</span>
-          </div>
-
-          <div className="studio-template-grid">
-            {filtered.map((template) => {
-              const preview = createStudioProject(template);
-              const theme = getStudioTheme(template.themeId);
-              return (
-                <article key={template.id} className={`studio-template-card ${template.kind === "document" ? "word-template" : ""}`}>
-                  <div
-                    className="studio-template-visual"
-                    onClick={() => openTemplatePreview(template)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Xem trước mẫu ${template.name}`}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        openTemplatePreview(template);
-                      }
-                    }}
-                  >
-                    {template.kind === "slides" ? (
-                      <SlidePreview
-                        project={preview}
-                        slide={preview.slides[0]}
-                        label={`Xem trước bìa mẫu ${template.name}`}
-                      />
-                    ) : (
-                      <div
-                        className="studio-word-thumb"
-                        style={{
-                          borderTopColor: `#${theme.accent}`,
-                          background: `#${theme.bg}`,
-                          fontFamily: template.font,
-                        }}
-                      >
-                        <span style={{ color: `#${theme.accent}` }}>WORD · {template.styleTag.toUpperCase()}</span>
-                        <strong style={{ color: `#${theme.ink}` }}>{template.title}</strong>
-                        {template.sections.slice(0, 3).map((section) => (
-                          <div key={section.title}>
-                            <b style={{ color: `#${theme.accent}` }}>{section.title}</b>
-                            <i />
-                            <i />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <span className="studio-card-badge">
-                      {hasTierSystem && isProTemplate(template.id) ? "★ Slide Pro · " : ""}
-                      {template.styleTag} · {preview.slides.length} {template.kind === "slides" ? "slide" : "mục"}
-                    </span>
-                  </div>
-
-                  <div className="studio-template-meta">
-                    <div className="min-w-0">
-                      <h4 className="flex items-center gap-1.5">
-                        <span className="truncate">{template.name}</span>
-                        {hasTierSystem && isProTemplate(template.id) ? (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                            <Crown className="h-2.5 w-2.5" aria-hidden="true" />
-                            Pro
-                          </span>
-                        ) : null}
-                      </h4>
-                      <span>
-                        {template.category} · {template.kind === "slides" ? "PowerPoint" : "Word"}
-                      </span>
-                    </div>
-                    <div className="studio-template-card-actions">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Xem trước ${template.name}`}
-                        onClick={() => openTemplatePreview(template)}
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        Xem
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={hasTierSystem && isProTemplate(template.id) && !canUseProTemplates ? "secondary" : "outline"}
-                        size="sm"
-                        aria-label={`Dùng mẫu ${template.name}`}
-                        onClick={() => openTemplate(template)}
-                      >
-                        {hasTierSystem && isProTemplate(template.id) && !canUseProTemplates ? (
-                          <>
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            Slide Pro
-                          </>
-                        ) : (
-                          "Dùng mẫu"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {!filtered.length && (
-            <div className="studio-empty">
-              <Search className="mx-auto mb-3 h-8 w-8" aria-hidden="true" />
-              <p>Chưa có mẫu phù hợp bộ lọc hiện tại. Hãy thử chủ đề hoặc phong cách khác.</p>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setQuery("");
-                  setCategory("Tất cả");
-                  setStyleTag("Tất cả");
-                  setKind("all");
-                }}
-              >
-                Xem toàn bộ {studioTemplates.length} mẫu
-              </Button>
-            </div>
-          )}
-
-          <p className="studio-local-note">
-            Soạn và xuất tệp .pptx/.docx chỉnh sửa được trực tiếp trên trình duyệt. Bản nháp tự lưu trên thiết bị hiện tại; tài khoản đăng nhập có thể lưu trữ đám mây trên Supabase theo hạn mức gói (Miễn phí: 3 bài · Slide Pro: 50 bài · Creator Plus: 1.000 bài).
-          </p>
+        <div hidden={!quick}>
+          <StudioQuickCreate maxPages={maxSlidesAllowed} appliedStyle={appliedQuickStyle} onCreateProject={handleQuickCreate} />
         </div>
+        {!quick && <StudioSpotlight templates={studioTemplates} onPreview={openTemplatePreview} onBrowse={() => browse("pro")} />}
+        <StudioGallery key={galleryVersion} catalog={catalog} tier={tier} setTier={setTier}
+          onPreview={openTemplatePreview} onUse={openTemplate} />
         {proGateDialog}
         {cloudDialog}
 
-        {/* Template Preview Modal with Butterfly 3D Wing Showcase */}
         <Dialog open={Boolean(previewTemplate)} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
-          <DialogContent className="max-w-4xl">
+          <DialogContent className="studio-preview-dialog max-w-4xl" onKeyDown={(event) => {
+            if (previewedProject?.kind !== "slides") return;
+            if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+              event.preventDefault();
+              const step = event.key === "ArrowRight" ? 1 : -1;
+              setPreviewSlideIndex((i) => Math.max(0, Math.min(previewedProject.slides.length - 1, i + step)));
+            }
+          }}>
             {previewTemplate && previewedProject && (
               <>
                 <DialogHeader>
@@ -1236,23 +993,13 @@ export function DocumentStudio({
                   <DialogDescription>
                     {previewTemplate.category} · {previewTemplate.styleTag} ·{" "}
                     {previewTemplate.kind === "slides" ? "PowerPoint (.pptx)" : "Word (.docx)"} ·{" "}
-                    {previewedProject.slides.length} trang · Phông {previewTemplate.font}
+                    {previewTemplate.pageCount} trang · {previewTemplate.font}
+                    {previewTemplate.coverOnly && " · Bản xem trước chỉ hiển thị trang bìa."}
                   </DialogDescription>
                 </DialogHeader>
 
                 {previewTemplate.kind === "slides" ? (
-                  <ButterflySlideStage
-                    compact
-                    eyebrow={previewTemplate.category.toUpperCase()}
-                    activeIndex={previewSlideIndex}
-                    onChangeIndex={setPreviewSlideIndex}
-                    items={previewedProject.slides.map((s, idx) => ({
-                      project: previewedProject,
-                      slide: s,
-                      index: idx,
-                      label: s.title || `Trang ${idx + 1}`,
-                    }))}
-                  />
+                  <StudioFilmstrip project={previewedProject} index={previewSlideIndex} onSelect={setPreviewSlideIndex} />
                 ) : (
                   <div
                     className="studio-modal-word-preview"
@@ -1276,27 +1023,25 @@ export function DocumentStudio({
                 )}
 
                 <DialogFooter className="gap-2 sm:justify-between">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
+                  {previewTemplate.coverOnly ? (
+                    <Button type="button" variant="outline" onClick={() => { setPreviewTemplate(null); browse("free"); }}>
+                      Xem mẫu miễn phí
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={() => {
                       setAppliedQuickStyle({
-                        label: previewTemplate.name,
-                        kind: previewTemplate.kind,
-                        themeId: previewTemplate.themeId,
-                        style: previewTemplate.style,
-                        font: previewTemplate.font,
+                        label: previewTemplate.name, kind: previewTemplate.kind, themeId: previewTemplate.themeId,
+                        style: previewTemplate.style, font: previewTemplate.font,
                       });
                       setPreviewTemplate(null);
-                      document.getElementById("studio-quick-create")?.scrollIntoView({ behavior: "smooth" });
-                      toast.success(`Đã áp dụng phong cách “${previewTemplate.name}” cho khu Tạo nhanh.`);
-                    }}
-                  >
-                    <Palette className="h-4 w-4" aria-hidden="true" />
-                    Dùng phong cách này với nội dung của tôi
-                  </Button>
+                      setQuick(true);
+                      requestAnimationFrame(() => document.getElementById("studio-quick-create")?.scrollIntoView({ block: "start" }));
+                    }}>
+                      <Palette size={16} aria-hidden /> Dùng phong cách cho nội dung của tôi
+                    </Button>
+                  )}
                   <Button type="button" onClick={() => openTemplate(previewTemplate)}>
-                    Mở mẫu này để chỉnh sửa
+                    {previewTemplate.coverOnly ? <><Lock size={14} aria-hidden /> Mở khóa {previewTemplate.pageCount} trang</> : "Mở mẫu để chỉnh sửa"}
                   </Button>
                 </DialogFooter>
               </>
@@ -1541,7 +1286,7 @@ export function DocumentStudio({
                 type="button"
                 aria-label="Nhân đôi trang"
                 title="Nhân đôi trang"
-                disabled={project.slides.length >= 30}
+                disabled={project.slides.length >= maxSlidesAllowed}
                 onClick={duplicate}
               >
                 <Copy aria-hidden="true" />
@@ -1690,7 +1435,7 @@ export function DocumentStudio({
                 ))}
                 <p>Rút gọn bớt nội dung hoặc tự tách sang trang mới để đảm bảo chữ không bị tràn khi xuất PowerPoint.</p>
               </div>
-              {project.slides.length < 30 && slide.body.trim().length > 0 && (
+              {project.slides.length < maxSlidesAllowed && slide.body.trim().length > 0 && (
                 <Button type="button" variant="outline" size="sm" onClick={handleAutoSplitActiveSlide}>
                   <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
                   Tự tách sang trang mới
@@ -1821,7 +1566,7 @@ export function DocumentStudio({
                         className={slide.image === photo.path ? "active" : ""}
                         onClick={() => applyLocalStockPhoto(photo.path)}
                       >
-                        <img src={photo.path} alt={photo.label} />
+                        <img src={photo.path} alt={photo.label} loading="lazy" />
                         <span>{photo.label}</span>
                       </button>
                     ))}
@@ -1906,7 +1651,7 @@ export function DocumentStudio({
                   }}
                 >
                   <option value="">— Chọn mẫu để đổi giao diện toàn bộ —</option>
-                  {studioTemplates.map((template) => (
+                {studioTemplates.filter((template) => !template.coverOnly).map((template) => (
                     <option key={template.id} value={template.id}>
                       {template.name} ({template.styleTag})
                     </option>

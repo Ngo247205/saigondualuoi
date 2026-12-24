@@ -55,7 +55,7 @@ export async function exportStudioPowerPoint(input: StudioProject): Promise<Blob
         page.addShape(shapeType, {
           ...box,
           line,
-          fill: { color: node.color },
+          fill: { color: node.color, transparency: Math.round(100 * (1 - (node.opacity ?? 1))) },
           ...(node.radius && !node.ellipse ? { rectRadius: Math.min(0.35, node.radius / 96) } : {}),
         });
       } else if (node.kind === "image") {
@@ -498,5 +498,6 @@ async function cropStudioImage(src: string, width: number, height: number): Prom
     image.naturalWidth * scale,
     image.naturalHeight * scale,
   );
-  return canvas.toDataURL("image/png");
+  // Keep transparent uploads intact and avoid embedding multi-megabyte PNGs for stock photos.
+  return /^\/photos\/.+\.jpe?g$/i.test(src) ? canvas.toDataURL("image/jpeg", 0.93) : canvas.toDataURL("image/png");
 }

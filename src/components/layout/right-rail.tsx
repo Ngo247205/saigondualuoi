@@ -1,3 +1,4 @@
+import { TOTAL_TEMPLATE_COUNT } from "@/lib/studio-plans";
 import { Compass, Crown, LogIn, MessageCircle, Presentation, Sparkles, Users, Video } from "lucide-react";
 import Link from "next/link";
 import { getSuggestedProfiles } from "@/lib/queries";
@@ -20,7 +21,7 @@ export async function RightRail({ viewerId }: { viewerId: string | null }) {
         </CardHeader>
         <CardContent className="space-y-2.5 text-sm">
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Mở khóa 64 mẫu PowerPoint & Word chuyên nghiệp, tạo bài tới 100 trang và lưu trữ đám mây
+            Mở khóa {TOTAL_TEMPLATE_COUNT} mẫu PowerPoint và Word, chỉnh sửa và lưu bản trình bày
             đồng bộ đa thiết bị.
           </p>
           <div className="flex gap-2">

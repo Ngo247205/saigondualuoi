@@ -40,7 +40,7 @@ const PUBLIC_SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || ""
 const QUICK_FAQS = [
   {
     q: "Tôi có cần đăng nhập trước để tạo Slide & Word không?",
-    a: "Không cần! Bạn có thể vào thẳng mục Tạo slide & Word, chọn 40 mẫu miễn phí hoặc dán nội dung sẵn có để tạo và tải .pptx/.docx ngay. Khi cần lưu lên đám mây hoặc mở khóa 24 mẫu Slide Pro, hãy đăng nhập sau.",
+    a: "Bạn có thể chọn mẫu miễn phí hoặc dán nội dung vào Tạo nhanh và tải tệp .pptx hoặc .docx ngay. Đăng nhập để lưu trên đám mây. Mẫu Pro yêu cầu gói Slide Pro hoặc Creator Plus.",
   },
   {
     q: "Làm sao để nâng hạng gói Slide Pro?",

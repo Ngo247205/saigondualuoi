@@ -1,4 +1,6 @@
+import "server-only";
 import { studioStyleMeta, type StudioTemplate } from "@/lib/studio-model";
+import { editorialTemplates } from "@/lib/studio-editorial";
 
 type TemplateInput = Omit<StudioTemplate, "styleTag"> & { styleTag?: string };
 
@@ -20,6 +22,9 @@ export const studioCategories = [
   "Sự kiện",
   "Portfolio & CV",
   "Kế hoạch & Biên bản",
+  "Kiến trúc & Nội thất",
+  "Ẩm thực",
+  "Nghệ thuật",
 ] as const;
 
 export const studioStyleTags = [
@@ -30,9 +35,14 @@ export const studioStyleTags = [
   "Học thuật",
   "Nền tối",
   "Nhiều ảnh",
+  "Điện ảnh",
+  "Tạp chí",
+  "Ấn bản đêm",
+  "Áp phích",
 ] as const;
 
 export const studioTemplates: StudioTemplate[] = defineTemplates([
+  ...editorialTemplates,
   // =========================================================================
   // 1. KINH DOANH (5 slides + 2 Word)
   // =========================================================================

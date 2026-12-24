@@ -29,11 +29,35 @@ export const studioStyles = [
   "creative",
   "executive",
   "visual",
+  "cinema",
+  "folio",
+  "press",
+  "poster",
 ] as const;
 
 export type StudioStyle = (typeof studioStyles)[number];
 
 export const studioStyleMeta: Record<StudioStyle, { name: string; tag: string; description: string }> = {
+  cinema: {
+    name: "Toàn cảnh",
+    tag: "Điện ảnh",
+    description: "Ảnh tràn trang, tiêu đề lớn ở giữa, phù hợp kể chuyện bằng hình ảnh.",
+  },
+  folio: {
+    name: "Tạp chí",
+    tag: "Tạp chí",
+    description: "Khung ảnh dọc trên nền giấy sáng với tiêu đề lệch trái.",
+  },
+  press: {
+    name: "Ấn bản đêm",
+    tag: "Ấn bản đêm",
+    description: "Ảnh toàn chiều cao và mảng chữ tương phản trên nền đậm.",
+  },
+  poster: {
+    name: "Áp phích",
+    tag: "Áp phích",
+    description: "Hàng chữ lớn phía trên dải ảnh ngang dành cho sản phẩm và sự kiện.",
+  },
   minimal: {
     name: "Tối giản tinh gọn",
     tag: "Tối giản",
@@ -149,6 +173,41 @@ export const studioStockPhotos = [
   { id: "shoes", label: "Sản phẩm thời trang", path: "/photos/shoes.jpg" },
   { id: "bag", label: "Phụ kiện sáng tạo", path: "/photos/bag.jpg" },
   { id: "shirt", label: "Trang phục tối giản", path: "/photos/shirt.jpg" },
+  { id: "bakery", label: "Bánh mì", path: "/photos/bakery.jpg" },
+  { id: "beans", label: "Hạt cà phê", path: "/photos/beans.jpg" },
+  { id: "bike", label: "Xe đạp", path: "/photos/bike.jpg" },
+  { id: "bloom", label: "Hoa nắng", path: "/photos/bloom.jpg" },
+  { id: "camera", label: "Máy ảnh", path: "/photos/camera.jpg" },
+  { id: "city", label: "Đại lộ", path: "/photos/city.jpg" },
+  { id: "clay", label: "Gốm", path: "/photos/clay.jpg" },
+  { id: "coast", label: "Bờ biển", path: "/photos/coast.jpg" },
+  { id: "coffee", label: "Quán cà phê", path: "/photos/coffee.jpg" },
+  { id: "desk", label: "Văn phòng", path: "/photos/desk.jpg" },
+  { id: "earth", label: "Trái Đất", path: "/photos/earth.jpg" },
+  { id: "fashion", label: "Thời trang", path: "/photos/fashion.jpg" },
+  { id: "field", label: "Đồi sương", path: "/photos/field.jpg" },
+  { id: "food", label: "Ẩm thực", path: "/photos/food.jpg" },
+  { id: "garden", label: "Làm vườn", path: "/photos/garden.jpg" },
+  { id: "house", label: "Phòng khách", path: "/photos/house.jpg" },
+  { id: "lake", label: "Hồ trên núi", path: "/photos/lake.jpg" },
+  { id: "leaves", label: "Chồi non", path: "/photos/leaves.jpg" },
+  { id: "library", label: "Thư viện", path: "/photos/library.jpg" },
+  { id: "night", label: "Phố đêm", path: "/photos/night.jpg" },
+  { id: "ocean", label: "Sóng biển", path: "/photos/ocean.jpg" },
+  { id: "paint", label: "Mực màu", path: "/photos/paint.jpg" },
+  { id: "paper", label: "Bút mực", path: "/photos/paper.jpg" },
+  { id: "rail", label: "Đường sắt", path: "/photos/rail.jpg" },
+  { id: "stars", label: "Dải Ngân Hà", path: "/photos/stars.jpg" },
+  { id: "studio", label: "Phòng họp", path: "/photos/studio.jpg" },
+  { id: "summit", label: "Dãy núi", path: "/photos/summit.jpg" },
+  { id: "tech", label: "Vi mạch", path: "/photos/tech.jpg" },
+  { id: "tower", label: "Cao ốc", path: "/photos/tower.jpg" },
+  { id: "venue", label: "Sân khấu", path: "/photos/venue.jpg" },
+  { id: "woods", label: "Rừng cây", path: "/photos/woods.jpg" },
+  { id: "island", label: "Biển đảo", path: "/photos/island.jpg" },
+  { id: "sky", label: "Trời sao", path: "/photos/sky.jpg" },
+  { id: "canyon", label: "Hẻm núi", path: "/photos/canyon.jpg" },
+  { id: "road", label: "Đường dài", path: "/photos/road.jpg" },
 ] as const;
 
 const SAFE_LOCAL_PHOTO_RE = /^\/photos\/[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i;
@@ -174,6 +233,8 @@ export const slideSchema = z.object({
     .default(""),
 });
 
+export const MAX_STUDIO_PAGES = 100;
+
 export const projectSchema = z
   .object({
     version: z.literal(1),
@@ -183,7 +244,7 @@ export const projectSchema = z
     themeId: z.enum(studioThemeIds),
     style: z.enum(studioStyles),
     font: z.enum(studioFonts),
-    slides: z.array(slideSchema).min(1).max(30),
+    slides: z.array(slideSchema).min(1).max(MAX_STUDIO_PAGES),
   })
   .refine(
     (project) =>
@@ -231,6 +292,10 @@ export interface StudioTemplate {
   title: string;
   description: string;
   coverImage?: string;
+  edition?: "free" | "pro";
+  /** Original page count, including any pages omitted from a locked preview. */
+  pageCount?: number;
+  coverOnly?: boolean;
   sections: StudioTemplateSection[];
   closingTitle?: string;
   closingSubtitle?: string;
@@ -264,7 +329,7 @@ export function createStudioProject(template: StudioTemplate): StudioProject {
     })),
   ];
 
-  if (template.kind === "slides" && !pages.some((page) => page.layout === "closing")) {
+  if (template.kind === "slides" && !template.coverOnly && !pages.some((page) => page.layout === "closing")) {
     pages.push({
       id: "closing",
       layout: "closing",

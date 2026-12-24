@@ -34,7 +34,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
 import { ButterflySlideStage, type ButterflyShowcaseItem } from "@/components/studio/butterfly-slide-stage";
-import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, formatVnd } from "@/lib/studio-plans";
+import { FREE_TEMPLATE_COUNT, PRO_TEMPLATE_COUNT, TOTAL_TEMPLATE_COUNT, formatVnd } from "@/lib/studio-plans";
 import type { SubscriptionPlanDTO, UpgradeRequestDTO, UserEntitlement } from "@/lib/types";
 
 const statusMap: Record<UpgradeRequestDTO["status"], { label: string; tone: "secondary" | "warning" | "outline" }> = {
@@ -111,13 +111,11 @@ export function PricingClient({
               saigondualuoi Slide Pro & Creator Plus
             </span>
             <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
-              Nâng tầm bài thuyết trình & tài liệu Word chuyên nghiệp
+              Slide Pro và Creator Plus
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Dùng miễn phí ngay <strong>{FREE_TEMPLATE_COUNT} mẫu cơ bản</strong> không cần đăng
-              nhập trước. Khi cần mở khóa <strong>{PRO_TEMPLATE_COUNT} mẫu Slide Pro cao cấp</strong>,
-              tài liệu dài tới 100 trang và lưu trữ đám mây đồng bộ giữa mọi thiết bị — nâng hạng
-              chỉ với một bước.
+              Bắt đầu với <strong>{FREE_TEMPLATE_COUNT} mẫu miễn phí</strong> hoặc mở thêm <strong>{PRO_TEMPLATE_COUNT} mẫu Pro</strong>.
+              Khám phá bộ ảnh toàn cảnh, thiết kế tạp chí và hồ sơ dự án với bảng, chữ và ảnh chỉnh sửa được trong PowerPoint.
             </p>
           </div>
 
@@ -196,11 +194,11 @@ export function PricingClient({
       {showcaseItems.length > 0 ? (
         <section aria-label="Trình diễn hiệu ứng Slide Pro cánh bướm 3D">
           <ButterflySlideStage
-            eyebrow="SLIDE PRO SHOWCASE"
+            eyebrow="TUYỂN CHỌN SLIDE PRO"
             activeIndex={showcaseIndex}
             onChangeIndex={setShowcaseIndex}
             items={showcaseItems}
-            hint="Bấm vào slide cánh trái/phải hoặc các ô thu nhỏ bên dưới để xem hiệu ứng cánh bướm 3D & chuyển sắc"
+            hint="Chọn ảnh thu nhỏ để xem bìa tiếp theo."
             extraControls={
               <Link
                 href="/studio"
@@ -345,11 +343,11 @@ export function PricingClient({
               {[
                 ["Mạng xã hội, bảng tin, thước phim, tin nhắn realtime", "Đầy đủ", "Đầy đủ", "Đầy đủ"],
                 ["Trải nghiệm không cần đăng nhập trước", "Có", "Có", "Có"],
-                ["Thư viện mẫu Slide & Word", `${FREE_TEMPLATE_COUNT} mẫu cơ bản`, `Toàn bộ 64 mẫu (+${PRO_TEMPLATE_COUNT} Pro)`, "Toàn bộ 64 mẫu + mẫu mới"],
+                ["Thư viện mẫu Slide & Word", `${FREE_TEMPLATE_COUNT} mẫu miễn phí`, `${TOTAL_TEMPLATE_COUNT} mẫu, gồm ${PRO_TEMPLATE_COUNT} mẫu Pro`, `${TOTAL_TEMPLATE_COUNT} mẫu, gồm ${PRO_TEMPLATE_COUNT} mẫu Pro`],
                 ["Tạo nhanh từ văn bản, tự chia trang & xuất .pptx/.docx thật", "Có", "Có", "Có"],
                 ["Số trang tối đa mỗi tài liệu", "15 trang", "50 trang", "100 trang"],
                 ["Lưu trữ tài liệu Studio trên đám mây (Supabase)", "3 tài liệu", "50 tài liệu", "1.000 tài liệu"],
-                ["12 bảng màu, 8 phong cách & bảng dữ liệu native", "Cơ bản", "Đầy đủ", "Đầy đủ"],
+                ["12 bảng màu, 12 phong cách và bảng dữ liệu", "Đầy đủ", "Đầy đủ", "Đầy đủ"],
                 ["Huy hiệu trên hồ sơ & bảng tin", "—", "Slide Pro", "Creator+"],
               ].map(([label, freeVal, proVal, plusVal]) => (
                 <tr key={label} className="hover:bg-muted/20">
