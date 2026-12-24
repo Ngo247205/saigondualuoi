@@ -356,3 +356,25 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
   - Tạo `src/lib/storage-upload.ts` (kiểm tra magic bytes + dung lượng ở trình duyệt rồi upload thẳng lên `post-media`, `chat-media`, `avatars`, `covers`, có hàm `isSafeStorageObjectPath` chống path traversal và `removeDirectUploads` dọn tệp nếu bước lưu DB lỗi).
   - Nâng cấp `posts.ts` (`createPostShellAction` + `attachPostMediaAction`), `messages.ts` (`imagePath`), `profile.ts` (`avatarPath`/`coverPath`) và 4 giao diện `PostComposer`, `VideoUploadDialog`, `ChatRoom`, `ProfileSettingsForm` để vượt giới hạn body ~4,5 MB của Vercel / ~6 MB của Netlify.
   - Ghi nhận trung thực: vì tệp nhị phân không đi qua Server Action, kiểm tra nội dung tệp phía server không chặn trước khi vào bucket; nếu cần quét mã độc hoặc tách hạn mức ảnh/video riêng trong `post-media`, cần bổ sung worker xử lý sau tải lên ở Đợt 3.
+
+
+## 24/12/2026 (Lượt 4) — Áp dụng Migration & Khóa Bảo Mật Live trên Supabase (`fdapppgjraedfodwdbws`)
+
+### Đã triển khai & xác minh live
+- Kết nối trực tiếp Supabase project **`fdapppgjraedfodwdbws`** (`https://fdapppgjraedfodwdbws.supabase.co`, Postgres 17.12, `eu-west-1`) qua `supabase_mcp` và áp dụng thành công toàn bộ **4 migration**:
+  1. `20261210000100_init.sql` (schema 15 bảng, RLS, 4 Storage buckets, 5 bảng Realtime).
+  2. `20261210000200_privacy.sql` (`privacy_settings`).
+  3. `20261224000300_security_fixes.sql` + ràng buộc `profiles_image_urls` khóa `avatar_url`/`cover_url` về đúng Storage của `fdapppgjraedfodwdbws`.
+  4. `20261224000400_revoke_anon_functions.sql` (mới): thu hồi quyền `EXECUTE` mặc định của `PUBLIC`/`anon`/`authenticated` trên 17 hàm trigger/nội bộ và thu hồi `PUBLIC`/`anon` trên 4 RPC hội thoại chỉ dành cho người đã đăng nhập.
+- Xác minh thực tế trên database live:
+  - **16/16 bảng** thuộc schema `public` đã tồn tại và bật `RLS = true`.
+  - **4/4 Storage bucket**: `avatars` (public, 8 MB), `covers` (public, 8 MB), `chat-media` (private, 8 MB), `post-media` (private, 50 MB).
+  - **5/5 bảng Realtime** (`conversations`, `conversation_members`, `messages`, `message_reads`, `notifications`) đã nằm trong publication `supabase_realtime`.
+  - **Security Advisor (`get_advisors`)**: cảnh báo hàm `SECURITY DEFINER` cho `anon` giảm từ 23 xuống 2 (chỉ còn `username_available` chủ đích cho trang đăng ký và `rls_auto_enable` mặc định của Supabase); `rate_limits` có RLS không mở policy client (mức `INFO`, đúng thiết kế).
+  - Kiểm thử bằng client `anon` thật: `username_available` hoạt động bình thường; `are_friends`, `blocked_between`, `get_conversation_overview`, `mark_conversation_read` đều bị từ chối (`permission denied`); `posts`/`messages` không rò rỉ dữ liệu.
+
+### Việc cần hoàn tất trong Supabase Dashboard (MCP không chỉnh được cấu hình Auth)
+- **Authentication → URL Configuration**: đặt Site URL và Redirect URLs cho `http://127.0.0.1:3000/**` và `https://saigondualuoi.vercel.app/**`.
+- **Authentication → Emails → Templates**: lưu mẫu `Confirm signup` và `Reset Password` trỏ về `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=...`.
+- **Turnstile CAPTCHA & SMTP**: muốn mở đăng ký công khai trên `https://saigondualuoi.vercel.app` cần cấu hình Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` trên Vercel + secret trong Supabase Attack Protection) và Custom SMTP (vì email mặc định của Supabase chỉ gửi được cho thành viên dự án, giới hạn ~2 thư/giờ).
+- **Chưa kiểm thử live 2 tài khoản thật** (`npm run check:rls`, đăng ký email thật, chat realtime, upload Storage qua trình duyệt) — cần làm ngay sau khi lưu cấu hình Auth URL & Email Templates.
