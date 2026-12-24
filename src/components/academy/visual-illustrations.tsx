@@ -3,8 +3,8 @@
 import * as React from "react";
 
 /**
- * Custom crisp inline SVG illustrations for all 12 learning paths,
- * M1 room concept diagrams, and hero visual. Zero AI images, zero external URLs.
+ * Custom crisp inline SVG illustrations for all 16 learning paths,
+ * 5 M1 room concept diagrams, and hero visual. Zero AI images, zero external URLs.
  */
 export function PathIllustration({
   slug,
@@ -117,6 +117,48 @@ export function PathIllustration({
           <path d="M25 50L32 58L39 50" fill="#f59e0b" />
         </svg>
       );
+    case "ai-va-huan-luyen-model":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect x="6" y="6" width="52" height="52" rx="14" fill="#f43f5e" fillOpacity="0.14" stroke="#e11d48" strokeWidth="2.5" />
+          <line x1="20" y1="22" x2="32" y2="32" stroke="#f43f5e" strokeWidth="2.2" />
+          <line x1="20" y1="42" x2="32" y2="32" stroke="#f43f5e" strokeWidth="2.2" />
+          <line x1="32" y1="32" x2="45" y2="20" stroke="#fb7185" strokeWidth="2.2" />
+          <line x1="32" y1="32" x2="45" y2="44" stroke="#fb7185" strokeWidth="2.2" />
+          <circle cx="20" cy="22" r="5" fill="#f43f5e" />
+          <circle cx="20" cy="42" r="5" fill="#fb7185" />
+          <circle cx="32" cy="32" r="6.5" fill="#e11d48" />
+          <circle cx="45" cy="20" r="5" fill="#f59e0b" />
+          <circle cx="45" cy="44" r="5" fill="#14b8a6" />
+        </svg>
+      );
+    case "kiem-thu-bao-mat-va-lo-hong":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <circle cx="28" cy="28" r="17" fill="#10b981" fillOpacity="0.16" stroke="#059669" strokeWidth="2.8" />
+          <line x1="41" y1="41" x2="55" y2="55" stroke="#059669" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M28 18L36 22V29C36 34 32.5 37.5 28 39C23.5 37.5 20 34 20 29V22L28 18Z" fill="#10b981" />
+          <path d="M25 28L27.5 30.5L32 25.5" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "phat-trien-di-dong":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect x="17" y="6" width="30" height="52" rx="8" fill="#0ea5e9" fillOpacity="0.16" stroke="#0284c7" strokeWidth="2.5" />
+          <line x1="27" y1="12" x2="37" y2="12" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="22" y="18" width="20" height="24" rx="4" fill="#38bdf8" fillOpacity="0.45" />
+          <circle cx="32" cy="50" r="2.5" fill="#0284c7" />
+        </svg>
+      );
+    case "ky-thuat-du-lieu-va-he-thong":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect x="8" y="12" width="16" height="16" rx="4" fill="#6366f1" />
+          <rect x="40" y="12" width="16" height="16" rx="4" fill="#14b8a6" />
+          <rect x="24" y="38" width="16" height="16" rx="4" fill="#0ea5e9" />
+          <path d="M24 20H40M16 28V46H24M48 28V46H40" stroke="#4f46e5" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -128,11 +170,11 @@ export function PathIllustration({
   }
 }
 
-/**
- * Compact visual concept diagram rendered at the top of each M1 room
- * so learners grasp the mental model in 3 seconds without reading dense paragraphs.
- */
-export function RoomConceptVisual({ roomId }: { roomId: "WEB1-01" | "JS1-01" | "SEC1-01" }) {
+export function RoomConceptVisual({
+  roomId,
+}: {
+  roomId: "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01";
+}) {
   if (roomId === "WEB1-01") {
     return (
       <div className="rounded-2xl border bg-slate-950 p-4 text-slate-100">
@@ -196,6 +238,72 @@ export function RoomConceptVisual({ roomId }: { roomId: "WEB1-01" | "JS1-01" | "
     );
   }
 
+  if (roomId === "VAPT1-01") {
+    return (
+      <div className="rounded-2xl border bg-slate-950 p-4 text-slate-100">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+          Sơ đồ lỗ hổng IDOR / OWASP A01 &amp; Bản vá RLS
+        </p>
+        <svg viewBox="0 0 420 132" className="h-auto w-full" role="img" aria-label="Sơ đồ học viên A gửi yêu cầu tới sub_102 của học viên B và cách Server/RLS chặn 403">
+          <rect x="8" y="24" width="106" height="82" rx="12" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.6" />
+          <text x="61" y="48" textAnchor="middle" fill="#e0f2fe" fontSize="11" fontWeight="700">Học viên A</text>
+          <text x="61" y="68" textAnchor="middle" fill="#7dd3fc" fontSize="9.5" fontFamily="monospace">GET /sub_102</text>
+          <text x="61" y="86" textAnchor="middle" fill="#94a3b8" fontSize="9">(In-Scope)</text>
+
+          <line x1="116" y1="65" x2="152" y2="65" stroke="#f59e0b" strokeWidth="2.2" />
+          <polygon points="154,65 146,60 146,70" fill="#f59e0b" />
+
+          <rect x="156" y="18" width="126" height="94" rx="12" fill="#064e3b" fillOpacity="0.45" stroke="#10b981" strokeWidth="1.8" />
+          <text x="219" y="42" textAnchor="middle" fill="#a7f3d0" fontSize="10.5" fontWeight="800">Server &amp; RLS Gate</text>
+          <text x="219" y="62" textAnchor="middle" fill="#ecfdf5" fontSize="9.5" fontFamily="monospace">owner == auth.uid?</text>
+          <text x="219" y="80" textAnchor="middle" fill="#fca5a5" fontSize="9">Trước vá: Bỏ qua → 200!</text>
+          <text x="219" y="96" textAnchor="middle" fill="#6ee7b7" fontSize="9" fontWeight="700">Sau vá: Chặn → 403/404</text>
+
+          <line x1="284" y1="65" x2="312" y2="65" stroke="#fb7185" strokeWidth="2.2" strokeDasharray="4 3" />
+          <polygon points="314,65 306,60 306,70" fill="#fb7185" />
+
+          <rect x="316" y="24" width="96" height="82" rx="12" fill="#4c0519" fillOpacity="0.55" stroke="#fb7185" strokeWidth="1.6" />
+          <text x="364" y="48" textAnchor="middle" fill="#ffe4e6" fontSize="11" fontWeight="700">Bài sub_102</text>
+          <text x="364" y="68" textAnchor="middle" fill="#fda4af" fontSize="9.5">Chủ: Học viên B</text>
+          <text x="364" y="86" textAnchor="middle" fill="#fecdd3" fontSize="9">Dữ liệu riêng tư</text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (roomId === "AI1-01") {
+    return (
+      <div className="rounded-2xl border bg-slate-950 p-4 text-slate-100">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-rose-300">
+          Pipeline Huấn luyện Model sạch · Chống Data Leakage
+        </p>
+        <svg viewBox="0 0 420 132" className="h-auto w-full" role="img" aria-label="Sơ đồ chia dữ liệu Train Val Test trước khi fit scaler và đánh giá bằng F1">
+          <rect x="8" y="28" width="90" height="74" rx="12" fill="#1e293b" stroke="#94a3b8" strokeWidth="1.5" />
+          <text x="53" y="54" textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">2.000 mẫu</text>
+          <text x="53" y="72" textAnchor="middle" fill="#fda4af" fontSize="9.5">Lệch 90 / 10</text>
+          <text x="53" y="88" textAnchor="middle" fill="#94a3b8" fontSize="8.5">1. Chia trước!</text>
+
+          <line x1="100" y1="65" x2="124" y2="65" stroke="#fb7185" strokeWidth="2.2" />
+          <polygon points="126,65 118,60 118,70" fill="#fb7185" />
+
+          <rect x="128" y="18" width="142" height="94" rx="12" fill="#4c0519" fillOpacity="0.45" stroke="#fb7185" strokeWidth="1.8" />
+          <text x="199" y="40" textAnchor="middle" fill="#fecdd3" fontSize="10.5" fontWeight="800">Train 70% · Val 15%</text>
+          <text x="199" y="58" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontFamily="monospace">fit(Train) only!</text>
+          <text x="199" y="76" textAnchor="middle" fill="#fde68a" fontSize="9.5">LR=0.01 · 15 Epochs</text>
+          <text x="199" y="94" textAnchor="middle" fill="#fda4af" fontSize="9">Giám sát Train vs Val Loss</text>
+
+          <line x1="272" y1="65" x2="296" y2="65" stroke="#10b981" strokeWidth="2.2" />
+          <polygon points="298,65 290,60 290,70" fill="#10b981" />
+
+          <rect x="300" y="24" width="112" height="82" rx="12" fill="#064e3b" fillOpacity="0.5" stroke="#10b981" strokeWidth="1.8" />
+          <text x="356" y="48" textAnchor="middle" fill="#a7f3d0" fontSize="10.5" fontWeight="800">Test 15% độc lập</text>
+          <text x="356" y="68" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="700">Precision · Recall</text>
+          <text x="356" y="86" textAnchor="middle" fill="#ecfdf5" fontSize="10" fontWeight="800">F1 ≥ 0.85</text>
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-2xl border bg-slate-950 p-4 text-slate-100">
       <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
@@ -227,71 +335,58 @@ export function RoomConceptVisual({ roomId }: { roomId: "WEB1-01" | "JS1-01" | "
   );
 }
 
-/**
- * Winding Duolingo x roadmap.sh visual map illustration for Hero & Auth Showcase.
- */
 export function WindingRoadmapHeroSvg() {
   return (
     <svg
       viewBox="0 0 360 270"
       className="h-auto w-full max-w-[360px]"
       role="img"
-      aria-label="Minh họa bản đồ lộ trình học CNTT từ HTML, JavaScript đến An toàn thông tin"
+      aria-label="Minh họa bản đồ lộ trình học CNTT từ Cơ bản đến Nâng cao và PRO"
     >
       <defs>
         <linearGradient id="roadGrad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#14b8a6" />
-          <stop offset="50%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#10b981" />
+          <stop offset="45%" stopColor="#f59e0b" />
+          <stop offset="75%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#fb7185" />
         </linearGradient>
       </defs>
 
-      {/* Winding S-curve path */}
       <path
-        d="M72 48 C185 48, 278 60, 278 118 C278 172, 86 152, 86 214 C86 244, 190 248, 274 236"
+        d="M72 44 C185 44, 278 52, 278 104 C278 152, 86 144, 86 196 C86 234, 190 244, 274 232"
         fill="none"
         stroke="url(#roadGrad)"
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray="1 14"
-        opacity="0.85"
+        opacity="0.9"
       />
 
-      {/* Node 1: WEB1-01 */}
-      <g transform="translate(30, 18)">
-        <rect width="128" height="54" rx="16" fill="#0d9488" />
-        <rect y="0" width="128" height="48" rx="16" fill="#14b8a6" />
-        <circle cx="24" cy="24" r="13" fill="#042f2e" fillOpacity="0.28" />
-        <text x="24" y="28" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800" fontFamily="monospace">&lt;/&gt;</text>
-        <text x="45" y="22" fill="#ffffff" fontSize="11.5" fontWeight="800">WEB1-01</text>
-        <text x="45" y="37" fill="#ccfbf1" fontSize="9.5">HTML ngữ nghĩa</text>
+      <g transform="translate(24, 16)">
+        <rect width="128" height="52" rx="15" fill="#0f766e" />
+        <rect width="128" height="46" rx="15" fill="#14b8a6" />
+        <text x="64" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">CƠ BẢN · WEB/JS</text>
+        <text x="64" y="36" textAnchor="middle" fill="#ccfbf1" fontSize="9.5">WEB1-01 · JS1-01</text>
       </g>
 
-      {/* Node 2: JS1-01 */}
-      <g transform="translate(200, 92)">
-        <rect width="134" height="54" rx="16" fill="#b45309" />
-        <rect y="0" width="134" height="48" rx="16" fill="#f59e0b" />
-        <circle cx="24" cy="24" r="13" fill="#451a03" fillOpacity="0.25" />
-        <text x="24" y="28" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800" fontFamily="monospace">JS</text>
-        <text x="45" y="22" fill="#0f172a" fontSize="11.5" fontWeight="800">JS1-01</text>
-        <text x="45" y="37" fill="#451a03" fontSize="9.5">Hàm &amp; ca biên</text>
+      <g transform="translate(194, 80)">
+        <rect width="144" height="52" rx="15" fill="#047857" />
+        <rect width="144" height="46" rx="15" fill="#10b981" />
+        <text x="72" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">NÂNG CAO · TEST IO</text>
+        <text x="72" y="36" textAnchor="middle" fill="#d1fae5" fontSize="9.5">SEC1-01 · VAPT1-01</text>
       </g>
 
-      {/* Node 3: SEC1-01 */}
-      <g transform="translate(26, 184)">
-        <rect width="144" height="54" rx="16" fill="#047857" />
-        <rect y="0" width="144" height="48" rx="16" fill="#10b981" />
-        <circle cx="24" cy="24" r="13" fill="#022c22" fillOpacity="0.28" />
-        <text x="24" y="28" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="800">2FA</text>
-        <text x="45" y="22" fill="#ffffff" fontSize="11.5" fontWeight="800">SEC1-01</text>
-        <text x="45" y="37" fill="#d1fae5" fontSize="9.5">Phòng thủ MFA</text>
+      <g transform="translate(20, 166)">
+        <rect width="150" height="52" rx="15" fill="#be123c" />
+        <rect width="150" height="46" rx="15" fill="#f43f5e" />
+        <text x="75" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">AI · TRAIN MODEL</text>
+        <text x="75" y="36" textAnchor="middle" fill="#ffe4e6" fontSize="9.5">AI1-01 · Loss &amp; F1</text>
       </g>
 
-      {/* Trophy Milestone */}
-      <g transform="translate(238, 206)">
-        <rect width="98" height="44" rx="14" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
-        <text x="49" y="20" textAnchor="middle" fill="#7dd3fc" fontSize="10.5" fontWeight="800">M3 · M4</text>
-        <text x="49" y="34" textAnchor="middle" fill="#cbd5e1" fontSize="9">48 phòng &amp; Thi</text>
+      <g transform="translate(216, 204)">
+        <rect width="126" height="48" rx="14" fill="#1e170c" stroke="#fbbf24" strokeWidth="2" />
+        <text x="63" y="21" textAnchor="middle" fill="#fde68a" fontSize="11" fontWeight="900">PRO MASTERY</text>
+        <text x="63" y="36" textAnchor="middle" fill="#fcd34d" fontSize="9">Chứng nhận nội bộ</text>
       </g>
     </svg>
   );

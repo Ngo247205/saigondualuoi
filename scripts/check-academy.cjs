@@ -41,6 +41,8 @@ const authSec = loadTs("src/lib/auth-security.ts");
 const htmlEval = loadTs("src/lib/academy/evaluators/html-evaluator.ts");
 const jsEval = loadTs("src/lib/academy/evaluators/js-evaluator.ts");
 const secSim = loadTs("src/lib/academy/evaluators/sec-simulator.ts");
+const vaptSim = loadTs("src/lib/academy/evaluators/vapt-simulator.ts");
+const aiSim = loadTs("src/lib/academy/evaluators/ai-simulator.ts");
 const m1 = loadTs("src/lib/academy/m1-rooms.ts");
 
 let passed = 0;
@@ -270,6 +272,96 @@ test("SEC1-01 accepts both safe cleanup orderings (remove F1 <-> revoke D2) afte
   });
   assert.equal(orderB.evaluation.passed, true);
   assert.equal(orderB.evaluation.score, 100);
+});
+
+// --- M1 VAPT1-01 (Test IO / OWASP IDOR Triage) Tests ---
+test("VAPT1-01 rejects Out-of-Scope actions and fake UI/Base64 fixes", () => {
+  const outOfScope = vaptSim.evaluateVapt101({
+    scopeChoice: "test_billing_out_of_scope",
+    owaspChoice: "a01_idor",
+    severityChoice: "high",
+    fixChoice: "enforce_server_rls_owner",
+    reproNote: "Dùng tài khoản A gọi sub_102 và kiểm tra trả về 403 sau khi vá RLS.",
+  });
+  assert.equal(outOfScope.passed, false);
+  assert.ok(outOfScope.warnings.length > 0);
+
+  const fakeFix = vaptSim.evaluateVapt101({
+    scopeChoice: "report_in_scope_idor_only",
+    owaspChoice: "a01_idor",
+    severityChoice: "high",
+    fixChoice: "base64_encode_id",
+    reproNote: "Dùng tài khoản A gọi sub_102 và kiểm tra trả về 403 sau khi vá RLS.",
+  });
+  assert.equal(fakeFix.passed, false);
+  assert.equal(fakeFix.criteria.find((c) => c.id === "root-cause-fix").passed, false);
+});
+
+test("VAPT1-01 passes 100/100 on valid in-scope OWASP A01 High triage & server/RLS fix", () => {
+  const res = vaptSim.evaluateVapt101({
+    scopeChoice: "report_in_scope_idor_only",
+    owaspChoice: "a01_idor",
+    severityChoice: "high",
+    fixChoice: "enforce_server_rls_owner",
+    reproNote:
+      "Đăng nhập tài khoản học viên A, gửi GET sub_102 của B xác nhận lỗi 200; sau khi vá RLS & kiểm tra quyền ở server phải trả 403.",
+  });
+  assert.equal(res.passed, true);
+  assert.equal(res.score, 100);
+  assert.equal(res.warnings.length, 0);
+});
+
+// --- M1 AI1-01 (Train Model Pipeline Simulator) Tests ---
+test("AI1-01 detects Data Leakage, Overfitting, Divergence, and Accuracy trap", () => {
+  const leakage = aiSim.runAi101Simulation({
+    split: "70_15_15",
+    scalerOrder: "fit_all_before_split",
+    learningRate: "0.01",
+    epochs: 15,
+    evalMetric: "f1_precision_recall",
+    diagnosisNote: "Phát hiện rò rỉ dữ liệu làm Val F1 ảo cao hơn Test thực tế.",
+  });
+  assert.equal(leakage.statusTag, "leakage");
+  assert.ok(leakage.reportedValF1 > leakage.realTestF1);
+  assert.equal(leakage.evaluation.passed, false);
+
+  const overfit = aiSim.runAi101Simulation({
+    split: "70_15_15",
+    scalerOrder: "fit_train_only",
+    learningRate: "0.01",
+    epochs: 80,
+    evalMetric: "f1_precision_recall",
+    diagnosisNote: "80 epochs gây học vẹt, Val Loss bật tăng mạnh.",
+  });
+  assert.equal(overfit.statusTag, "overfitting");
+  assert.equal(overfit.evaluation.passed, false);
+
+  const diverge = aiSim.runAi101Simulation({
+    split: "70_15_15",
+    scalerOrder: "fit_train_only",
+    learningRate: "0.5",
+    epochs: 15,
+    evalMetric: "f1_precision_recall",
+    diagnosisNote: "Learning rate 0.5 quá lớn gây phân kỳ loss.",
+  });
+  assert.equal(diverge.statusTag, "diverging");
+  assert.equal(diverge.evaluation.passed, false);
+});
+
+test("AI1-01 passes 100/100 on clean 70/15/15 split, fit_train_only, LR 0.01, 15 epochs & F1 metric", () => {
+  const optimal = aiSim.runAi101Simulation({
+    split: "70_15_15",
+    scalerOrder: "fit_train_only",
+    learningRate: "0.01",
+    epochs: 15,
+    evalMetric: "f1_precision_recall",
+    diagnosisNote:
+      "Tách Train/Val/Test trước khi fit scaler chống Data Leakage; chọn F1 thay cho Accuracy vì dữ liệu lệch 90/10.",
+  });
+  assert.equal(optimal.statusTag, "optimal");
+  assert.equal(optimal.curve.length, 10);
+  assert.equal(optimal.evaluation.passed, true);
+  assert.equal(optimal.evaluation.score, 100);
 });
 
 console.log(`${passed} academy M0/M1 contract tests passed.`);

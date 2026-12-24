@@ -10,6 +10,17 @@ export interface LocalRoomDraft {
   secActions?: string[];
   secLostChoice?: string;
   secReflection?: string;
+  vaptScope?: string;
+  vaptOwasp?: string;
+  vaptSeverity?: string;
+  vaptFix?: string;
+  vaptRepro?: string;
+  aiSplit?: string;
+  aiScaler?: string;
+  aiLr?: string;
+  aiEpochs?: number;
+  aiMetric?: string;
+  aiNote?: string;
   lastScore?: number;
   lastPassed?: boolean;
   lastEvaluatedAt?: string;

@@ -1,8 +1,13 @@
 export type CourseLevel = "co-ban" | "trung-cap" | "chuyen-sau";
 export type RoomMilestone = "M1" | "M3" | "M4" | "M5";
 export type ContentPublishStatus = "published" | "planned";
-export type ExerciseKind = "html_structure" | "js_contract" | "sec_simulation";
-export type LearnerGoalId = "web" | "code" | "security" | "explore";
+export type ExerciseKind =
+  | "html_structure"
+  | "js_contract"
+  | "sec_simulation"
+  | "vapt_triage"
+  | "ai_training";
+export type LearnerGoalId = "web" | "code" | "security" | "ai" | "explore";
 
 export interface LearningPathSpec {
   id: string;
@@ -13,8 +18,9 @@ export interface LearningPathSpec {
   summary: string;
   goalTags: LearnerGoalId[];
   courseCodes: string[];
-  accent: "teal" | "sky" | "amber" | "indigo" | "emerald";
+  accent: "teal" | "sky" | "amber" | "indigo" | "emerald" | "rose";
   securityFocus?: boolean;
+  aiFocus?: boolean;
 }
 
 export interface LearningCourseSpec {
@@ -25,6 +31,7 @@ export interface LearningCourseSpec {
   level: CourseLevel;
   summary: string;
   deliverable: string;
+  skills?: string[];
   prerequisiteSkillIds: string[];
   prerequisiteCourseCodes: string[];
   publishStatus: ContentPublishStatus;
@@ -79,10 +86,13 @@ export interface LearningSourceRef {
   note: string;
 }
 
+export type M1RoomId = "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01";
+export type M1RoomSlug = "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01";
+
 export interface M1RoomContent {
-  id: "WEB1-01" | "JS1-01" | "SEC1-01";
-  slug: "web1-01" | "js1-01" | "sec1-01";
-  courseCode: "WEB1" | "JS1" | "SEC1";
+  id: M1RoomId;
+  slug: M1RoomSlug;
+  courseCode: "WEB1" | "JS1" | "SEC1" | "VAPT1" | "AI1";
   pathSlug: string;
   title: string;
   module: string;

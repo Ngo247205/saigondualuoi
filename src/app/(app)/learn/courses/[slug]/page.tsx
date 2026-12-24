@@ -8,6 +8,7 @@ import { PathIllustration } from "@/components/academy/visual-illustrations";
 import {
   LEVEL_LABELS,
   getCourseBySlug,
+  getCourseSkills,
   getPathBySlug,
   getRoomsForCourse,
 } from "@/lib/academy/curriculum";
@@ -56,6 +57,16 @@ export default async function LearningCoursePage({ params }: { params: Params })
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight">{course.title}</h1>
           <p className="text-xs text-muted-foreground">{course.deliverable}</p>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {getCourseSkills(course).map((skill) => (
+              <span
+                key={skill}
+                className="rounded-lg border bg-muted/40 px-2 py-0.5 text-[11px] font-semibold"
+              >
+                ✓ {skill}
+              </span>
+            ))}
+          </div>
         </div>
         {openRooms[0] ? (
           <Link

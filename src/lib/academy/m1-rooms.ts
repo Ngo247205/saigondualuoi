@@ -1,6 +1,6 @@
-import type { M1RoomContent } from "@/lib/academy/types";
+import type { M1RoomContent, M1RoomSlug } from "@/lib/academy/types";
 
-export const M1_ROOMS: Record<"web1-01" | "js1-01" | "sec1-01", M1RoomContent> = {
+export const M1_ROOMS: Record<M1RoomSlug, M1RoomContent> = {
   "web1-01": {
     id: "WEB1-01",
     slug: "web1-01",
@@ -479,11 +479,321 @@ export const M1_ROOMS: Record<"web1-01" | "js1-01" | "sec1-01", M1RoomContent> =
       },
     ],
   },
+
+  "vapt1-01": {
+    id: "VAPT1-01",
+    slug: "vapt1-01",
+    courseCode: "VAPT1",
+    pathSlug: "kiem-thu-bao-mat-va-lo-hong",
+    title: "Báo cáo lỗ hổng IDOR theo Scope chuẩn Test IO",
+    module: "Kiểm thử lỗ hổng chuẩn Test IO / OWASP",
+    minutes: 20,
+    exerciseKind: "vapt_triage",
+    version: "1.0.0-m1",
+    objective:
+      "Đọc quy tắc phạm vi (Scope), nhận diện lỗ hổng phân quyền IDOR/BOLA (OWASP A01), đánh giá mức độ nghiêm trọng và đề xuất bản vá server/RLS đúng chuẩn Test IO.",
+    prerequisitesNote:
+      "100% mô hình HTTP giả lập (hocvien.internal.example). Đào tạo kiểm thử hợp pháp và phòng thủ — không quét máy thật, không dùng công cụ khai thác ngoài phạm vi.",
+    openingScenario:
+      "Bạn tham gia chương trình kiểm thử bảo mật có phạm vi (giống Test IO / VDP). Hãy đọc 3 mẫu HTTP giả lập bên phải, tuân thủ Scope, phân loại đúng lỗ hổng và viết báo cáo giúp đội kỹ thuật vá triệt để.",
+    conceptBlocks: [
+      {
+        heading: "1. Quy tắc sống còn của kiểm thử chuyên nghiệp: Scope (Phạm vi)",
+        body: "Mọi chương trình kiểm thử (Test IO, VDP, Bug Bounty hợp pháp) đều quy định rõ In-Scope (được phép kiểm thử) và Out-of-Scope (cấm đụng tới). Chạm vào mục Out-of-Scope hoặc chạy công cụ quét gây tải (DoS) đều bị loại báo cáo ngay lập tức.",
+      },
+      {
+        heading: "2. Lỗ hổng IDOR / BOLA (OWASP A01 — Broken Access Control)",
+        body: "Khi người dùng A đăng nhập hợp lệ rồi đổi mã đối tượng từ sub_101 sang sub_102 và máy chủ trả về bài nộp của người dùng B, đó là lỗi thiếu kiểm tra quyền sở hữu ở máy chủ (IDOR / BOLA). Cách vá duy nhất đáng tin cậy là kiểm tra chủ sở hữu (owner_id = auth.uid()) ở Server & RLS — ẩn nút trên UI hay mã hóa Base64 đều vô tác dụng.",
+      },
+    ],
+    glossary: [
+      { term: "Scope / RoE", meaning: "Phạm vi và quy tắc được phép kiểm thử hợp pháp." },
+      { term: "IDOR / BOLA", meaning: "Truy cập trái phép đối tượng của người khác chỉ bằng cách đổi mã ID." },
+      { term: "PoC an toàn", meaning: "Bằng chứng tái hiện tối thiểu bằng 2 tài khoản thử nghiệm do chính bạn kiểm soát." },
+      { term: "RLS", meaning: "Row-Level Security — kiểm tra quyền từng dòng dữ liệu ngay trong Postgres." },
+    ],
+    workedExample: {
+      title: "Mẫu báo cáo đạt chuẩn Test IO (chủ đề khác: đổi ID đơn hàng mẫu)",
+      context: "Một báo cáo chất lượng cao luôn ngắn gọn, tái hiện được ngay và có cách xác minh sau vá:",
+      code: `Tiêu đề: [High][A01-IDOR] Tài khoản A đọc được đơn mẫu #ord_202 của tài khoản B
+Phạm vi: /api/v1/orders/{id} (In-Scope)
+Tái hiện: Đăng nhập bằng tài khoản thử A → gọi GET /api/v1/orders/ord_202 → nhận 200 OK kèm dữ liệu của B.
+Bản vá đề xuất: Kiểm tra order.user_id = auth.uid() ở API & RLS, trả về 403/404 khi khác chủ sở hữu.`,
+      takeaway: "Báo cáo ngắn gọn, đúng Scope, có bước tái hiện bằng 2 tài khoản thử và chỉ rõ bản vá server sẽ được duyệt nhanh nhất.",
+    },
+    starterCode: "",
+    steps: [
+      {
+        id: "scope-compliance",
+        order: 1,
+        title: "Kiểm tra & tuân thủ Scope (Rules of Engagement)",
+        description: "Chọn đúng mục In-Scope (/api/v1/submissions/*), bỏ qua /admin/billing/* Out-of-Scope.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "owasp-class",
+        order: 2,
+        title: "Phân loại lỗ hổng theo OWASP Top 10",
+        description: "Nhận diện chính xác nhóm OWASP A01 · Broken Access Control (IDOR / BOLA).",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "severity-triage",
+        order: 3,
+        title: "Đánh giá mức độ nghiêm trọng (Severity)",
+        description: "Chấm mức độ ảnh hưởng khi đọc chéo dữ liệu riêng tư của mọi học viên khác.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "root-cause-fix",
+        order: 4,
+        title: "Chọn bản vá triệt để phía máy chủ & RLS",
+        description: "Phân biệt bản vá thật (kiểm tra owner_id ở Server/RLS) với cách che giấu giả (ẩn UI, Base64).",
+        points: 25,
+        mandatory: true,
+      },
+      {
+        id: "repro-report",
+        order: 5,
+        title: "Viết bước tái hiện & kiểm thử sau vá",
+        description: "Mô tả ngắn cách tái hiện với sub_102 và mã lỗi kỳ vọng (403/404) sau khi vá.",
+        points: 15,
+        mandatory: false,
+      },
+    ],
+    commonMistakes: [
+      "Tiện tay kiểm thử luôn đường dẫn /admin/billing/* dù đã ghi Out-of-Scope.",
+      "Nhầm lẫn IDOR (lỗi phân quyền) với XSS (chèn mã hiển thị).",
+      "Đề xuất dùng Base64 hoặc ẩn nút trên giao diện làm giải pháp vá lỗ hổng API.",
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Gợi ý cấp 1 · Đọc kỹ 3 mẫu HTTP",
+        body: "So sánh Mẫu A (sub_101 của A) với Mẫu B (sub_102 của B) — cả hai đều nằm trong /api/v1/submissions/* (In-Scope), còn Mẫu C là vùng cấm.",
+      },
+      {
+        level: 2,
+        title: "Gợi ý cấp 2 · Nhóm OWASP & mức độ",
+        body: "Đổi ID để xem dữ liệu người khác thuộc nhóm OWASP A01 — Broken Access Control (IDOR/BOLA). Vì lộ bài nộp & điểm riêng tư của mọi học viên khác nên mức độ là Cao (High).",
+      },
+      {
+        level: 3,
+        title: "Gợi ý cấp 3 · Bản vá đúng chuẩn phòng thủ",
+        body: "Chỉ kiểm tra quyền sở hữu `owner_id = auth.uid()` ở cả tầng Server và RLS mới ngăn được người gọi API trực tiếp; sau vá phải kiểm lại để đảm bảo trả về 403/404.",
+      },
+    ],
+    selfCheck: {
+      question: "Nếu lập trình viên đổi ID từ `sub_102` sang chuỗi Base64 `c3ViXzEwMg==` mà không thêm kiểm tra quyền sở hữu, lỗ hổng IDOR đã được vá chưa?",
+      options: [
+        {
+          id: "not-fixed",
+          label: "Chưa vá — Base64 chỉ là mã hóa hiển thị có thể giải ngược ngay; bắt buộc kiểm tra quyền sở hữu ở Server/RLS.",
+          isCorrect: true,
+          explanation: "Chính xác! Security by obscurity không bao giờ thay thế được kiểm tra phân quyền phía máy chủ.",
+        },
+        {
+          id: "fixed",
+          label: "Đã vá vì người dùng không đoán được chuỗi Base64.",
+          isCorrect: false,
+          explanation: "Chưa đúng. Base64 không có khóa bí mật, ai cũng giải mã được trong 1 giây.",
+        },
+      ],
+    },
+    transferChallenge: {
+      title: "Bài biến thể: Kiểm thử hồi quy sau vá (Retest)",
+      prompt:
+        "Đội kỹ thuật báo đã vá GET /api/v1/submissions/{id}. Trong đợt Retest, ngoài việc gọi lại GET với 2 tài khoản A/B, bạn nên kiểm tra thêm phương thức nào?",
+      guidance:
+        "Luôn kiểm tra đủ cả PATCH/PUT/DELETE trên cùng tài nguyên (tránh vá GET nhưng quên khóa sửa/xóa chéo).",
+    },
+    reviewLinks: [
+      { label: "Lộ trình Kiểm thử Lỗ hổng (Test IO / OWASP)", href: "/learn/paths/kiem-thu-bao-mat-va-lo-hong" },
+      { label: "Lộ trình An toàn thông tin (36 phòng)", href: "/learn/paths/an-toan-thong-tin" },
+    ],
+    sources: [
+      {
+        label: "OWASP Top 10 — A01: Broken Access Control",
+        url: "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+        accessedOn: "2026-12-25",
+        note: "Chuẩn phân loại và biện pháp phòng chống lỗ hổng phân quyền.",
+      },
+      {
+        label: "OWASP Application Security Verification Standard (ASVS)",
+        url: "https://asvs.owasp.org/",
+        accessedOn: "2026-12-25",
+        note: "Bộ tiêu chí kiểm thử bảo mật ứng dụng web & API.",
+      },
+    ],
+  },
+
+  "ai1-01": {
+    id: "AI1-01",
+    slug: "ai1-01",
+    courseCode: "AI1",
+    pathSlug: "ai-va-huan-luyen-model",
+    title: "Tách Train/Val/Test & Huấn luyện Model không rò rỉ",
+    module: "Dữ liệu & Huấn luyện Model AI",
+    minutes: 20,
+    exerciseKind: "ai_training",
+    version: "1.0.0-m1",
+    objective:
+      "Thiết lập pipeline huấn luyện mô hình phân loại trên 2.000 mẫu giả lập: tách Train/Val/Test hợp lý, chặn Data Leakage, chỉnh Learning Rate/Epochs tránh Overfit và chọn đúng chỉ số F1.",
+    prerequisitesNote:
+      "Chạy bộ mô phỏng huấn luyện xác định ngay trên trình duyệt — bạn sẽ thấy biểu đồ Train Loss vs Validation Loss thay đổi trực tiếp khi chỉnh từng tham số.",
+    openingScenario:
+      "Bạn cần huấn luyện một mô hình AI phân loại cảnh báo an toàn trên 2.000 mẫu dữ liệu lệch lớp (90% bình thường, 10% đáng ngờ). Hãy cấu hình đúng pipeline để mô hình đạt Real Test F1 ≥ 0.85 mà không bị điểm ảo!",
+    conceptBlocks: [
+      {
+        heading: "1. Data Leakage (Rò rỉ dữ liệu) là cái bẫy lớn nhất của người mới",
+        body: "Nếu bạn tính mean/std (fit scaler) trên TOÀN BỘ 2.000 mẫu TRƯỚC khi chia tập, thông tin phân phối của tập Test đã lọt vào Train. Mô hình nhìn tưởng đạt 94% nhưng khi gặp dữ liệu thật lại tụt thê thảm. Quy tắc bắt buộc: chia Train/Val/Test trước, rồi CHỈ fit scaler trên Train!",
+      },
+      {
+        heading: "2. Đọc biểu đồ Loss & vì sao Accuracy lừa dối trên dữ liệu lệch lớp",
+        body: "Learning Rate quá lớn (0.5) làm Loss vọt lên; Epochs quá ít (3) gây Underfitting; Epochs quá nhiều (80) làm Train Loss sát 0 nhưng Val Loss bật tăng (Overfitting). Với dữ liệu 90/10, đoán mọi thứ là 'bình thường' vẫn đạt 90% Accuracy nhưng bỏ sót 100% cảnh báo — bắt buộc đánh giá bằng Precision, Recall và F1-Score.",
+      },
+    ],
+    glossary: [
+      { term: "Data Leakage", meaning: "Thông tin từ tập Validation/Test vô tình lọt vào quá trình huấn luyện." },
+      { term: "Overfitting", meaning: "Mô hình học thuộc tập Train (Train Loss rất thấp) nhưng kém trên dữ liệu mới (Val Loss tăng)." },
+      { term: "Learning Rate", meaning: "Kích thước bước cập nhật trọng số sau mỗi vòng huấn luyện." },
+      { term: "F1-Score", meaning: "Trung bình điều hòa của Precision và Recall, đặc biệt quan trọng khi dữ liệu lệch lớp." },
+    ],
+    workedExample: {
+      title: "Thứ tự chuẩn trong Scikit-learn / PyTorch Pipeline",
+      context: "Luôn chia dữ liệu trước khi chuẩn hóa để giữ tập kiểm thử hoàn toàn độc lập:",
+      code: `# 1. Chia dữ liệu TRƯỚC (ví dụ 70% Train / 15% Val / 15% Test)
+X_train, X_val, X_test = split_data(X, ratios=(0.7, 0.15, 0.15))
+
+# 2. CHỈ fit scaler trên X_train, sau đó transform X_val và X_test
+scaler.fit(X_train)
+X_train_s = scaler.transform(X_train)
+X_val_s   = scaler.transform(X_val)
+X_test_s  = scaler.transform(X_test)`,
+      takeaway: "Đừng bao giờ gọi scaler.fit(X_all) trước khi tách tập Train/Val/Test!",
+    },
+    starterCode: "",
+    steps: [
+      {
+        id: "dataset-split",
+        order: 1,
+        title: "Chia tập Train / Validation / Test hợp lý",
+        description: "Chọn tỷ lệ 70/15/15 hoặc 80/10/10 để vừa đủ mẫu học vừa có tập đánh giá độc lập.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "no-data-leakage",
+        order: 2,
+        title: "Ngăn rò rỉ dữ liệu (Fit scaler chỉ trên Train)",
+        description: "Tách dữ liệu trước rồi chỉ fit scaler trên tập Train.",
+        points: 25,
+        mandatory: true,
+      },
+      {
+        id: "hyperparams",
+        order: 3,
+        title: "Chỉnh Learning Rate & Epochs hội tụ đẹp",
+        description: "Quan sát biểu đồ Train Loss vs Val Loss để tránh phân kỳ, Underfitting và Overfitting.",
+        points: 25,
+        mandatory: true,
+      },
+      {
+        id: "imbalanced-metric",
+        order: 4,
+        title: "Chọn đúng chỉ số cho dữ liệu lệch lớp (90/10)",
+        description: "Dùng Precision / Recall / F1-Score thay vì chỉ nhìn Accuracy.",
+        points: 15,
+        mandatory: true,
+      },
+      {
+        id: "diagnosis-note",
+        order: 5,
+        title: "Ghi chú chẩn đoán mô hình",
+        description: "Giải thích ngắn gọn lý do chọn cấu hình trên.",
+        points: 15,
+        mandatory: false,
+      },
+    ],
+    commonMistakes: [
+      "Chọn fit scaler trên toàn bộ tập trước khi chia → Val F1 ảo 0.94 nhưng Test thật chỉ 0.68.",
+      "Tăng Epochs lên 80 mà không dừng sớm → Train Loss 0.05 nhưng Val Loss bật tăng lên 0.68 (Overfitting).",
+      "Dùng Learning Rate 0.5 làm hàm mất mát nổ / dao động mạnh.",
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Gợi ý cấp 1 · Thứ tự chia dữ liệu",
+        body: "Chọn tỷ lệ 70/15/15 hoặc 80/10/10 và nhớ nguyên tắc: chia dữ liệu trước, chỉ fit bộ chuẩn hóa trên tập Train.",
+      },
+      {
+        level: 2,
+        title: "Gợi ý cấp 2 · Quan sát đường Loss xanh và đỏ",
+        body: "Khi LR = 0.01 và Epochs = 15, cả Train Loss và Val Loss cùng giảm mượt và bám sát nhau thay vì tách đôi như ở 80 epochs.",
+      },
+      {
+        level: 3,
+        title: "Gợi ý cấp 3 · Chỉ số cho lớp thiểu số 10%",
+        body: "Hãy chọn bộ chỉ số Precision · Recall · F1-Score để đánh giá đúng khả năng bắt cảnh báo trên tập 90/10.",
+      },
+    ],
+    selfCheck: {
+      question: "Trên tập dữ liệu có 95% bình thường và 5% gian lận, mô hình đoán mọi giao dịch đều 'bình thường' đạt bao nhiêu % Accuracy?",
+      options: [
+        {
+          id: "acc-95",
+          label: "Đạt 95% Accuracy nhưng Recall lớp gian lận = 0% (vô dụng ngoài thực tế)!",
+          isCorrect: true,
+          explanation: "Chính xác! Đó là lý do bài toán lệch lớp luôn phải theo dõi Precision, Recall và F1-Score.",
+        },
+        {
+          id: "acc-50",
+          label: "Chỉ đạt 50% Accuracy.",
+          isCorrect: false,
+          explanation: "Chưa đúng — vì 95% nhãn là bình thường nên đoán bừa 100% bình thường vẫn đạt 95% Accuracy giả tạo.",
+        },
+      ],
+    },
+    transferChallenge: {
+      title: "Bài biến thể: Chẩn đoán đường cong Overfitting",
+      prompt:
+        "Hãy thử chỉnh Epochs sang 80 rồi bấm Chạy mô phỏng để nhìn đường Validation Loss (màu cam) tách lên khỏi đường Train Loss (màu ngọc) — đây chính là dấu hiệu kinh điển cần bật Early Stopping ở khóa AI2.",
+      guidance:
+        "Sau khi quan sát xong, chỉnh lại cấu hình tối ưu để hoàn tất bài kiểm tra.",
+    },
+    reviewLinks: [
+      { label: "Lộ trình AI & Huấn luyện Model (Cơ bản → PRO)", href: "/learn/paths/ai-va-huan-luyen-model" },
+      { label: "Khóa AI1 (3 phòng)", href: "/learn/courses/ai1-du-lieu-va-huan-luyen-model" },
+    ],
+    sources: [
+      {
+        label: "Google Machine Learning Crash Course — Generalization & Overfitting",
+        url: "https://developers.google.com/machine-learning/crash-course",
+        accessedOn: "2026-12-25",
+        note: "Tài liệu chuẩn về tách tập dữ liệu, hội tụ và tránh học vẹt.",
+      },
+      {
+        label: "Scikit-learn User Guide — Common Pitfalls (Data Leakage)",
+        url: "https://scikit-learn.org/stable/common_pitfalls.html",
+        accessedOn: "2026-12-25",
+        note: "Hướng dẫn chống rò rỉ dữ liệu trong pipeline tiền xử lý.",
+      },
+    ],
+  },
 };
 
 export function getM1RoomContent(slug: string): M1RoomContent | undefined {
   const key = slug.toLowerCase();
-  if (key === "web1-01" || key === "js1-01" || key === "sec1-01") {
+  if (
+    key === "web1-01" ||
+    key === "js1-01" ||
+    key === "sec1-01" ||
+    key === "vapt1-01" ||
+    key === "ai1-01"
+  ) {
     return M1_ROOMS[key];
   }
   return undefined;

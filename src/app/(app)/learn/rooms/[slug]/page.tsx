@@ -14,7 +14,9 @@ type Params = Promise<{ slug: string }>;
 const M1_NEXT_MAP: Record<string, { slug: string; title: string }> = {
   "web1-01": { slug: "js1-01", title: "JS1-01 · Tính thời gian học (JavaScript)" },
   "js1-01": { slug: "sec1-01", title: "SEC1-01 · Giữ quyền truy cập khi đổi điện thoại" },
-  "sec1-01": { slug: "web1-01", title: "WEB1-01 · Trang học đầu tiên (HTML)" },
+  "sec1-01": { slug: "vapt1-01", title: "VAPT1-01 · Báo cáo lỗ hổng IDOR chuẩn Test IO" },
+  "vapt1-01": { slug: "ai1-01", title: "AI1-01 · Tách dữ liệu & Huấn luyện Model AI" },
+  "ai1-01": { slug: "web1-01", title: "WEB1-01 · Trang học đầu tiên (HTML)" },
 };
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

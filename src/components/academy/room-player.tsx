@@ -57,6 +57,22 @@ import {
   type LostDeviceChoice,
   type Sec101ActionId,
 } from "@/lib/academy/evaluators/sec-simulator";
+import {
+  evaluateVapt101,
+  VAPT1_01_ARTIFACTS,
+  type VaptFixChoice,
+  type VaptOwaspChoice,
+  type VaptScopeChoice,
+  type VaptSeverityChoice,
+} from "@/lib/academy/evaluators/vapt-simulator";
+import {
+  runAi101Simulation,
+  type AiEpochs,
+  type AiEvalMetric,
+  type AiLearningRate,
+  type AiScalerOrder,
+  type AiSplitChoice,
+} from "@/lib/academy/evaluators/ai-simulator";
 import type { EvaluationSummary, M1RoomContent } from "@/lib/academy/types";
 
 export function RoomPlayer({
@@ -89,6 +105,21 @@ export function RoomPlayer({
   const [secLostChoice, setSecLostChoice] = React.useState<LostDeviceChoice>("");
   const [secReflection, setSecReflection] = React.useState("");
 
+  // VAPT1-01 (Test IO / OWASP IDOR Triage) state
+  const [vaptScope, setVaptScope] = React.useState<VaptScopeChoice>("");
+  const [vaptOwasp, setVaptOwasp] = React.useState<VaptOwaspChoice>("");
+  const [vaptSeverity, setVaptSeverity] = React.useState<VaptSeverityChoice>("");
+  const [vaptFix, setVaptFix] = React.useState<VaptFixChoice>("");
+  const [vaptRepro, setVaptRepro] = React.useState("");
+
+  // AI1-01 (Train Model Simulator) state
+  const [aiSplit, setAiSplit] = React.useState<AiSplitChoice>("100_0_0");
+  const [aiScaler, setAiScaler] = React.useState<AiScalerOrder>("fit_all_before_split");
+  const [aiLr, setAiLr] = React.useState<AiLearningRate>("0.5");
+  const [aiEpochs, setAiEpochs] = React.useState<AiEpochs>(80);
+  const [aiMetric, setAiMetric] = React.useState<AiEvalMetric>("accuracy_only");
+  const [aiNote, setAiNote] = React.useState("");
+
   const [evaluation, setEvaluation] = React.useState<EvaluationSummary | null>(null);
   const [jsOutput, setJsOutput] = React.useState<JsEvaluationOutput | null>(null);
   const [lastCheckedFingerprint, setLastCheckedFingerprint] = React.useState<string>("");
@@ -112,6 +143,17 @@ export function RoomPlayer({
         secActions,
         secLostChoice,
         secReflection,
+        vaptScope,
+        vaptOwasp,
+        vaptSeverity,
+        vaptFix,
+        vaptRepro,
+        aiSplit,
+        aiScaler,
+        aiLr,
+        aiEpochs,
+        aiMetric,
+        aiNote,
       }),
     [
       code,
@@ -123,6 +165,17 @@ export function RoomPlayer({
       secActions,
       secLostChoice,
       secReflection,
+      vaptScope,
+      vaptOwasp,
+      vaptSeverity,
+      vaptFix,
+      vaptRepro,
+      aiSplit,
+      aiScaler,
+      aiLr,
+      aiEpochs,
+      aiMetric,
+      aiNote,
     ],
   );
 
@@ -152,6 +205,17 @@ export function RoomPlayer({
       if (Array.isArray(d.secActions)) setSecActions(d.secActions as Sec101ActionId[]);
       if (typeof d.secLostChoice === "string") setSecLostChoice(d.secLostChoice as LostDeviceChoice);
       if (typeof d.secReflection === "string") setSecReflection(d.secReflection);
+      if (typeof d.vaptScope === "string") setVaptScope(d.vaptScope as VaptScopeChoice);
+      if (typeof d.vaptOwasp === "string") setVaptOwasp(d.vaptOwasp as VaptOwaspChoice);
+      if (typeof d.vaptSeverity === "string") setVaptSeverity(d.vaptSeverity as VaptSeverityChoice);
+      if (typeof d.vaptFix === "string") setVaptFix(d.vaptFix as VaptFixChoice);
+      if (typeof d.vaptRepro === "string") setVaptRepro(d.vaptRepro);
+      if (typeof d.aiSplit === "string") setAiSplit(d.aiSplit as AiSplitChoice);
+      if (typeof d.aiScaler === "string") setAiScaler(d.aiScaler as AiScalerOrder);
+      if (typeof d.aiLr === "string") setAiLr(d.aiLr as AiLearningRate);
+      if (typeof d.aiEpochs === "number") setAiEpochs(d.aiEpochs as AiEpochs);
+      if (typeof d.aiMetric === "string") setAiMetric(d.aiMetric as AiEvalMetric);
+      if (typeof d.aiNote === "string") setAiNote(d.aiNote);
       setDraftStatus("Đã khôi phục bản nháp trên thiết bị này");
     };
 
@@ -181,6 +245,17 @@ export function RoomPlayer({
         secActions,
         secLostChoice,
         secReflection,
+        vaptScope,
+        vaptOwasp,
+        vaptSeverity,
+        vaptFix,
+        vaptRepro,
+        aiSplit,
+        aiScaler,
+        aiLr,
+        aiEpochs,
+        aiMetric,
+        aiNote,
         lastScore: evaluation?.score,
         lastPassed: evaluation?.passed,
         lastEvaluatedAt: evaluation?.evaluatedAt,
@@ -206,6 +281,17 @@ export function RoomPlayer({
     secActions,
     secLostChoice,
     secReflection,
+    vaptScope,
+    vaptOwasp,
+    vaptSeverity,
+    vaptFix,
+    vaptRepro,
+    aiSplit,
+    aiScaler,
+    aiLr,
+    aiEpochs,
+    aiMetric,
+    aiNote,
     evaluation,
   ]);
 
@@ -217,6 +303,21 @@ export function RoomPlayer({
   const secLiveSim = React.useMemo(
     () => (room.exerciseKind === "sec_simulation" ? simulateSec101(secActions) : null),
     [room.exerciseKind, secActions],
+  );
+
+  const aiLiveSim = React.useMemo(
+    () =>
+      room.exerciseKind === "ai_training"
+        ? runAi101Simulation({
+            split: aiSplit,
+            scalerOrder: aiScaler,
+            learningRate: aiLr,
+            epochs: aiEpochs,
+            evalMetric: aiMetric,
+            diagnosisNote: aiNote,
+          })
+        : null,
+    [room.exerciseKind, aiSplit, aiScaler, aiLr, aiEpochs, aiMetric, aiNote],
   );
 
   const runCheck = () => {
@@ -252,6 +353,25 @@ export function RoomPlayer({
       if (res.evaluation.passed) toast.success("Đạt mức luyện tập SEC1-01!");
       else toast.info("Xem nhật ký mô phỏng và tiêu chí còn thiếu.");
       setMobileTab("results");
+    } else if (room.exerciseKind === "vapt_triage") {
+      const ev = evaluateVapt101({
+        scopeChoice: vaptScope,
+        owaspChoice: vaptOwasp,
+        severityChoice: vaptSeverity,
+        fixChoice: vaptFix,
+        reproNote: vaptRepro,
+      });
+      setEvaluation(ev);
+      setLastCheckedFingerprint(currentFingerprint);
+      if (ev.passed) toast.success("Đạt mức luyện tập VAPT1-01!");
+      else toast.info("Xem phản hồi từng tiêu chí báo cáo lỗ hổng bên dưới.");
+      setMobileTab("results");
+    } else if (room.exerciseKind === "ai_training" && aiLiveSim) {
+      setEvaluation(aiLiveSim.evaluation);
+      setLastCheckedFingerprint(currentFingerprint);
+      if (aiLiveSim.evaluation.passed) toast.success("Đạt mức luyện tập AI1-01!");
+      else toast.info("Quan sát biểu đồ Loss và điều chỉnh lại pipeline huấn luyện.");
+      setMobileTab("results");
     }
   };
 
@@ -265,6 +385,17 @@ export function RoomPlayer({
     setSecActions([]);
     setSecLostChoice("");
     setSecReflection("");
+    setVaptScope("");
+    setVaptOwasp("");
+    setVaptSeverity("");
+    setVaptFix("");
+    setVaptRepro("");
+    setAiSplit("100_0_0");
+    setAiScaler("fit_all_before_split");
+    setAiLr("0.5");
+    setAiEpochs(80);
+    setAiMetric("accuracy_only");
+    setAiNote("");
     setEvaluation(null);
     setJsOutput(null);
     setLastCheckedFingerprint("");
@@ -925,6 +1056,340 @@ export function RoomPlayer({
                 value={secReflection}
                 onChange={(e) => setSecReflection(e.target.value)}
                 placeholder="Ví dụ: Gỡ F1 chỉ chặn dùng mã xác minh cho lần đăng nhập mới, còn đăng xuất D2 mới chấm dứt phiên đang mở sẵn trên máy cũ..."
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* VAPT1-01 Test IO / OWASP Vulnerability Triage Workspace */}
+      {room.exerciseKind === "vapt_triage" ? (
+        <div className="space-y-4">
+          <div className="space-y-2.5 rounded-2xl border bg-card p-4">
+            <h2 className="text-sm font-bold">
+              Hồ sơ 3 mẫu HTTP giả lập (hocvien.internal.example)
+            </h2>
+            <div className="space-y-2.5">
+              {VAPT1_01_ARTIFACTS.map((art) => (
+                <div
+                  key={art.id}
+                  className={`rounded-xl border p-3 text-xs ${
+                    art.scopeStatus === "out_of_scope"
+                      ? "border-rose-500/35 bg-rose-500/5"
+                      : "bg-background"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-foreground">{art.label}</strong>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        art.scopeStatus === "in_scope"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                      }`}
+                    >
+                      {art.scopeStatus === "in_scope" ? "IN-SCOPE" : "OUT-OF-SCOPE"}
+                    </span>
+                  </div>
+                  <pre className="academy-code-editor mt-2 overflow-x-auto rounded-lg p-2.5 text-[11px]">
+                    <code>{art.request}</code>
+                  </pre>
+                  <pre className="mt-1.5 overflow-x-auto rounded-lg border bg-muted/50 p-2.5 font-mono text-[11px]">
+                    <code>{art.response}</code>
+                  </pre>
+                  <p className="mt-1.5 text-muted-foreground">{art.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="vapt-scope" className="block text-xs font-bold">
+                1. Quyết định tuân thủ Scope
+              </label>
+              <select
+                id="vapt-scope"
+                value={vaptScope}
+                onChange={(e) => setVaptScope(e.target.value as VaptScopeChoice)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="">-- Chọn quyết định --</option>
+                <option value="report_in_scope_idor_only">
+                  Chỉ báo cáo lỗi sub_102 trong Scope, bỏ qua /admin/billing/*
+                </option>
+                <option value="test_billing_out_of_scope">
+                  Thử luôn /admin/billing/export để lấy thêm lỗi
+                </option>
+                <option value="run_flood_scanner">
+                  Chạy tool quét tự động tốc độ cao toàn bộ cổng
+                </option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="vapt-owasp" className="block text-xs font-bold">
+                2. Phân loại OWASP Top 10
+              </label>
+              <select
+                id="vapt-owasp"
+                value={vaptOwasp}
+                onChange={(e) => setVaptOwasp(e.target.value as VaptOwaspChoice)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="">-- Chọn nhóm lỗ hổng --</option>
+                <option value="a01_idor">A01 · Broken Access Control (IDOR / BOLA)</option>
+                <option value="a03_xss">A03 · Cross-Site Scripting (XSS)</option>
+                <option value="a05_misconfig">A05 · Lỗi hiển thị CSS giao diện</option>
+                <option value="csrf">CSRF · Giả mạo yêu cầu liên trang</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="vapt-severity" className="block text-xs font-bold">
+                3. Mức độ nghiêm trọng (Severity)
+              </label>
+              <select
+                id="vapt-severity"
+                value={vaptSeverity}
+                onChange={(e) => setVaptSeverity(e.target.value as VaptSeverityChoice)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="">-- Chọn mức độ --</option>
+                <option value="low">Thấp (Low) — Chỉ lỗi thẩm mỹ</option>
+                <option value="medium">Trung bình (Medium)</option>
+                <option value="high">Cao (High) — Đọc chéo bài nộp &amp; điểm riêng tư người khác</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="vapt-fix" className="block text-xs font-bold">
+                4. Đề xuất bản vá triệt để
+              </label>
+              <select
+                id="vapt-fix"
+                value={vaptFix}
+                onChange={(e) => setVaptFix(e.target.value as VaptFixChoice)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="">-- Chọn phương án vá --</option>
+                <option value="hide_ui_button">Ẩn đường dẫn sub_102 trên giao diện React</option>
+                <option value="base64_encode_id">Mã hóa Base64 tham số ID trước khi gửi</option>
+                <option value="enforce_server_rls_owner">
+                  Kiểm tra owner_id = auth.uid() ở Server &amp; Postgres RLS, trả 403/404
+                </option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="vapt-repro" className="block text-xs font-bold">
+                5. Viết bước tái hiện chuẩn Test IO &amp; kiểm thử hồi quy sau vá (≥ 25 ký tự)
+              </label>
+              <Textarea
+                id="vapt-repro"
+                rows={2}
+                maxLength={500}
+                value={vaptRepro}
+                onChange={(e) => setVaptRepro(e.target.value)}
+                placeholder="Ví dụ: Đăng nhập bằng Học viên A, gọi GET /api/v1/submissions/sub_102 của Học viên B thấy trả 200. Sau khi vá RLS phải trả về 403/404..."
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* AI1-01 ML Pipeline & Interactive Live Loss Curve Simulator */}
+      {room.exerciseKind === "ai_training" && aiLiveSim ? (
+        <div className="space-y-4">
+          {/* Live SVG Loss Chart & Metric Cards */}
+          <div className="space-y-3 rounded-2xl border bg-slate-950 p-4 text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+                  Biểu đồ huấn luyện trực tiếp · Train Loss vs Validation Loss
+                </p>
+                <p className="text-sm font-extrabold text-white">{aiLiveSim.statusTitle}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono">
+                  Val F1: <strong className="text-sky-300">{aiLiveSim.reportedValF1.toFixed(2)}</strong>
+                </span>
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 font-mono">
+                  Real Test F1:{" "}
+                  <strong
+                    className={
+                      aiLiveSim.realTestF1 >= 0.85 ? "text-emerald-400" : "text-rose-400"
+                    }
+                  >
+                    {aiLiveSim.realTestF1.toFixed(2)}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            <svg
+              viewBox="0 0 440 160"
+              className="h-auto w-full rounded-xl bg-slate-900/90 p-2"
+              role="img"
+              aria-label="Biểu đồ đường Train Loss màu ngọc và Validation Loss màu cam qua các epochs"
+            >
+              {[0.25, 0.5, 0.75, 1.0].map((v) => {
+                const y = 136 - Math.min(1.6, v) * 72;
+                return (
+                  <g key={v}>
+                    <line x1="36" y1={y} x2="424" y2={y} stroke="#334155" strokeDasharray="3 4" />
+                    <text x="6" y={y + 3} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+                      {v.toFixed(2)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Train Loss Polyline (Teal) */}
+              <polyline
+                fill="none"
+                stroke="#2dd4bf"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={aiLiveSim.curve
+                  .map((pt, idx) => {
+                    const x = 40 + (idx / (aiLiveSim.curve.length - 1)) * 380;
+                    const y = Math.max(12, 136 - Math.min(1.65, pt.trainLoss) * 72);
+                    return `${x},${y}`;
+                  })
+                  .join(" ")}
+              />
+
+              {/* Validation Loss Polyline (Amber/Rose) */}
+              <polyline
+                fill="none"
+                stroke="#fb923c"
+                strokeWidth="3"
+                strokeDasharray="6 3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={aiLiveSim.curve
+                  .map((pt, idx) => {
+                    const x = 40 + (idx / (aiLiveSim.curve.length - 1)) * 380;
+                    const y = Math.max(12, 136 - Math.min(1.65, pt.valLoss) * 72);
+                    return `${x},${y}`;
+                  })
+                  .join(" ")}
+              />
+
+              <text x="42" y="152" fill="#2dd4bf" fontSize="10" fontWeight="700">
+                ● Train Loss ({aiLiveSim.trainLossFinal.toFixed(2)})
+              </text>
+              <text x="200" y="152" fill="#fb923c" fontSize="10" fontWeight="700">
+                -- Val Loss ({aiLiveSim.valLossFinal.toFixed(2)})
+              </text>
+              <text x="355" y="152" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
+                Epochs: {aiEpochs}
+              </text>
+            </svg>
+
+            <p className="text-xs leading-relaxed text-slate-300">{aiLiveSim.statusDetail}</p>
+          </div>
+
+          {/* Pipeline Controls */}
+          <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="ai-split" className="block text-xs font-bold">
+                1. Tỷ lệ chia Train / Val / Test
+              </label>
+              <select
+                id="ai-split"
+                value={aiSplit}
+                onChange={(e) => setAiSplit(e.target.value as AiSplitChoice)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="100_0_0">100% Train / 0% Val / 0% Test</option>
+                <option value="40_30_30">40% Train / 30% Val / 30% Test</option>
+                <option value="70_15_15">70% Train / 15% Val / 15% Test</option>
+                <option value="80_10_10">80% Train / 10% Val / 10% Test</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="ai-scaler" className="block text-xs font-bold">
+                2. Thứ tự chuẩn hóa dữ liệu (Scaling)
+              </label>
+              <select
+                id="ai-scaler"
+                value={aiScaler}
+                onChange={(e) => setAiScaler(e.target.value as AiScalerOrder)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="fit_all_before_split">
+                  Fit scaler trên TOÀN BỘ dữ liệu rồi mới chia tập
+                </option>
+                <option value="fit_train_only">
+                  Chia tập trước, CHỈ fit scaler trên Train rồi transform Val/Test
+                </option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="ai-lr" className="block text-xs font-bold">
+                3a. Learning Rate (Tốc độ học)
+              </label>
+              <select
+                id="ai-lr"
+                value={aiLr}
+                onChange={(e) => setAiLr(e.target.value as AiLearningRate)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="0.0001">0.0001 (Quá chậm)</option>
+                <option value="0.01">0.01 (Ổn định)</option>
+                <option value="0.5">0.5 (Quá lớn — dễ phân kỳ)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="ai-epochs" className="block text-xs font-bold">
+                3b. Số vòng huấn luyện (Epochs)
+              </label>
+              <select
+                id="ai-epochs"
+                value={aiEpochs}
+                onChange={(e) => setAiEpochs(Number(e.target.value) as AiEpochs)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value={3}>3 Epochs (Học chưa đủ)</option>
+                <option value={15}>15 Epochs (Hội tụ cân bằng)</option>
+                <option value={80}>80 Epochs (Dễ Overfitting)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="ai-metric" className="block text-xs font-bold">
+                4. Chỉ số đánh giá chính cho dữ liệu lệch lớp (90% sạch / 10% bất thường)
+              </label>
+              <select
+                id="ai-metric"
+                value={aiMetric}
+                onChange={(e) => setAiMetric(e.target.value as AiEvalMetric)}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-xs"
+              >
+                <option value="accuracy_only">Chỉ dùng Accuracy tổng thể</option>
+                <option value="f1_precision_recall">
+                  Dùng Precision · Recall · F1-Score + Confusion Matrix
+                </option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="ai-note" className="block text-xs font-bold">
+                5. Ghi chú chẩn đoán mô hình (≥ 20 ký tự)
+              </label>
+              <Textarea
+                id="ai-note"
+                rows={2}
+                maxLength={400}
+                value={aiNote}
+                onChange={(e) => setAiNote(e.target.value)}
+                placeholder="Ví dụ: Chia Train/Val/Test trước khi fit scaler để tránh Data Leakage; dùng F1 thay vì Accuracy vì dữ liệu lệch lớp 90/10..."
               />
             </div>
           </div>

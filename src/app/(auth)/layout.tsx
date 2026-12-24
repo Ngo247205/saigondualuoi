@@ -44,27 +44,41 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <WindingRoadmapHeroSvg />
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <Link
                 href="/learn/rooms/web1-01"
-                className="flex items-center gap-2 rounded-2xl border border-teal-500/30 bg-teal-500/10 p-3 font-bold text-teal-100 transition-transform hover:-translate-y-0.5"
+                className="flex items-center gap-1.5 rounded-2xl border border-teal-500/30 bg-teal-500/10 p-2.5 font-bold text-teal-100 transition-transform hover:-translate-y-0.5"
               >
                 <Code2 className="h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
                 <span>WEB1-01</span>
               </Link>
               <Link
                 href="/learn/rooms/js1-01"
-                className="flex items-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 font-bold text-amber-100 transition-transform hover:-translate-y-0.5"
+                className="flex items-center gap-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 font-bold text-amber-100 transition-transform hover:-translate-y-0.5"
               >
                 <Terminal className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>JS1-01</span>
               </Link>
               <Link
                 href="/learn/rooms/sec1-01"
-                className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 font-bold text-emerald-100 transition-transform hover:-translate-y-0.5"
+                className="flex items-center gap-1.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 font-bold text-emerald-100 transition-transform hover:-translate-y-0.5"
               >
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
                 <span>SEC1-01</span>
+              </Link>
+              <Link
+                href="/learn/rooms/vapt1-01"
+                className="flex items-center gap-1.5 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-2.5 font-bold text-sky-100 transition-transform hover:-translate-y-0.5"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                <span>VAPT1-01</span>
+              </Link>
+              <Link
+                href="/learn/rooms/ai1-01"
+                className="flex items-center gap-1.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-2.5 font-bold text-rose-100 transition-transform hover:-translate-y-0.5 sm:col-span-2"
+              >
+                <Code2 className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+                <span>AI1-01 · Train Model AI</span>
               </Link>
             </div>
           </div>

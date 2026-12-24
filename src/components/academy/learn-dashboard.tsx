@@ -7,14 +7,17 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Bug,
   CheckCircle2,
   Clock,
   Code2,
   Compass,
+  Cpu,
   Play,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
+import { CertificateShowcase } from "@/components/academy/certificate-artwork";
 import {
   listLocalDrafts,
   readLearnerGoal,
@@ -38,6 +41,8 @@ const ROOM_TO_PATH: Record<string, string> = {
   WEB1: "lam-web",
   JS1: "lap-trinh-javascript",
   SEC1: "an-toan-thong-tin",
+  VAPT1: "kiem-thu-bao-mat-va-lo-hong",
+  AI1: "ai-va-huan-luyen-model",
 };
 
 export function LearnDashboard({
@@ -160,27 +165,41 @@ export function LearnDashboard({
               <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 {displayName ? `Chào ${displayName}, hôm nay bạn muốn xây gì?` : "Hôm nay bạn muốn xây gì?"}
               </h1>
-              <div className="flex flex-wrap gap-2.5 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <Link
                   href="/learn/rooms/web1-01"
-                  className="inline-flex items-center gap-2 rounded-2xl border-2 border-teal-700 border-b-4 bg-teal-500 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-teal-700 border-b-4 bg-teal-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
                 >
                   <Code2 className="h-4 w-4" aria-hidden="true" />
-                  Làm Web (WEB1-01)
+                  Làm Web
                 </Link>
                 <Link
                   href="/learn/rooms/js1-01"
-                  className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-600 border-b-4 bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-amber-600 border-b-4 bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
                 >
                   <Terminal className="h-4 w-4" aria-hidden="true" />
-                  Code JS (JS1-01)
+                  Code JS
+                </Link>
+                <Link
+                  href="/learn/rooms/vapt1-01"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-sky-700 border-b-4 bg-sky-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  <Bug className="h-4 w-4" aria-hidden="true" />
+                  Test IO / Lỗ hổng
+                </Link>
+                <Link
+                  href="/learn/rooms/ai1-01"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-rose-700 border-b-4 bg-rose-500 px-3.5 py-2 text-xs font-extrabold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  <Cpu className="h-4 w-4" aria-hidden="true" />
+                  Train Model AI
                 </Link>
                 <Link
                   href="/learn/rooms/sec1-01"
-                  className="inline-flex items-center gap-2 rounded-2xl border-2 border-emerald-700 border-b-4 bg-emerald-500 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-emerald-700 border-b-4 bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
                 >
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  Bảo mật (SEC1-01)
+                  Bảo mật MFA
                 </Link>
               </div>
             </div>
@@ -218,10 +237,10 @@ export function LearnDashboard({
           </section>
         ) : null}
 
-        {/* 3 Visual M1 Stepping-Stone Cards */}
+        {/* 5 Visual M1 Stepping-Stone Cards */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">Bắt đầu ngay · 3 phòng thực hành M1</h2>
+            <h2 className="text-lg font-extrabold">Bắt đầu ngay · {m1Rooms.length} phòng thực hành tương tác</h2>
             <Link
               href="/learn/catalog?open=1"
               className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
@@ -230,7 +249,7 @@ export function LearnDashboard({
             </Link>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {m1Rooms.map((room) => {
               const draft = recentDrafts.find((d) => d.roomSlug === room.slug);
               const score = typeof draft?.lastScore === "number" ? draft.lastScore : 0;
@@ -327,6 +346,9 @@ export function LearnDashboard({
 
         {/* roadmap.sh-Style Interactive Visual Skill Tree & Tracks */}
         <RoadmapBoard paths={filteredPaths} activeGoal={selectedGoal} />
+
+        {/* Bespoke 4-Tier SVG Certificate Gallery */}
+        <CertificateShowcase defaultRecipientName={displayName ?? undefined} />
       </div>
     </div>
   );

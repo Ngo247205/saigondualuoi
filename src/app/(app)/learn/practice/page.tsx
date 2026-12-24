@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Code2, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowRight, BrainCircuit, Bug, Code2, ShieldCheck, Terminal } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ROOM_PLANS } from "@/lib/academy/curriculum";
 
@@ -25,10 +25,18 @@ export default function LearnPracticePage() {
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {m1Rooms.map((room) => {
           const Icon =
-            room.course === "WEB1" ? Code2 : room.course === "JS1" ? Terminal : ShieldCheck;
+            room.course === "WEB1"
+              ? Code2
+              : room.course === "JS1"
+                ? Terminal
+                : room.course === "VAPT1"
+                  ? Bug
+                  : room.course === "AI1"
+                    ? BrainCircuit
+                    : ShieldCheck;
           return (
             <article key={room.id} className="flex flex-col justify-between rounded-2xl border bg-card p-5">
               <div className="space-y-2">

@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PathIllustration } from "@/components/academy/visual-illustrations";
 import {
   LEVEL_LABELS,
+  getCourseSkills,
   getCoursesForPath,
   getPathBySlug,
   getRoomsForCourse,
@@ -134,9 +135,21 @@ export default async function LearningPathPage({ params }: { params: Params }) {
                   </div>
                 </div>
 
+                {/* Detailed roadmap.sh Skill Pills for Cơ bản / Nâng cao / PRO */}
+                <div className="mt-3.5 flex flex-wrap gap-1.5 border-t pt-3">
+                  {getCourseSkills(course).map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-lg border bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+                    >
+                      ✓ {skill}
+                    </span>
+                  ))}
+                </div>
+
                 {/* Quick Room Pills inside this Course */}
                 {rooms.length > 0 ? (
-                  <div className="mt-3.5 flex flex-wrap gap-1.5 border-t pt-3">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {rooms.map((r) => (
                       <Link
                         key={r.id}

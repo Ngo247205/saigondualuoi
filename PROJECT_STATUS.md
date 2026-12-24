@@ -1,4 +1,6 @@
-# PROJECT_STATUS — Vibe MVP
+# PROJECT_STATUS — saigondualuoi (Đã chuyển hướng sang Academy CNTT)
+
+> **Cập nhật định hướng chính thức (25/12/2026):** Dự án `saigondualuoi` đã chuyển sang nền tảng đào tạo CNTT **saigondualuoi Academy** (`/learn` làm trang chủ mặc định, giữ đúng 4 mục **Học tập · Slide & Word · Nhạc · Game**, tạm dừng toàn bộ luồng mạng xã hội/video/chat cũ mà không xóa dữ liệu DB/Studio/Admin). Xem báo cáo hiện trạng mới nhất tại [`docs/ACADEMY_STATUS.md`](docs/ACADEMY_STATUS.md). Phần bên dưới là lịch sử checkpoint cũ trước khi chuyển hướng.
 
 ## Cập nhật luồng tài khoản: email, SMS và OAuth
 

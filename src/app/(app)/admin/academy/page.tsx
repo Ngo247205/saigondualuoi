@@ -40,10 +40,10 @@ export default async function AdminAcademyPage() {
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Quản trị học liệu · Xác minh AAL2
           </p>
-          <h1 className="text-2xl font-extrabold">Bảng điều phối 48 phòng thực hành</h1>
+          <h1 className="text-2xl font-extrabold">Bảng điều phối {stats.totalPlannedRooms} phòng thực hành</h1>
           <p className="text-sm text-muted-foreground">
             Quy trình biên soạn → kiểm duyệt → phát hành phiên bản sẽ nối DB ở mốc M2. Dưới đây là
-            trạng thái kiểm kê thực tế của 48 phòng.
+            trạng thái kiểm kê thực tế của {stats.totalPlannedRooms} phòng thuộc {stats.totalPaths} lộ trình.
           </p>
         </div>
         <Link href="/admin" className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -69,7 +69,7 @@ export default async function AdminAcademyPage() {
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-bold">
             <GraduationCap className="h-4 w-4 text-teal-600" aria-hidden="true" />
-            Danh mục 48 phòng theo mã &amp; mốc xuất bản
+            Danh mục {stats.totalPlannedRooms} phòng theo mã &amp; mốc xuất bản
           </h2>
         </div>
         <div className="overflow-x-auto">

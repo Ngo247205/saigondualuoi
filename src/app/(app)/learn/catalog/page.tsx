@@ -12,7 +12,7 @@ import type { CourseLevel } from "@/lib/academy/types";
 
 export const metadata: Metadata = {
   title: "Danh mục học tập",
-  description: "Tìm kiếm lộ trình, khóa học và 48 phòng thực hành CNTT có/không dấu.",
+  description: "Tìm kiếm 16 lộ trình (Cơ bản → Nâng cao → PRO), 49 khóa học và 54 phòng thực hành CNTT.",
 };
 
 type SearchParams = Promise<{
@@ -42,8 +42,8 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight">Tìm kiếm lộ trình, khóa &amp; phòng</h1>
         <p className="text-sm text-muted-foreground">
-          Hỗ trợ tìm kiếm có hoặc không dấu tiếng Việt, từ đồng nghĩa (ví dụ “bao mat”, “an toàn”,
-          “JavaScript”) và mã phòng (WEB1-01, JS1-01, SEC1-01).
+          Hỗ trợ tìm kiếm có hoặc không dấu tiếng Việt, từ đồng nghĩa (ví dụ “test io”, “train model”,
+          “bao mat”, “JavaScript”) và mã phòng (WEB1-01, JS1-01, SEC1-01, VAPT1-01, AI1-01).
         </p>
       </header>
 
@@ -60,7 +60,7 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Ví dụ: bao mat, HTML, JS1-01..."
+            placeholder="Ví dụ: test io, AI, bao mat, WEB1-01..."
             className="w-full min-w-0 bg-transparent outline-none"
           />
         </label>
@@ -71,7 +71,7 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
           aria-label="Lọc theo lộ trình"
           className="h-10 rounded-xl border bg-background px-3 text-sm"
         >
-          <option value="">Tất cả 12 lộ trình</option>
+          <option value="">Tất cả {LEARNING_PATHS.length} lộ trình</option>
           {LEARNING_PATHS.map((p) => (
             <option key={p.slug} value={p.slug}>
               {p.title}
@@ -87,8 +87,8 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
         >
           <option value="">Mọi cấp độ</option>
           <option value="co-ban">Cơ bản</option>
-          <option value="trung-cap">Trung cấp</option>
-          <option value="chuyen-sau">Chuyên sâu</option>
+          <option value="trung-cap">Nâng cao</option>
+          <option value="chuyen-sau">PRO</option>
         </select>
 
         <label className="flex items-center gap-2 rounded-xl border bg-background px-3 text-xs font-medium">

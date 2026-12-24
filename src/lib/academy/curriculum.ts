@@ -8,12 +8,18 @@ import type {
   RoomPlanSpec,
 } from "@/lib/academy/types";
 
-export const PUBLISHED_M1_ROOM_IDS = new Set(["WEB1-01", "JS1-01", "SEC1-01"]);
+export const PUBLISHED_M1_ROOM_IDS = new Set([
+  "WEB1-01",
+  "JS1-01",
+  "SEC1-01",
+  "VAPT1-01",
+  "AI1-01",
+]);
 
 export const LEVEL_LABELS: Record<CourseLevel, string> = {
   "co-ban": "Cơ bản",
-  "trung-cap": "Trung cấp",
-  "chuyen-sau": "Chuyên sâu",
+  "trung-cap": "Nâng cao",
+  "chuyen-sau": "PRO",
 };
 
 export const LEARNING_PATHS: readonly LearningPathSpec[] = [
@@ -145,11 +151,61 @@ export const LEARNING_PATHS: readonly LearningPathSpec[] = [
     title: "12 · An toàn thông tin (Phòng thủ)",
     shortTitle: "An toàn thông tin",
     summary:
-      "36 phòng thực hành phòng thủ qua 12 chuyên đề: tài khoản, lập trình an toàn, giám sát sự kiện và ứng phó phục hồi.",
+      "36 phòng phòng thủ qua 12 chuyên đề: MFA, lập trình an toàn, giám sát SOC và ứng phó sự cố.",
     goalTags: ["security", "explore"],
     courseCodes: ["SEC1", "SEC2", "SEC3", "SEC4"],
     accent: "emerald",
     securityFocus: true,
+  },
+  {
+    id: "path-13",
+    order: 13,
+    slug: "ai-va-huan-luyen-model",
+    title: "13 · AI & Huấn luyện Model (ML / LLM)",
+    shortTitle: "AI & Train Model",
+    summary:
+      "Từ dữ liệu sạch Train/Val/Test không rò rỉ → huấn luyện & tinh chỉnh model → LLMOps, RAG an toàn & đánh giá chuẩn PRO.",
+    goalTags: ["ai", "code", "explore"],
+    courseCodes: ["AI1", "AI2", "AI3"],
+    accent: "rose",
+    aiFocus: true,
+  },
+  {
+    id: "path-14",
+    order: 14,
+    slug: "kiem-thu-bao-mat-va-lo-hong",
+    title: "14 · Kiểm thử Lỗ hổng & Bug Report (Test IO / OWASP)",
+    shortTitle: "Kiểm thử lỗ hổng (Test IO)",
+    summary:
+      "Kiểm thử chức năng & bảo mật hợp pháp theo Scope: tái hiện lỗi chuẩn Test IO, OWASP Top 10/ASVS, phân loại CVSS và xác minh bản vá.",
+    goalTags: ["security", "web", "explore"],
+    courseCodes: ["VAPT1", "VAPT2", "VAPT3"],
+    accent: "emerald",
+    securityFocus: true,
+  },
+  {
+    id: "path-15",
+    order: 15,
+    slug: "phat-trien-di-dong",
+    title: "15 · Phát triển Di động Đa nền tảng",
+    shortTitle: "Mobile App",
+    summary:
+      "Giao diện di động mượt 60fps, lưu trữ ngoại tuyến, bảo mật lưu token và quy trình phát hành Store.",
+    goalTags: ["web", "code"],
+    courseCodes: ["MOB1", "MOB2", "MOB3"],
+    accent: "sky",
+  },
+  {
+    id: "path-16",
+    order: 16,
+    slug: "ky-thuat-du-lieu-va-he-thong",
+    title: "16 · Kỹ thuật Dữ liệu & System Design PRO",
+    shortTitle: "Data & System Design",
+    summary:
+      "Pipeline ETL/ELT, Data Warehouse, bộ nhớ đệm, cân bằng tải và kiến trúc hệ thống chịu tải cao.",
+    goalTags: ["ai", "code"],
+    courseCodes: ["DE1", "DE2", "DE3"],
+    accent: "indigo",
   },
 ] as const;
 
@@ -801,46 +857,404 @@ export const LEARNING_COURSES: readonly LearningCourseSpec[] = [
       "Đổi giới hạn RTO/RPO, nguồn dữ liệu khả dụng và yêu cầu nghiệp vụ; đánh giá lại và bảo vệ quyết định.",
     certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M4).",
   },
+
+  // 13 AI & Huấn luyện Model (Cơ bản → Nâng cao → PRO)
+  {
+    code: "AI1",
+    slug: "ai1-du-lieu-va-huan-luyen-model",
+    pathSlug: "ai-va-huan-luyen-model",
+    title: "AI1 · Cơ bản: Dữ liệu sạch, Train/Val/Test & Huấn luyện Model đầu tiên",
+    level: "co-ban",
+    summary:
+      "Làm sạch tập dữ liệu, tách Train/Val/Test chống data leakage, chọn Learning Rate/Epochs và đọc biểu đồ Loss + F1/Confusion Matrix.",
+    deliverable:
+      "Hoàn thành pipeline huấn luyện phân loại không rò rỉ dữ liệu đạt F1 ≥ 0.85 trên tập Test.",
+    skills: [
+      "Train / Val / Test Split",
+      "Chống Data Leakage",
+      "Chuẩn hóa đặc trưng (Scaling)",
+      "Learning Rate & Epochs",
+      "Overfitting vs Underfitting",
+      "Precision · Recall · F1-Score",
+    ],
+    prerequisiteSkillIds: [],
+    prerequisiteCourseCodes: [],
+    publishStatus: "published",
+    openRoomsCount: 1,
+    plannedRoomsCount: 3,
+    estimatedMinutes: 120,
+    projectSummary:
+      "Thiết kế pipeline huấn luyện mô hình phân loại trên dữ liệu giả lập lệch lớp, báo cáo biểu đồ Loss, Confusion Matrix và kiểm tra rò rỉ.",
+    examSummary:
+      "Chẩn đoán 3 cấu hình mô hình lỗi (Leakage, Overfit, Divergence) và chọn phương án sửa đạt chuẩn.",
+    certificateNote:
+      "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở cấp chính thức từ M3 khi hoàn thành đủ phòng, dự án & thi).",
+  },
+  {
+    code: "AI2",
+    slug: "ai2-fine-tuning-va-toi-uu-model",
+    pathSlug: "ai-va-huan-luyen-model",
+    title: "AI2 · Nâng cao: Fine-tuning, Regularization & Đánh giá mô hình",
+    level: "trung-cap",
+    summary:
+      "Cross-Validation, Dropout/Weight Decay, Early Stopping, Fine-tuning mạng nơ-ron / LoRA và phân tích sai số theo nhóm dữ liệu.",
+    deliverable: "Nộp bảng so sánh 4 thử nghiệm Hyperparameter kèm phân tích lỗi từng lớp.",
+    skills: [
+      "K-Fold Cross-Validation",
+      "Early Stopping & Dropout",
+      "Fine-tuning & LoRA",
+      "Hyperparameter Tuning",
+      "Error Analysis & Bias Check",
+      "ONNX Export cơ bản",
+    ],
+    prerequisiteSkillIds: ["ai-basics"],
+    prerequisiteCourseCodes: ["AI1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 260,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+  {
+    code: "AI3",
+    slug: "ai3-llmops-rag-va-trien-khai-pro",
+    pathSlug: "ai-va-huan-luyen-model",
+    title: "AI3 · PRO: RAG an toàn, Chống Prompt Injection & LLMOps Production",
+    level: "chuyen-sau",
+    summary:
+      "Kiến trúc RAG có kiểm soát quyền, lượng tử hóa (Quantization), đánh giá Hallucination, chống Prompt Injection và giám sát Data Drift.",
+    deliverable: "Nộp kiến trúc triển khai model kèm bộ kiểm thử đánh giá tự động và guardrails.",
+    skills: [
+      "RAG & Vector Indexing",
+      "OWASP LLM Top 10 Guardrails",
+      "Model Quantization (INT8/FP16)",
+      "Eval Harness & Hallucination Check",
+      "Data Drift Monitoring",
+      "Tối ưu Latency & Chi phí GPU",
+    ],
+    prerequisiteSkillIds: ["ai-finetuning"],
+    prerequisiteCourseCodes: ["AI2"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 320,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+
+  // 14 Kiểm thử Lỗ hổng & Bug Report chuẩn Test IO / OWASP (Cơ bản → Nâng cao → PRO)
+  {
+    code: "VAPT1",
+    slug: "vapt1-kiem-thu-lo-hong-chuan-test-io",
+    pathSlug: "kiem-thu-bao-mat-va-lo-hong",
+    title: "VAPT1 · Cơ bản: Kiểm thử QA & Lỗ hổng theo Scope chuẩn Test IO / OWASP",
+    level: "co-ban",
+    summary:
+      "Đọc Rules of Engagement & Scope, phát hiện lỗi phân quyền IDOR/BOLA trên mô hình giả lập, phân loại mức độ và viết báo cáo tái hiện chuẩn Test IO.",
+    deliverable:
+      "Nộp báo cáo lỗ hổng hợp lệ trong phạm vi có bằng chứng PoC an toàn và tiêu chí kiểm lại sau vá.",
+    skills: [
+      "Scope & Rules of Engagement",
+      "Bug Report chuẩn Test IO",
+      "OWASP A01 Broken Access Control",
+      "IDOR / BOLA trên mô hình giả",
+      "Severity Triage (Low/Med/High)",
+      "Kiểm thử hồi quy sau vá",
+    ],
+    prerequisiteSkillIds: [],
+    prerequisiteCourseCodes: [],
+    publishStatus: "published",
+    openRoomsCount: 1,
+    plannedRoomsCount: 3,
+    estimatedMinutes: 130,
+    projectSummary:
+      "Thực hiện vòng kiểm thử hộp xám trên cổng học tập giả lập: lọc lỗi trùng, loại Out-of-Scope và nộp 3 báo cáo đạt chuẩn duyệt.",
+    examSummary:
+      "Đọc log API mô phỏng mới, phân loại đúng lỗ hổng, chấm mức độ và chọn bản vá triệt để phía server.",
+    certificateNote:
+      "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (đào tạo kiểm thử hợp pháp & phòng thủ; mở cấp từ M3).",
+  },
+  {
+    code: "VAPT2",
+    slug: "vapt2-phan-tich-owasp-asvs-web-api",
+    pathSlug: "kiem-thu-bao-mat-va-lo-hong",
+    title: "VAPT2 · Nâng cao: Kiểm thử Web/API theo OWASP ASVS (Auth, Injection, SSRF)",
+    level: "trung-cap",
+    summary:
+      "Rà soát phiên đăng nhập/JWT/MFA, XSS/CSP, SQL/NoSQL Injection, CSRF, Upload tệp và Race Condition trên môi trường mô phỏng an toàn.",
+    deliverable: "Nộp bảng kiểm OWASP ASVS L2 hoàn chỉnh với bằng chứng cho phép/từ chối.",
+    skills: [
+      "OWASP ASVS Level 2",
+      "Session, JWT & MFA Bypass Check",
+      "XSS & Content-Security-Policy",
+      "Parameterized Queries & ORM Safety",
+      "File Upload & Path Traversal Check",
+      "Race Condition & Idempotency",
+    ],
+    prerequisiteSkillIds: ["vapt-basics", "sec-basics"],
+    prerequisiteCourseCodes: ["VAPT1", "SEC1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 280,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M4).",
+  },
+  {
+    code: "VAPT3",
+    slug: "vapt3-cvss-va-dieu-phoi-va-lo-hong-pro",
+    pathSlug: "kiem-thu-bao-mat-va-lo-hong",
+    title: "VAPT3 · PRO: Chấm điểm CVSS v4, Thiết kế Bản vá & VDP Doanh nghiệp",
+    level: "chuyen-sau",
+    summary:
+      "Tính điểm CVSS v4 chính xác, điều phối xử lý lỗ hổng (VDP/Triage), viết test tự động chặn tái diễn và xác minh bản vá trước phát hành.",
+    deliverable: "Nộp hồ sơ Triage + bản vá phòng thủ + báo cáo xác minh tái kiểm thử (Retest).",
+    skills: [
+      "CVSS v4 Vector Scoring",
+      "Vulnerability Disclosure Policy (VDP)",
+      "Secure Code Patch Design",
+      "Security Regression Tests (CI)",
+      "Retest & Closure Evidence",
+      "Threat Modeling (STRIDE)",
+    ],
+    prerequisiteSkillIds: ["vapt-asvs"],
+    prerequisiteCourseCodes: ["VAPT2"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 310,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M4).",
+  },
+
+  // 15 Mobile App (Cơ bản → Nâng cao → PRO)
+  {
+    code: "MOB1",
+    slug: "mob1-giao-dien-di-dong-co-ban",
+    pathSlug: "phat-trien-di-dong",
+    title: "MOB1 · Cơ bản: Bố cục Di động, Điều hướng & Cảm ứng",
+    level: "co-ban",
+    summary: "Thiết kế giao diện cảm ứng, vùng an toàn (Safe Area), danh sách cuộn và điều hướng đa màn hình.",
+    deliverable: "Nộp ứng dụng danh mục học tập chạy mượt trên màn hình 360–430px.",
+    skills: ["Mobile Layout & Safe Area", "Navigation Stack & Tabs", "Touch Gestures", "Form Validation"],
+    prerequisiteSkillIds: ["js-fundamentals"],
+    prerequisiteCourseCodes: ["JS1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 210,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+  {
+    code: "MOB2",
+    slug: "mob2-offline-storage-va-api",
+    pathSlug: "phat-trien-di-dong",
+    title: "MOB2 · Nâng cao: Offline-First, Cache & Đồng bộ API",
+    level: "trung-cap",
+    summary: "Lưu trữ cục bộ an toàn, hàng đợi gửi lại khi mất mạng và tối ưu danh sách lớn.",
+    deliverable: "Nộp ứng dụng ghi chú học tập hoạt động khi mất mạng.",
+    skills: ["Offline Storage", "Optimistic UI", "Retry Queue", "List Virtualization"],
+    prerequisiteSkillIds: ["mob-basics"],
+    prerequisiteCourseCodes: ["MOB1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 250,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+  {
+    code: "MOB3",
+    slug: "mob3-bao-mat-hieu-nang-va-store-pro",
+    pathSlug: "phat-trien-di-dong",
+    title: "MOB3 · PRO: Bảo mật Di động (MASVS), 60fps & Phát hành Store",
+    level: "chuyen-sau",
+    summary: "Lưu token an toàn theo OWASP MASVS, đo khung hình 60fps, crash reporting và quy trình phát hành.",
+    deliverable: "Nộp bảng kiểm bảo mật di động + hồ sơ tối ưu hiệu năng trước phát hành.",
+    skills: ["OWASP MASVS", "Secure Keychain/Keystore", "60fps Profiling", "Release Pipeline"],
+    prerequisiteSkillIds: ["mob-offline"],
+    prerequisiteCourseCodes: ["MOB2"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 280,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+
+  // 16 Kỹ thuật Dữ liệu & System Design (Cơ bản → Nâng cao → PRO)
+  {
+    code: "DE1",
+    slug: "de1-etl-va-lam-sach-du-lieu",
+    pathSlug: "ky-thuat-du-lieu-va-he-thong",
+    title: "DE1 · Cơ bản: Luồng ETL/ELT, Chuẩn hóa & Kiểm định Dữ liệu",
+    level: "co-ban",
+    summary: "Xây luồng nạp dữ liệu có schema, phát hiện bản ghi trùng/lỗi và ẩn danh dữ liệu nhạy cảm.",
+    deliverable: "Nộp pipeline ETL mẫu có báo cáo kiểm định chất lượng dữ liệu.",
+    skills: ["ETL / ELT Patterns", "Schema Validation", "Deduplication", "PII Masking"],
+    prerequisiteSkillIds: ["db-sql-basics"],
+    prerequisiteCourseCodes: ["DB1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 220,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+  {
+    code: "DE2",
+    slug: "de2-data-warehouse-va-phan-vung",
+    pathSlug: "ky-thuat-du-lieu-va-he-thong",
+    title: "DE2 · Nâng cao: Star Schema, Partitioning & Orchestration",
+    level: "trung-cap",
+    summary: "Thiết kế kho dữ liệu phân tích, phân vùng theo thời gian và lập lịch tác vụ có retry an toàn.",
+    deliverable: "Nộp lược đồ kho dữ liệu phân tích kèm truy vấn tối ưu.",
+    skills: ["Star Schema", "Table Partitioning", "DAG Orchestration", "Backfill & Idempotency"],
+    prerequisiteSkillIds: ["de-etl"],
+    prerequisiteCourseCodes: ["DE1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 260,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
+  {
+    code: "DE3",
+    slug: "de3-system-design-chiu-tai-cao-pro",
+    pathSlug: "ky-thuat-du-lieu-va-he-thong",
+    title: "DE3 · PRO: System Design chịu tải cao, Cache, Queue & Observability",
+    level: "chuyen-sau",
+    summary: "Thiết kế kiến trúc phân tán, chiến lược Cache, Rate Limiting, Circuit Breaker và SLO/SLI.",
+    deliverable: "Nộp hồ sơ System Design + kịch bản chịu lỗi (Failure Modes) cho hệ thống học trực tuyến.",
+    skills: ["Load Balancing & CDN", "Redis Cache Strategies", "Message Queues & Outbox", "Rate Limiting & Backpressure", "SLO / SLI & Tracing"],
+    prerequisiteSkillIds: ["de-warehouse"],
+    prerequisiteCourseCodes: ["DE2"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 300,
+    certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
+  },
 ] as const;
 
-export const ROOM_PLANS: readonly RoomPlanSpec[] = (
-  roomsPlanRaw as Array<{
-    id: string;
-    course: string;
-    module: string;
-    minutes: number;
-    title: string;
-    input: string;
-    task: string;
-    acceptance: string;
-    milestone: RoomMilestone;
-    status: string;
-  }>
-).map((raw) => {
-  const isM1 = PUBLISHED_M1_ROOM_IDS.has(raw.id);
-  const exerciseKind =
-    raw.id === "WEB1-01"
-      ? "html_structure"
-      : raw.id === "JS1-01"
-        ? "js_contract"
-        : raw.id === "SEC1-01"
-          ? "sec_simulation"
-          : undefined;
-  return {
-    id: raw.id,
-    slug: raw.id.toLowerCase(),
-    course: raw.course,
-    module: raw.module,
-    minutes: raw.minutes,
-    title: raw.title,
-    input: raw.input,
-    task: raw.task,
-    acceptance: raw.acceptance,
-    milestone: raw.milestone,
-    status: isM1 ? "published" : "planned",
-    exerciseKind,
-  };
-});
+const EXTRA_MODERN_ROOM_PLANS: readonly RoomPlanSpec[] = [
+  {
+    id: "VAPT1-01",
+    slug: "vapt1-01",
+    course: "VAPT1",
+    module: "Kiểm thử lỗ hổng chuẩn Test IO / OWASP",
+    minutes: 20,
+    title: "Báo cáo lỗ hổng IDOR theo Scope chuẩn Test IO",
+    input: "3 mẫu request/response HTTP giả lập từ cổng học viên hư cấu + bảng Rules of Engagement",
+    task: "Kiểm tra phạm vi Scope, phân loại OWASP A01, đánh giá mức độ, chọn bản vá server/RLS và viết bước tái hiện",
+    acceptance: "Không chạm Out-of-Scope, phân loại đúng A01 IDOR/BOLA mức High, chọn vá RLS/server (không ẩn UI/Base64)",
+    milestone: "M1",
+    status: "published",
+    exerciseKind: "vapt_triage",
+  },
+  {
+    id: "VAPT1-02",
+    slug: "vapt1-02",
+    course: "VAPT1",
+    module: "Kiểm thử lỗ hổng chuẩn Test IO / OWASP",
+    minutes: 30,
+    title: "Phân loại lỗi trùng, False Positive & bằng chứng PoC an toàn",
+    input: "8 phiếu báo lỗi giả lập gồm lỗi trùng, lỗi môi trường và 2 lỗi thật về phiên đăng nhập",
+    task: "Gộp phiếu trùng, loại báo cáo thiếu bằng chứng và chuẩn hóa mô tả ảnh hưởng",
+    acceptance: "Không đánh đồng hành vi thiết kế với lỗ hổng, giữ đủ bước tái hiện tối thiểu",
+    milestone: "M4",
+    status: "planned",
+  },
+  {
+    id: "VAPT1-03",
+    slug: "vapt1-03",
+    course: "VAPT1",
+    module: "Kiểm thử lỗ hổng chuẩn Test IO / OWASP",
+    minutes: 35,
+    title: "Kiểm thử lại bản vá (Retest) & khóa tái diễn",
+    input: "Phiên bản API trước vá và sau vá kèm bộ 6 ca kiểm tra biên",
+    task: "Xác nhận bản vá chặn cả đường trực tiếp lẫn biên cạnh và đề xuất test hồi quy CI",
+    acceptance: "Phát hiện bản vá chỉ chặn một nửa (ví dụ vá GET nhưng quên PATCH)",
+    milestone: "M4",
+    status: "planned",
+  },
+  {
+    id: "AI1-01",
+    slug: "ai1-01",
+    course: "AI1",
+    module: "Dữ liệu & Huấn luyện Model AI",
+    minutes: 20,
+    title: "Tách Train/Val/Test & Huấn luyện Model không rò rỉ",
+    input: "Bộ dữ liệu giả lập 2.000 mẫu lệch lớp (90/10) và bảng cấu hình huấn luyện trực quan",
+    task: "Chọn tỷ lệ chia dữ liệu, chống Data Leakage khi chuẩn hóa, chỉnh Learning Rate/Epochs và đọc biểu đồ Loss + F1",
+    acceptance: "Không Data Leakage, tránh Underfitting/Overfitting/Divergence, dùng F1/Precision/Recall thay vì chỉ Accuracy",
+    milestone: "M1",
+    status: "published",
+    exerciseKind: "ai_training",
+  },
+  {
+    id: "AI1-02",
+    slug: "ai1-02",
+    course: "AI1",
+    module: "Dữ liệu & Huấn luyện Model AI",
+    minutes: 30,
+    title: "Đọc Confusion Matrix & điều chỉnh ngưỡng quyết định (Threshold)",
+    input: "Bảng dự đoán xác suất trên dữ liệu giả lập cảnh báo bất thường",
+    task: "Cân bằng False Positive / False Negative theo yêu cầu nghiệp vụ",
+    acceptance: "Giải thích đánh đổi Precision–Recall và chọn ngưỡng phù hợp chi phí lỗi",
+    milestone: "M5",
+    status: "planned",
+  },
+  {
+    id: "AI1-03",
+    slug: "ai1-03",
+    course: "AI1",
+    module: "Dữ liệu & Huấn luyện Model AI",
+    minutes: 35,
+    title: "Kiểm thử chất lượng dữ liệu & phát hiện lệch phân phối (Drift)",
+    input: "2 ảnh chụp dữ liệu huấn luyện và dữ liệu vận hành giả lập",
+    task: "Phát hiện cột thiếu, ngoại lai và dịch chuyển phân phối làm tụt F1",
+    acceptance: "Lập quy tắc kiểm tra dữ liệu đầu vào trước khi huấn luyện lại",
+    milestone: "M5",
+    status: "planned",
+  },
+];
+
+export const ROOM_PLANS: readonly RoomPlanSpec[] = [
+  ...(
+    roomsPlanRaw as Array<{
+      id: string;
+      course: string;
+      module: string;
+      minutes: number;
+      title: string;
+      input: string;
+      task: string;
+      acceptance: string;
+      milestone: RoomMilestone;
+      status: string;
+    }>
+  ).map((raw) => {
+    const isM1 = PUBLISHED_M1_ROOM_IDS.has(raw.id);
+    const exerciseKind =
+      raw.id === "WEB1-01"
+        ? ("html_structure" as const)
+        : raw.id === "JS1-01"
+          ? ("js_contract" as const)
+          : raw.id === "SEC1-01"
+            ? ("sec_simulation" as const)
+            : undefined;
+    return {
+      id: raw.id,
+      slug: raw.id.toLowerCase(),
+      course: raw.course,
+      module: raw.module,
+      minutes: raw.minutes,
+      title: raw.title,
+      input: raw.input,
+      task: raw.task,
+      acceptance: raw.acceptance,
+      milestone: raw.milestone,
+      status: (isM1 ? "published" : "planned") as "published" | "planned",
+      exerciseKind,
+    };
+  }),
+  ...EXTRA_MODERN_ROOM_PLANS,
+];
 
 export function normalizeVietnamese(input: string): string {
   return input
@@ -852,10 +1266,19 @@ export function normalizeVietnamese(input: string): string {
 }
 
 const SEARCH_SYNONYMS: Record<string, string[]> = {
-  "bao mat": ["an toan thong tin", "sec", "phong thu", "mfa", "rls"],
-  "an toan": ["bao mat", "sec", "phong thu"],
-  security: ["an toan thong tin", "bao mat", "sec"],
-  cyber: ["an toan thong tin", "bao mat", "sec"],
+  "bao mat": ["an toan thong tin", "sec", "vapt", "phong thu", "mfa", "rls", "owasp", "lo hong"],
+  "an toan": ["bao mat", "sec", "vapt", "phong thu"],
+  security: ["an toan thong tin", "bao mat", "sec", "vapt"],
+  cyber: ["an toan thong tin", "bao mat", "sec", "vapt"],
+  "test io": ["vapt", "qa", "kiem thu", "lo hong", "bug report", "idor", "owasp"],
+  "lo hong": ["vapt", "owasp", "idor", "bao mat", "kiem thu"],
+  "bug bounty": ["vapt", "owasp", "scope", "lo hong"],
+  pentest: ["vapt", "owasp", "sec2", "lo hong"],
+  ai: ["ai1", "ai2", "ai3", "model", "train", "llm", "rag", "ml"],
+  "train model": ["ai1", "ai2", "ai3", "huan luyen", "loss", "f1"],
+  model: ["ai1", "ai2", "ai3", "huan luyen"],
+  llm: ["ai3", "rag", "prompt"],
+  mobile: ["mob1", "mob2", "mob3", "di dong"],
   web: ["html", "css", "web1", "lam web"],
   html: ["web1", "lam web", "the"],
   css: ["web1", "web2", "lam web"],
@@ -864,16 +1287,64 @@ const SEARCH_SYNONYMS: Record<string, string[]> = {
   code: ["javascript", "python", "html", "lap trinh"],
 };
 
+export const COURSE_DEFAULT_SKILLS: Record<string, string[]> = {
+  IT1: ["Kiến trúc máy tính", "Hệ điều hành", "Hệ thống tệp", "Sao lưu & Khôi phục"],
+  IT2: ["Linux/Bash CLI", "Quyền tệp (chmod)", "Tiến trình", "Git Branch & PR"],
+  IT3: ["DNS & TCP/IP", "HTTP/HTTPS & TLS", "Chẩn đoán mạng", "Wireshark cơ bản (mô phỏng)"],
+  WEB1: ["Semantic HTML5", "Accessible Forms", "CSS Variables", "Responsive Grid", "WCAG 2.2"],
+  WEB2: ["Flexbox & CSS Grid Pro", "Design Tokens", "Dark Mode", "Component Patterns"],
+  WEB3: ["Core Web Vitals", "Responsive Images", "A11y Audit", "Cross-device QA"],
+  JS1: ["Biến & Kiểu dữ liệu", "Hàm thuần (Pure Fn)", "Array & Object", "Xử lý ca biên", "Unit Test"],
+  JS2: ["DOM & Events", "Async/Await & Fetch", "Error Handling", "ES Modules"],
+  JS3: ["TypeScript Strict", "Generics & Zod", "Refactoring", "API Contract Types"],
+  FE1: ["React 19 Components", "Props & State", "Controlled Forms", "Search & Filter"],
+  FE2: ["Next.js App Router", "Server & Client Components", "Auth Session", "Caching"],
+  FE3: ["Bundle Splitting", "Offline & Conflict UI", "A11y Keyboard", "Concurrency"],
+  BE1: ["Node.js Runtime", "REST API Design", "Input Validation", "HTTP Status & Errors"],
+  BE2: ["PostgreSQL Transactions", "RBAC & Auth", "Cursor Pagination", "Audit Logs"],
+  BE3: ["Queues & Workers", "Idempotency Keys", "Structured Logging", "Load Control"],
+  DB1: ["Relational Tables", "Primary/Foreign Keys", "SELECT & JOIN", "GROUP BY"],
+  DB2: ["Normalization", "Constraints & Indexes", "ACID & Locking", "Migrations"],
+  DB3: ["Postgres RLS", "EXPLAIN ANALYZE", "Backup & PITR Restore", "Zero-downtime Schema"],
+  PY1: ["Python Syntax", "Functions & Loops", "Traceback Reading", "Data Structures"],
+  PY2: ["CSV & JSON Cleaning", "Pytest", "Modules & Typing", "Exception Handling"],
+  PY3: ["Reproducible Pipelines", "Descriptive Stats", "Data Quality Checks", "Visualization"],
+  OPS1: ["Linux Services", "Env Config", "Build Pipeline", "Process Monitoring"],
+  OPS2: ["Docker Containers", "CI/CD Workflows", "Secrets Management", "Staging/Prod Split"],
+  OPS3: ["SLI / SLO Monitoring", "Canary Deploy", "Rollback Drills", "Incident Runbooks"],
+  QA1: ["Test Cases & Equivalence", "Boundary Analysis", "Bug Report Triage", "Checklist QA"],
+  QA2: ["Unit & Integration Tests", "E2E Playwright", "Isolated Fixtures", "API Testing"],
+  QA3: ["Regression Suites", "Flaky Test Fixes", "A11y & Perf Budget", "Release Gate"],
+  ALG1: ["Big-O Complexity", "Arrays & Strings", "Binary Search", "Two Pointers"],
+  ALG2: ["Stack & Queue", "Hash Map", "Trees & Graphs", "Cycle Detection (DAG)"],
+  ALG3: ["Dynamic Programming", "Greedy & Tradeoffs", "Scheduling Constraints", "Proof Tests"],
+  CAP1: ["Product Spec", "Wireframe & Prototype", "Git Workflow", "Task Breakdown"],
+  CAP2: ["End-to-End Integration", "Multi-account QA", "API + DB Sync", "Handover Docs"],
+  CAP3: ["Security Hardening", "Architecture Decision Log", "Defense Slides", "Production Readiness"],
+  SEC1: ["MFA & Session Hygiene", "Phishing Triage", "Least Privilege", "Backup Verification", "Incident Handoff"],
+  SEC2: ["Data Flow & Trust Boundaries", "Postgres RLS", "Safe API Contracts", "XSS/Upload Defense", "Release Gate"],
+  SEC3: ["UTC Log Normalization", "Activity Baselines", "Alert Triage", "Precision/Recall", "Chain of Custody"],
+  SEC4: ["Service Asset Inventory", "Minimal Service IAM", "Incident Command", "RTO / RPO Recovery", "Post-mortem"],
+};
+
+export function getCourseSkills(course: LearningCourseSpec): string[] {
+  return course.skills && course.skills.length > 0
+    ? course.skills
+    : COURSE_DEFAULT_SKILLS[course.code] ?? [];
+}
+
 export function expandQueryTerms(rawQuery: string): string[] {
   const norm = normalizeVietnamese(rawQuery);
   if (!norm) return [];
-  // Exact room IDs (e.g. WEB1-01, JS1-01, SEC1-01) should not expand to broad topic synonyms.
+  // Exact room IDs (e.g. WEB1-01, JS1-01, SEC1-01, VAPT1-01, AI1-01) should not expand to broad topic synonyms.
   if (/^[a-z]+\d+-\d+$/.test(norm)) {
     return [norm];
   }
   const terms = new Set<string>([norm]);
+  const padded = ` ${norm.replace(/[^a-z0-9]+/g, " ").trim()} `;
   for (const [key, expansions] of Object.entries(SEARCH_SYNONYMS)) {
-    if (norm.includes(key)) {
+    const normKey = key.replace(/[^a-z0-9]+/g, " ").trim();
+    if (normKey && padded.includes(` ${normKey} `)) {
       expansions.forEach((t) => terms.add(t));
     }
   }
@@ -1001,39 +1472,47 @@ export const GOAL_CARDS: readonly {
   title: string;
   description: string;
   recommendedPathSlug: string;
-  firstRoomSlug: "web1-01" | "js1-01" | "sec1-01";
+  firstRoomSlug: "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01";
   firstRoomLabel: string;
 }[] = [
   {
-    id: "web",
-    title: "Làm web",
-    description: "Bắt đầu từ trang HTML ngữ nghĩa đầu tiên, rồi lên CSS, Responsive và Frontend.",
-    recommendedPathSlug: "lam-web",
-    firstRoomSlug: "web1-01",
-    firstRoomLabel: "Mở phòng WEB1-01",
-  },
-  {
-    id: "code",
-    title: "Viết code",
-    description: "Luyện tư duy hàm, điều kiện, xử lý ca biên và kiểm thử với JavaScript.",
-    recommendedPathSlug: "lap-trinh-javascript",
-    firstRoomSlug: "js1-01",
-    firstRoomLabel: "Mở phòng JS1-01",
-  },
-  {
-    id: "security",
-    title: "An toàn thông tin",
-    description: "Học phòng thủ từ bảo vệ tài khoản MFA đến ứng dụng an toàn và ứng phó sự cố.",
-    recommendedPathSlug: "an-toan-thong-tin",
-    firstRoomSlug: "sec1-01",
-    firstRoomLabel: "Mở phòng SEC1-01",
-  },
-  {
     id: "explore",
-    title: "Khám phá ngành CNTT",
-    description: "Xem tổng quan 12 lộ trình và thử ngay 3 phòng thực hành đầu tiên miễn phí.",
+    title: "Tất cả (16 lộ trình)",
+    description: "Xem toàn bộ 16 lộ trình CNTT từ Cơ bản → Nâng cao → PRO.",
     recommendedPathSlug: "lam-web",
     firstRoomSlug: "web1-01",
     firstRoomLabel: "Thử ngay WEB1-01",
+  },
+  {
+    id: "web",
+    title: "Làm Web & Mobile",
+    description: "HTML/CSS, Frontend React/Next.js, Mobile App và kiểm thử UI.",
+    recommendedPathSlug: "lam-web",
+    firstRoomSlug: "web1-01",
+    firstRoomLabel: "Mở WEB1-01",
+  },
+  {
+    id: "code",
+    title: "Code & System",
+    description: "JavaScript, Python, Backend API, SQL, Thuật toán & System Design.",
+    recommendedPathSlug: "lap-trinh-javascript",
+    firstRoomSlug: "js1-01",
+    firstRoomLabel: "Mở JS1-01",
+  },
+  {
+    id: "security",
+    title: "Bảo mật & Test IO",
+    description: "Phòng thủ MFA/SOC (36 phòng) & Kiểm thử lỗ hổng chuẩn Test IO/OWASP.",
+    recommendedPathSlug: "kiem-thu-bao-mat-va-lo-hong",
+    firstRoomSlug: "vapt1-01",
+    firstRoomLabel: "Mở VAPT1-01",
+  },
+  {
+    id: "ai",
+    title: "AI & Train Model",
+    description: "Tách dữ liệu, huấn luyện model không rò rỉ, Fine-tuning & LLMOps PRO.",
+    recommendedPathSlug: "ai-va-huan-luyen-model",
+    firstRoomSlug: "ai1-01",
+    firstRoomLabel: "Mở AI1-01",
   },
 ] as const;
