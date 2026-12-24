@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "check:studio": "node scripts/check-studio.cjs",
+    "check:academy-content": "node scripts/check-academy-content.cjs",
+    "check:academy": "node scripts/check-academy.cjs",
     "typecheck": "tsc --noEmit",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "check:rls": "node --env-file=.env.local scripts/check-rls.mjs",

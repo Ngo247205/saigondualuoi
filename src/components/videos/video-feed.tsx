@@ -25,13 +25,24 @@ import { cn } from "@/lib/utils";
 import { loadMoreFeedAction } from "@/app/actions/posts";
 import { Video as VideoIcon } from "lucide-react";
 
+function shouldAvoidAutoplay(): boolean {
+  if (typeof window === "undefined") return false;
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return reducedMotion || Boolean(conn?.saveData);
+}
+
 function VideoSlide({
   post,
+  isActive,
+  avoidAutoplay,
   muted,
   onToggleMute,
   isAuthenticated,
 }: {
   post: PostDTO;
+  isActive: boolean;
+  avoidAutoplay: boolean;
   muted: boolean;
   onToggleMute: () => void;
   isAuthenticated: boolean;
@@ -58,21 +69,26 @@ function VideoSlide({
   React.useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            video.play().catch(() => setPlaying(false));
-          } else {
-            video.pause();
-          }
-        }
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, []);
+
+    if (isActive && !avoidAutoplay && document.visibilityState === "visible") {
+      video.play().catch(() => setPlaying(false));
+    } else {
+      video.pause();
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        video.pause();
+      } else if (isActive && !avoidAutoplay) {
+        video.play().catch(() => setPlaying(false));
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      video.pause();
+    };
+  }, [isActive, avoidAutoplay]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -312,8 +328,44 @@ export function VideoFeed({
   const [cursor, setCursor] = React.useState(initialCursor);
   const [muted, setMuted] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
+  const [activePostId, setActivePostId] = React.useState<string | null>(initialPosts[0]?.id ?? null);
+  const [avoidAutoplay, setAvoidAutoplay] = React.useState(false);
   const sentinelRef = React.useRef<HTMLDivElement | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const slideRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
+
+  React.useEffect(() => {
+    setAvoidAutoplay(shouldAvoidAutoplay());
+  }, []);
+
+  // Coordinate a single active video slide inside the scroll container
+  React.useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || posts.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let bestId: string | null = null;
+        let bestRatio = 0;
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6 && entry.intersectionRatio > bestRatio) {
+            const id = (entry.target as HTMLElement).dataset.postId ?? null;
+            if (id) {
+              bestId = id;
+              bestRatio = entry.intersectionRatio;
+            }
+          }
+        }
+        if (bestId) setActivePostId(bestId);
+      },
+      { root, threshold: [0.6, 0.85] },
+    );
+
+    for (const node of slideRefs.current.values()) {
+      observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [posts]);
 
   React.useEffect(() => {
     const handler = (event: Event) => {
@@ -321,6 +373,7 @@ export function VideoFeed({
       if (!detail) return;
       if (!detail.media.some((item) => item.type === "video")) return;
       setPosts((current) => [detail, ...current.filter((item) => item.id !== detail.id)]);
+      setActivePostId(detail.id);
       scrollRef.current?.scrollTo({ top: 0 });
     };
     window.addEventListener("vibe:post-created", handler);
@@ -380,12 +433,30 @@ export function VideoFeed({
         ref={scrollRef}
         tabIndex={0}
         aria-label="Bảng video dọc, dùng phím mũi tên để di chuyển"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          const container = scrollRef.current;
+          if (!container) return;
+          event.preventDefault();
+          const delta = event.key === "ArrowDown" ? container.clientHeight : -container.clientHeight;
+          container.scrollBy({ top: delta, behavior: avoidAutoplay ? "auto" : "smooth" });
+        }}
         className="no-scrollbar snap-feed h-full overflow-y-auto overscroll-contain focus-visible:outline-none"
       >
         {posts.map((post) => (
-          <div key={post.id} className="h-full w-full snap-start">
+          <div
+            key={post.id}
+            data-post-id={post.id}
+            ref={(el) => {
+              if (el) slideRefs.current.set(post.id, el);
+              else slideRefs.current.delete(post.id);
+            }}
+            className="h-full w-full snap-start"
+          >
             <VideoSlide
               post={post}
+              isActive={activePostId === post.id}
+              avoidAutoplay={avoidAutoplay}
               muted={muted}
               onToggleMute={() => setMuted((value) => !value)}
               isAuthenticated={isAuthenticated}

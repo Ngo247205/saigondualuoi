@@ -56,6 +56,8 @@ export interface MessageDTO {
   content: string;
   image_url: string | null;
   created_at: string;
+  edited_at: string | null;
+  recalled_at: string | null;
   sender: ProfileSummary;
 }
 
@@ -172,6 +174,7 @@ export interface StudioCloudDocSummary {
   kind: "slides" | "word";
   template_id: string;
   slide_count: number;
+  revision: number;
   created_at: string;
   updated_at: string;
 }

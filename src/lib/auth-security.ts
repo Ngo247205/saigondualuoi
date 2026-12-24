@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DEFAULT_APP_HOME, isPausedSocialPath } from "@/lib/navigation";
 
 // Per-process protection for local/single-instance deployments. Supabase Auth rate
 // limits and CAPTCHA must also be enabled: callers can reach Auth directly.
@@ -55,7 +56,7 @@ export function clientIpFromHeaders(headerStore: { get(name: string): string | n
   return "unknown";
 }
 
-export function safeAuthPath(value: unknown, fallback = "/feed"): string {
+export function safeAuthPath(value: unknown, fallback = DEFAULT_APP_HOME): string {
   if (
     typeof value !== "string" ||
     !value.startsWith("/") ||
@@ -69,6 +70,7 @@ export function safeAuthPath(value: unknown, fallback = "/feed"): string {
     const url = new URL(value, "https://internal.invalid");
     if (url.origin !== "https://internal.invalid") return fallback;
     if (!url.pathname.startsWith("/") || url.pathname.startsWith("//")) return fallback;
+    if (isPausedSocialPath(url.pathname)) return fallback;
     return url.pathname + url.search;
   } catch {
     return fallback;

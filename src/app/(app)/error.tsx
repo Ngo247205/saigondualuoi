@@ -19,7 +19,7 @@ export default function AppError({
       <div className="space-y-1">
         <h1 className="text-xl font-bold">Không tải được nội dung</h1>
         <p className="text-sm text-muted-foreground">
-          Đã có gián đoạn khi tải dữ liệu. Bạn vui lòng thử lại sau ít giây hoặc quay về bảng tin.
+          Đã có gián đoạn khi tải dữ liệu. Bạn vui lòng thử lại sau ít giây hoặc quay về trang Học tập.
         </p>
         {error.digest ? (
           <p className="text-xs text-muted-foreground">Mã tham chiếu: {error.digest}</p>
@@ -30,8 +30,8 @@ export default function AppError({
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Thử lại
         </Button>
-        <Link href="/feed" className={buttonVariants({ variant: "outline" })}>
-          Về bảng tin
+        <Link href="/learn" className={buttonVariants({ variant: "outline" })}>
+          Về Học tập
         </Link>
       </div>
     </div>

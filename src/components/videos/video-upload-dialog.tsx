@@ -11,6 +11,7 @@ import {
   refreshPostAction,
 } from "@/app/actions/posts";
 import { removeDirectUploads, uploadFileDirectToStorage } from "@/lib/storage-upload";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,15 +32,19 @@ import {
 import { postSchema } from "@/lib/validation";
 import type { Visibility } from "@/lib/types";
 
-function readDuration(file: File): Promise<number> {
+function readVideoMetadata(file: File): Promise<{ duration: number; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
     video.onloadedmetadata = () => {
-      const value = video.duration;
+      const meta = {
+        duration: video.duration,
+        width: video.videoWidth,
+        height: video.videoHeight,
+      };
       URL.revokeObjectURL(url);
-      resolve(value);
+      resolve(meta);
     };
     video.onerror = () => {
       URL.revokeObjectURL(url);
@@ -56,9 +61,32 @@ export function VideoUploadDialog() {
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [description, setDescription] = React.useState("");
   const [visibility, setVisibility] = React.useState<Visibility>("public");
+  const [stageLabel, setStageLabel] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user || !active) return;
+      void supabase
+        .from("privacy_settings")
+        .select("default_visibility")
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (active && data?.default_visibility) {
+            setVisibility(data.default_visibility as Visibility);
+          }
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   React.useEffect(() => {
     if (!file) {
@@ -74,7 +102,7 @@ export function VideoUploadDialog() {
     setError(null);
     if (!selected) return;
     if (!["video/mp4", "video/webm"].includes(selected.type)) {
-      setError("MVP chỉ nhận video MP4 hoặc WEBM.");
+      setError("Chỉ nhận video MP4 hoặc WEBM.");
       return;
     }
     if (selected.size > MAX_VIDEO_BYTES) {
@@ -82,13 +110,17 @@ export function VideoUploadDialog() {
       return;
     }
     try {
-      const duration = await readDuration(selected);
-      if (Number.isFinite(duration) && duration > MAX_VIDEO_DURATION_SECONDS) {
+      const meta = await readVideoMetadata(selected);
+      if (!Number.isFinite(meta.duration) || meta.duration <= 0 || meta.width <= 0) {
+        setError("Codec video không tương thích với trình duyệt. Hãy chuyển sang MP4 (H.264/AAC) hoặc WEBM.");
+        return;
+      }
+      if (meta.duration > MAX_VIDEO_DURATION_SECONDS) {
         setError(`Video tối đa ${MAX_VIDEO_DURATION_SECONDS} giây.`);
         return;
       }
     } catch {
-      setError("Không đọc được thông tin video.");
+      setError("Không đọc được thông tin video. Kiểm tra định dạng MP4/WEBM.");
       return;
     }
     setFile(selected);
@@ -111,6 +143,7 @@ export function VideoUploadDialog() {
       let createdPostId: string | null = null;
       const uploadedPaths: string[] = [];
       try {
+        setStageLabel("Đang tạo bài đăng...");
         const shell = await createPostShellAction(
           parsed.data.content,
           parsed.data.visibility,
@@ -122,6 +155,7 @@ export function VideoUploadDialog() {
         }
         createdPostId = shell.data.postId;
 
+        setStageLabel("Đang tải video lên kho lưu trữ...");
         const up = await uploadFileDirectToStorage("post-media", createdPostId, file, "video");
         if (!up.ok) {
           await deletePostAction(createdPostId);
@@ -130,6 +164,7 @@ export function VideoUploadDialog() {
         }
         uploadedPaths.push(up.data.path);
 
+        setStageLabel("Đang gắn video và hoàn tất...");
         const attached = await attachPostMediaAction(createdPostId, [
           { storagePath: up.data.path, type: "video" },
         ]);
@@ -157,13 +192,15 @@ export function VideoUploadDialog() {
         if (createdPostId) {
           await deletePostAction(createdPostId).catch(() => {});
         }
-        setError("Mất kết nối trong lúc tải video lên. Vui lòng thử lại.");
+        setError("Mất kết nối trong lúc tải video lên. Tệp vẫn được giữ nguyên để bạn thử lại.");
+      } finally {
+        setStageLabel("");
       }
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
       <DialogTrigger asChild>
         <Button size="sm" variant="secondary" className="bg-white/15 text-white hover:bg-white/25">
           <Upload className="h-4 w-4" aria-hidden="true" />
@@ -240,12 +277,12 @@ export function VideoUploadDialog() {
           {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
               Hủy
             </Button>
             <Button type="submit" variant="gradient" disabled={pending || !file}>
               {pending ? <Spinner className="text-white" /> : null}
-              {pending ? "Đang đăng..." : "Đăng video"}
+              {pending ? (stageLabel || "Đang đăng...") : "Đăng video"}
             </Button>
           </DialogFooter>
         </form>

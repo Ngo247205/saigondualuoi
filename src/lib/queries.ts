@@ -550,7 +550,7 @@ export async function getMessagesPage(
   let query = supabase
     .from("messages")
     .select(
-      "id, conversation_id, sender_id, content, image_path, created_at, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)",
+      "id, conversation_id, sender_id, content, image_path, created_at, edited_at, recalled_at, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)",
     )
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
@@ -586,9 +586,15 @@ export async function getMessagesPage(
       id: row.id,
       conversation_id: row.conversation_id,
       sender_id: row.sender_id,
-      content: row.content ?? "",
-      image_url: row.image_path ? (urlMap.get(row.image_path) ?? null) : null,
+      content: row.recalled_at ? "" : (row.content ?? ""),
+      image_url: row.recalled_at
+        ? null
+        : row.image_path
+          ? (urlMap.get(row.image_path) ?? null)
+          : null,
       created_at: row.created_at,
+      edited_at: row.edited_at ?? null,
+      recalled_at: row.recalled_at ?? null,
       sender: row.sender,
     })),
     reads,
@@ -602,23 +608,30 @@ export async function getMessageById(messageId: string): Promise<MessageDTO | nu
   const { data } = await supabase
     .from("messages")
     .select(
-      "id, conversation_id, sender_id, content, image_path, created_at, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)",
+      "id, conversation_id, sender_id, content, image_path, created_at, edited_at, recalled_at, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)",
     )
     .eq("id", messageId)
     .maybeSingle();
 
   if (!data) return null;
-  const urlMap = data.image_path
-    ? await signStoragePaths(supabase, "chat-media", [data.image_path])
-    : new Map<string, string>();
+  const urlMap =
+    !data.recalled_at && data.image_path
+      ? await signStoragePaths(supabase, "chat-media", [data.image_path])
+      : new Map<string, string>();
 
   return {
     id: data.id,
     conversation_id: data.conversation_id,
     sender_id: data.sender_id,
-    content: data.content ?? "",
-    image_url: data.image_path ? (urlMap.get(data.image_path) ?? null) : null,
+    content: data.recalled_at ? "" : (data.content ?? ""),
+    image_url: data.recalled_at
+      ? null
+      : data.image_path
+        ? (urlMap.get(data.image_path) ?? null)
+        : null,
     created_at: data.created_at,
+    edited_at: data.edited_at ?? null,
+    recalled_at: data.recalled_at ?? null,
     sender: data.sender as unknown as MessageDTO["sender"],
   };
 }

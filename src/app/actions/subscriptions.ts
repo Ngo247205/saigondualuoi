@@ -114,6 +114,8 @@ export async function cancelUpgradeRequestAction(requestId: string): Promise<Act
 
 export async function saveStudioCloudDocAction(input: {
   docId?: string | null;
+  expectedRevision?: number | null;
+  forceOverwrite?: boolean;
   templateId?: string;
   project: StudioProject;
 }): Promise<ActionResult<StudioCloudDocSummary>> {
@@ -169,7 +171,7 @@ export async function saveStudioCloudDocAction(input: {
   const dbKind: "slides" | "word" = project.kind === "document" ? "word" : "slides";
 
   if (input.docId) {
-    const { data, error } = await supabase
+    let updateQuery = supabase
       .from("studio_documents")
       .update({
         title: cleanTitle,
@@ -179,9 +181,38 @@ export async function saveStudioCloudDocAction(input: {
         payload: project,
       })
       .eq("id", input.docId)
-      .eq("user_id", user.id)
-      .select("id, title, kind, template_id, slide_count, created_at, updated_at")
+      .eq("user_id", user.id);
+
+    const checkRevision =
+      !input.forceOverwrite &&
+      typeof input.expectedRevision === "number" &&
+      Number.isInteger(input.expectedRevision) &&
+      input.expectedRevision > 0;
+
+    if (checkRevision) {
+      updateQuery = updateQuery.eq("revision", input.expectedRevision as number);
+    }
+
+    const { data, error } = await updateQuery
+      .select("id, title, kind, template_id, slide_count, revision, created_at, updated_at")
       .maybeSingle();
+
+    if (!error && !data && checkRevision) {
+      const { data: currentRow } = await supabase
+        .from("studio_documents")
+        .select("id, revision")
+        .eq("id", input.docId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (currentRow && Number(currentRow.revision ?? 1) !== input.expectedRevision) {
+        return {
+          ok: false,
+          error:
+            "CLOUD_REVISION_CONFLICT: Tài liệu đã được cập nhật ở tab hoặc thiết bị khác. Hãy tải bản mới nhất hoặc xác nhận lưu đè.",
+        };
+      }
+    }
 
     if (error || !data) {
       return { ok: false, error: "Không thể cập nhật tài liệu trên đám mây." };
@@ -189,7 +220,7 @@ export async function saveStudioCloudDocAction(input: {
     revalidatePath("/studio");
     return {
       ok: true,
-      data: data as StudioCloudDocSummary,
+      data: { ...data, revision: Number(data.revision ?? 1) } as StudioCloudDocSummary,
       message: "Đã cập nhật tài liệu lên đám mây.",
     };
   }
@@ -211,7 +242,7 @@ export async function saveStudioCloudDocAction(input: {
       slide_count: project.slides.length,
       payload: project,
     })
-    .select("id, title, kind, template_id, slide_count, created_at, updated_at")
+    .select("id, title, kind, template_id, slide_count, revision, created_at, updated_at")
     .single();
 
   if (error || !data) {
@@ -227,14 +258,14 @@ export async function saveStudioCloudDocAction(input: {
   revalidatePath("/studio");
   return {
     ok: true,
-    data: data as StudioCloudDocSummary,
+    data: { ...data, revision: Number(data.revision ?? 1) } as StudioCloudDocSummary,
     message: "Đã lưu tài liệu lên đám mây thành công.",
   };
 }
 
 export async function loadStudioCloudDocAction(
   docId: string,
-): Promise<ActionResult<{ id: string; project: StudioProject }>> {
+): Promise<ActionResult<{ id: string; revision: number; project: StudioProject }>> {
   if (!isSupabaseConfigured) return { ok: false, error: "Dịch vụ đám mây chưa kết nối." };
   const supabase = await createClient();
   const {
@@ -244,7 +275,7 @@ export async function loadStudioCloudDocAction(
 
   const { data, error } = await supabase
     .from("studio_documents")
-    .select("id, payload")
+    .select("id, revision, payload")
     .eq("id", docId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -258,7 +289,10 @@ export async function loadStudioCloudDocAction(
     return { ok: false, error: "Cấu trúc tài liệu đám mây không tương thích." };
   }
 
-  return { ok: true, data: { id: data.id, project: parsed.data } };
+  return {
+    ok: true,
+    data: { id: data.id, revision: Number(data.revision ?? 1), project: parsed.data },
+  };
 }
 
 export async function deleteStudioCloudDocAction(docId: string): Promise<ActionResult> {
@@ -285,7 +319,7 @@ export async function deleteStudioCloudDocAction(docId: string): Promise<ActionR
 }
 
 /**
- * Server-side gated delivery of the 24 Slide Pro templates.
+ * Server-side gated delivery of the 44 Slide Pro templates.
  * Free users and guests are rejected after live database entitlement verification.
  */
 export async function getProTemplateProjectAction(

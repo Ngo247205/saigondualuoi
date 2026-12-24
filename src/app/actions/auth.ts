@@ -115,7 +115,7 @@ export async function registerAction(formData: FormData): Promise<ActionResult<{
     password: parsed.data.password,
     options: {
       captchaToken:captchaInput(formData) ?? undefined,
-      emailRedirectTo: `${authSiteOrigin()}/auth/callback?next=/feed`,
+      emailRedirectTo: `${authSiteOrigin()}/auth/callback?next=/learn`,
       data: {
         username: parsed.data.username,
         display_name: parsed.data.displayName,
@@ -126,7 +126,7 @@ export async function registerAction(formData: FormData): Promise<ActionResult<{
   if (error) return { ok: false, error: translateAuthError(error.message) };
 
   if (data.session) {
-    redirect("/feed");
+    redirect("/learn");
   }
 
   return {
@@ -289,7 +289,7 @@ export async function resendConfirmationAction(form: FormData): Promise<ActionRe
   const protection = await gate(form,"resend-confirmation",parsed.data.email);
   if (protection) return {ok:false,error:protection};
   try {
-    const {error} = await (await createClient()).auth.resend({type:"signup",email:parsed.data.email,options:{emailRedirectTo:`${authSiteOrigin()}/auth/callback?next=/feed`,captchaToken:captchaInput(form)??undefined}});
+    const {error} = await (await createClient()).auth.resend({type:"signup",email:parsed.data.email,options:{emailRedirectTo:`${authSiteOrigin()}/auth/callback?next=/learn`,captchaToken:captchaInput(form)??undefined}});
     if (error) return {ok:false,error:translateAuthError(error.message)};
     return {ok:true,message:"Nếu tài khoản đang chờ xác nhận, bạn sẽ nhận được email mới. Kiểm tra cả mục thư rác."};
   } catch { return {ok:false,error:"Không thể gửi yêu cầu. Vui lòng thử lại sau."}; }

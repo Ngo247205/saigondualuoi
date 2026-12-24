@@ -1,18 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/env";
+import { DEFAULT_APP_HOME, isPausedSocialPath } from "@/lib/navigation";
 import { needsChallenge } from "@/lib/session-security";
 
 const PROTECTED_PREFIXES = [
   "/security",
   "/privacy",
-  "/messages",
-  "/notifications",
-  "/friends",
   "/settings",
-  "/saved",
   "/admin",
   "/verify-2fa",
+  "/learn/me",
+  "/learn/certificates",
+  "/learn/exams",
 ];
 
 const AUTH_PAGES = ["/login", "/register", "/confirm-email"];
@@ -24,6 +24,25 @@ function isProtected(pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const read = request.method === "GET" || request.method === "HEAD";
+
+  // Safely close legacy social & shop routes without loading legacy data or redirecting POST to GET.
+  if (isPausedSocialPath(pathname)) {
+    if (!read) {
+      return new NextResponse(null, {
+        status: 410,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = DEFAULT_APP_HOME;
+    url.search = "";
+    const redirectResponse = NextResponse.redirect(url, 307);
+    redirectResponse.headers.set("Cache-Control", "private, no-store");
+    return redirectResponse;
+  }
+
   if (!isSupabaseConfigured) {
     return NextResponse.next();
   }
@@ -49,8 +68,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-  const read = request.method === "GET" || request.method === "HEAD";
   if (user || pathname.startsWith("/auth/")) {
     response.headers.set("Cache-Control", "private, no-store");
   }
@@ -64,13 +81,21 @@ export async function middleware(request: NextRequest) {
 
   // The challenge uses Supabase Auth directly. A pending session may only
   // render the challenge or finish an Auth callback, never submit an action.
-  if (user && !(read && ["/verify-2fa", "/auth/callback"].includes(pathname)) &&
-      await needsChallenge(supabase, user)) {
-    if (!read) return new NextResponse(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+  if (
+    user &&
+    !(read && ["/verify-2fa", "/auth/callback"].includes(pathname)) &&
+    (await needsChallenge(supabase, user))
+  ) {
+    if (!read) {
+      return new NextResponse(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/verify-2fa";
     url.search = "";
-    url.searchParams.set("next", AUTH_PAGES.includes(pathname) ? "/feed" : pathname + request.nextUrl.search);
+    url.searchParams.set(
+      "next",
+      AUTH_PAGES.includes(pathname) ? DEFAULT_APP_HOME : pathname + request.nextUrl.search,
+    );
     return redirectWithCookies(url);
   }
 
@@ -84,7 +109,7 @@ export async function middleware(request: NextRequest) {
 
   if (user && AUTH_PAGES.includes(pathname)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/feed";
+    url.pathname = DEFAULT_APP_HOME;
     url.search = "";
     return redirectWithCookies(url);
   }

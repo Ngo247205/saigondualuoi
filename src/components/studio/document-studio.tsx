@@ -149,6 +149,8 @@ export function DocumentStudio({
   const [proGateTemplate, setProGateTemplate] = React.useState<StudioTemplate | null>(null);
   const [cloudDocs, setCloudDocs] = React.useState<StudioCloudDocSummary[]>(initialCloudDocs);
   const [activeCloudDocId, setActiveCloudDocId] = React.useState<string | null>(null);
+  const [activeCloudRevision, setActiveCloudRevision] = React.useState<number | null>(null);
+  const [cloudConflictOpen, setCloudConflictOpen] = React.useState(false);
   const [cloudOpen, setCloudOpen] = React.useState(false);
   const [cloudBusy, setCloudBusy] = React.useState(false);
   const [active, setActive] = React.useState(0);
@@ -329,6 +331,7 @@ export function DocumentStudio({
     setPreviewTemplate(null);
     askOverwriteIfNeeded(`dùng mẫu “${template.name}”`, () => {
       setActiveCloudDocId(null);
+      setActiveCloudRevision(null);
       if (hasTierSystem && isProTemplate(template.id)) {
         setBusy(true);
         setBusyLabel("Đang tải mẫu Slide Pro từ máy chủ…");
@@ -351,7 +354,7 @@ export function DocumentStudio({
     });
   };
 
-  const handleSaveCloud = async () => {
+  const handleSaveCloud = async (forceOverwrite = false) => {
     if (!project) return;
     if (!isAuthenticated) {
       toast.info("Đăng nhập để lưu tài liệu Studio lên đám mây và mở trên mọi thiết bị.");
@@ -360,13 +363,24 @@ export function DocumentStudio({
     }
     setCloudBusy(true);
     try {
-      const result = await saveStudioCloudDocAction({ docId: activeCloudDocId, project });
+      const result = await saveStudioCloudDocAction({
+        docId: activeCloudDocId,
+        expectedRevision: activeCloudRevision,
+        forceOverwrite,
+        project,
+      });
       if (!result.ok) {
+        if (result.error.startsWith("CLOUD_REVISION_CONFLICT:")) {
+          setCloudConflictOpen(true);
+          return;
+        }
         toast.error(result.error);
         return;
       }
       if (result.data) {
+        setCloudConflictOpen(false);
         setActiveCloudDocId(result.data.id);
+        setActiveCloudRevision(result.data.revision);
         setCloudDocs((prev) => [
           result.data!,
           ...prev.filter((item) => item.id !== result.data!.id),
@@ -389,7 +403,9 @@ export function DocumentStudio({
         return;
       }
       setCloudOpen(false);
+      setCloudConflictOpen(false);
       setActiveCloudDocId(result.data.id);
+      setActiveCloudRevision(result.data.revision);
       openProjectInEditor(result.data.project, `Đã mở tài liệu đám mây “${result.data.project.name}”.`);
     } catch {
       toast.error("Không thể tải tài liệu đám mây.");
@@ -407,7 +423,10 @@ export function DocumentStudio({
         return;
       }
       setCloudDocs((prev) => prev.filter((item) => item.id !== docId));
-      if (activeCloudDocId === docId) setActiveCloudDocId(null);
+      if (activeCloudDocId === docId) {
+        setActiveCloudDocId(null);
+        setActiveCloudRevision(null);
+      }
       toast.success(result.message ?? "Đã xóa tài liệu đám mây.");
     } catch {
       toast.error("Không thể xóa tài liệu lúc này.");
@@ -1860,6 +1879,40 @@ export function DocumentStudio({
 
       {proGateDialog}
       {cloudDialog}
+      <Dialog open={cloudConflictOpen} onOpenChange={setCloudConflictOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Phát hiện xung đột phiên bản đám mây</DialogTitle>
+            <DialogDescription>
+              Tài liệu này vừa được cập nhật ở một tab hoặc thiết bị khác kể từ lần mở gần nhất.
+              Hãy tải bản mới nhất để tránh mất nội dung, hoặc xác nhận lưu đè bằng bản hiện tại.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={cloudBusy} onClick={() => setCloudConflictOpen(false)}>
+              Đóng
+            </Button>
+            {activeCloudDocId ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={cloudBusy}
+                onClick={() => void handleOpenCloudDoc(activeCloudDocId)}
+              >
+                Tải bản mới nhất
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={cloudBusy}
+              onClick={() => void handleSaveCloud(true)}
+            >
+              Lưu đè bằng bản hiện tại
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {confirmDialog}
       {fileInputs}
     </section>

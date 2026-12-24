@@ -1,0 +1,9 @@
+Google Antigravity, chuyển ưu tiên ngay trong D:\DU AN MXH sang saigondualuoi về học CNTT thực hành. Dừng mở rộng mạng xã hội, video, chat, Shop và các việc cũ trái phạm vi. Giữ nguyên thay đổi dở dang và dữ liệu của người khác. Đọc docs/ANTIGRAVITY_ACADEMY.md và toàn bộ docs/academy/01 đến 05 cùng rooms.plan.json. Đây là yêu cầu mới nhất thay thứ tự trong docs/HANDOFF_ANTIGRAVITY.md và roadmap cũ.
+
+Thực hiện trực tiếp M0 rồi M1 ngay trong repo. Chỉ giữ bốn mục Học tập, Slide & Word, Nhạc, Game. Cho / vào /learn. Xử lý cả menu, đường cũ, callback, đăng nhập, 2FA, demo, truy vấn, quyền API và dữ liệu xã hội. Giữ tài khoản, admin, hỗ trợ, Studio Free/Pro và dữ liệu cũ. Không xóa cả migration 010 vì có phần Studio và quản trị. Rà lại git diff trước khi sửa.
+
+Ưu tiên bản chạy được với ba phòng WEB1-01, JS1-01, SEC1-01 theo 03_BAI_MAU.md. Khách được học thử, làm sai có phản hồi cụ thể, có ba cấp gợi ý, sửa, kiểm tra, lưu nháp và mở lại. Làm cả desktop và mobile. Không dùng giao diện giả, không tạo ảnh AI. Không chạy mã người học trong app hay trên máy chủ chính. Tình huống bảo mật chỉ dùng mô hình và dữ liệu giả.
+
+Tiếp tục M2–M5 theo tài liệu, làm từng phần chạy được. Có phân quyền, hệ thống chấm phía máy chủ, thi, phúc khảo, chứng nhận hoàn thành nội bộ saigondualuoi với PDF và QR tùy chọn, xác minh và thu hồi. Triển khai 21 phòng đầu, ưu tiên đủ 36 phòng bảo mật trên tổng 48 phòng đã đặc tả. Chỉ hiển thị số khóa đã duyệt và phát hành. Không quảng cáo chứng chỉ bên ngoài khi chưa có đối tác.
+
+Không seed, reset, deploy hoặc đổi quyền trên production. Không lộ bí mật. Chạy kiểm thử liên quan, cập nhật docs/ACADEMY_STATUS.md theo mã bài và ca nghiệm thu. Khi xong M0–M1 mở bản local, báo URL và các bước cho tôi thử ngay, kèm kết quả thật, giới hạn, việc còn thiếu. Tiếp tục phần làm được thay vì dừng ở lập kế hoạch.

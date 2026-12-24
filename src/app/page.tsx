@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { isSupabaseConfigured } from "@/lib/env";
+import { DEFAULT_APP_HOME } from "@/lib/navigation";
 
 export default async function HomePage() {
-  if (!isSupabaseConfigured) redirect("/setup");
-  redirect("/feed");
+  redirect(DEFAULT_APP_HOME);
 }

@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Code2, ShieldCheck, Terminal } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ROOM_PLANS } from "@/lib/academy/curriculum";
+
+export const metadata: Metadata = {
+  title: "Luyện tập theo kỹ năng",
+  description: "Ôn lại các bài thực hành theo kỹ năng, tách biệt hoàn toàn với kỳ thi chính thức.",
+};
+
+export default function LearnPracticePage() {
+  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published");
+
+  return (
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+          Khu luyện tập tự do
+        </p>
+        <h1 className="text-3xl font-extrabold tracking-tight">Luyện tập theo kỹ năng</h1>
+        <p className="text-sm text-muted-foreground">
+          Kết quả luyện tập tại đây tách biệt với kỳ thi chính thức. Bạn có thể làm lại nhiều lần,
+          thử các ca biên và xem giải thích lỗi mà không mất điểm tốt nhất.
+        </p>
+      </header>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {m1Rooms.map((room) => {
+          const Icon =
+            room.course === "WEB1" ? Code2 : room.course === "JS1" ? Terminal : ShieldCheck;
+          return (
+            <article key={room.id} className="flex flex-col justify-between rounded-2xl border bg-card p-5">
+              <div className="space-y-2">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="font-mono text-xs font-bold text-teal-700 dark:text-teal-300">
+                  {room.id} · {room.minutes} phút
+                </p>
+                <h2 className="text-base font-bold">{room.title}</h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">{room.acceptance}</p>
+              </div>
+              <div className="mt-4">
+                <Link
+                  href={`/learn/rooms/${room.slug}`}
+                  className={buttonVariants({
+                    size: "sm",
+                    className: "w-full bg-teal-600 text-white hover:bg-teal-700",
+                  })}
+                >
+                  Vào luyện tập
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

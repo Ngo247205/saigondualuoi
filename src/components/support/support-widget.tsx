@@ -141,7 +141,7 @@ export function SupportWidget({ profile }: { profile: Profile | null }) {
 
   return (
     <>
-      <div className="support-dock" aria-label="Hỗ trợ nhanh saigondualuoi">
+      <div className="support-dock" data-support-fab="true" aria-label="Hỗ trợ nhanh saigondualuoi">
         {expanded ? (
           <div className="flex flex-col items-end gap-2">
             <button

@@ -90,23 +90,25 @@ async function test(name,run) {await run();passed++;console.log(`PASS ${name}`);
   });
   await test("verified SMS login honors only local next path",async()=>{
     const h=harness();const good=await h.actions.verifyPhoneCodeAction(form({mode:"login",phone:"0912345678",code:"123456",next:"/studio?draft=one"}));assert.equal(good.data.next,"/studio?draft=one");
-    const bad=await h.actions.verifyPhoneCodeAction(form({mode:"login",phone:"0912345678",code:"123456",next:"//external.invalid"}));assert.equal(bad.data.next,"/feed");
+    const bad=await h.actions.verifyPhoneCodeAction(form({mode:"login",phone:"0912345678",code:"123456",next:"//external.invalid"}));assert.equal(bad.data.next,"/learn");
+    const paused=await h.actions.verifyPhoneCodeAction(form({mode:"login",phone:"0912345678",code:"123456",next:"/feed"}));assert.equal(paused.data.next,"/learn");
+    const deepLearn=await h.actions.verifyPhoneCodeAction(form({mode:"login",phone:"0912345678",code:"123456",next:"/learn/rooms/web1-01"}));assert.equal(deepLearn.data.next,"/learn/rooms/web1-01");
   });
   await test("SMS throttling is enforced server-side",async()=>{
     const h=harness();for(let i=0;i<5;i++)assert.equal((await h.actions.requestPhoneCodeAction(form({mode:"login",phone:"0912345678"}))).ok,true);
     assert.equal((await h.actions.requestPhoneCodeAction(form({mode:"login",phone:"0912345678"}))).ok,false);assert.equal(h.calls.length,5);
   });
   await test("OAuth allowlist rejects unknown or disabled providers",async()=>{
-    const h=harness();assert.equal((await h.actions.startOAuthAction("google","/feed")).ok,false);assert.equal((await h.actions.startOAuthAction("https://external.invalid","/feed")).ok,false);assert.equal(h.calls.length,0);
+    const h=harness();assert.equal((await h.actions.startOAuthAction("google","/learn")).ok,false);assert.equal((await h.actions.startOAuthAction("https://external.invalid","/learn")).ok,false);assert.equal(h.calls.length,0);
   });
   await test("GitHub uses PKCE callback with sanitized next",async()=>{
     const h=harness();assert.equal((await h.actions.startOAuthAction("github","//external.invalid")).ok,true);
     const input=h.calls[0].args[0];assert.equal(input.provider,"github");assert.equal(input.options.skipBrowserRedirect,true);
-    const callback=new URL(input.options.redirectTo);assert.equal(callback.origin,"http://127.0.0.1:3000");assert.equal(callback.pathname,"/auth/callback");assert.equal(callback.searchParams.get("next"),"/feed");
+    const callback=new URL(input.options.redirectTo);assert.equal(callback.origin,"http://127.0.0.1:3000");assert.equal(callback.pathname,"/auth/callback");assert.equal(callback.searchParams.get("next"),"/learn");
   });
   await test("WeChat only uses configured custom broker identifier",async()=>{
-    const h=harness();assert.equal((await h.actions.startOAuthAction("wechat","/feed")).ok,true);assert.equal(h.calls[0].args[0].provider,"custom:wechat");
-    const bad=harness({NEXT_PUBLIC_WECHAT_OAUTH_PROVIDER:"https://external.invalid"});assert.equal((await bad.actions.startOAuthAction("wechat","/feed")).ok,false);assert.equal(bad.calls.length,0);
+    const h=harness();assert.equal((await h.actions.startOAuthAction("wechat","/learn")).ok,true);assert.equal(h.calls[0].args[0].provider,"custom:wechat");
+    const bad=harness({NEXT_PUBLIC_WECHAT_OAUTH_PROVIDER:"https://external.invalid"});assert.equal((await bad.actions.startOAuthAction("wechat","/learn")).ok,false);assert.equal(bad.calls.length,0);
   });
   await test("email recovery uses recovery OTP type and normalized address",async()=>{
     const h=harness();await assert.rejects(h.actions.verifyRecoveryCodeAction(form({email:" User@Example.COM ",code:"123456"})),error=>error.destination==="/reset-password");

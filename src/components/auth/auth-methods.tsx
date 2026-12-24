@@ -10,7 +10,7 @@ import { PhoneCodeForm } from "@/components/auth/phone-code-form";
 import { FormAlert } from "@/components/auth/form-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 
-export function AuthMethods({children, demo, mode = "login", next = "/feed"}: {
+export function AuthMethods({children, demo, mode = "login", next = "/learn"}: {
   children: React.ReactNode; demo: boolean; mode?: "login" | "signup"; next?: string;
 }) {
   const [method, setMethod] = React.useState("email");
@@ -33,8 +33,8 @@ export function AuthMethods({children, demo, mode = "login", next = "/feed"}: {
   }
 
   return <div className="space-y-5">
-    <div><p className="text-sm font-medium text-primary">Không gian của những kết nối</p><h2 className="mt-2 text-3xl font-bold tracking-tight">Gặp nhau trên saigondualuoi.</h2><p className="mt-2 text-sm text-muted-foreground">Chia sẻ một câu chuyện. Nghe một bài nhạc. Chơi một ván vui.</p></div>
-    {demo && <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="font-semibold">Khám phá trước, đăng ký sau</p><p className="mt-1 text-sm text-muted-foreground">Dịch vụ tài khoản chưa được kết nối. Bản xem thử dùng dữ liệu mẫu và không gửi email hoặc SMS.</p><Link href="/demo/feed" className={buttonVariants({className:"mt-4 w-full"})}>Vào trải nghiệm<ArrowRight className="h-4 w-4"/></Link></div>}
+    <div><p className="text-sm font-medium text-teal-700 dark:text-teal-300">Tài khoản học tập saigondualuoi</p><h2 className="mt-2 text-3xl font-bold tracking-tight">Tiếp tục hành trình CNTT.</h2><p className="mt-2 text-sm text-muted-foreground">Đồng bộ tiến độ phòng thực hành, ghi chú, Slide &amp; Word Studio và bảo mật hai bước.</p></div>
+    {demo && <div className="rounded-2xl border border-teal-500/25 bg-teal-500/5 p-4"><p className="font-semibold">Học thử ngay không cần tài khoản</p><p className="mt-1 text-sm text-muted-foreground">Dịch vụ tài khoản chưa được kết nối. Bạn vẫn có thể mở 3 phòng học mẫu và luyện cục bộ trên thiết bị này.</p><Link href="/learn" className={buttonVariants({className:"mt-4 w-full bg-teal-600 text-white hover:bg-teal-700"})}>Vào Học tập<ArrowRight className="h-4 w-4"/></Link></div>}
     {enabledOAuth.length > 0 && <div className="space-y-2" aria-label="Đăng nhập bằng ứng dụng khác">
       {mode === "signup" && <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-violet-600"/><span>Để tiếp tục bằng ứng dụng khác, tôi đồng ý với <Link href="/policies/terms" className="text-primary underline">Điều khoản sử dụng</Link> và đã đọc <Link href="/policies/privacy" className="text-primary underline">Chính sách quyền riêng tư</Link>.</span></label>}
       {enabledOAuth.map(item => {

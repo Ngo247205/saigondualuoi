@@ -3,6 +3,7 @@ import { Compass } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { Brand } from "@/components/brand";
+import { DEFAULT_APP_HOME } from "@/lib/navigation";
 
 export default function NotFound() {
   return (
@@ -11,10 +12,13 @@ export default function NotFound() {
       <EmptyState
         icon={Compass}
         title="Không tìm thấy trang"
-        description="Nội dung có thể đã bị xóa hoặc bạn không có quyền truy cập."
+        description="Nội dung có thể đã được chuyển sang mục Học tập hoặc bạn không có quyền truy cập."
         action={
-          <Link href="/feed" className={buttonVariants({ variant: "gradient" })}>
-            Về bảng tin
+          <Link
+            href={DEFAULT_APP_HOME}
+            className={buttonVariants({ className: "bg-teal-600 text-white hover:bg-teal-700" })}
+          >
+            Về Học tập
           </Link>
         }
         className="w-full"

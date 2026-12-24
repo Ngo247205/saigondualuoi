@@ -201,9 +201,12 @@ export async function getMyStudioCloudDocs(userId: string): Promise<StudioCloudD
   const supabase = await createClient();
   const { data } = await supabase
     .from("studio_documents")
-    .select("id, title, kind, template_id, slide_count, created_at, updated_at")
+    .select("id, title, kind, template_id, slide_count, revision, created_at, updated_at")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
     .limit(100);
-  return (data ?? []) as StudioCloudDocSummary[];
+  return (data ?? []).map((row: any) => ({
+    ...row,
+    revision: Number(row.revision ?? 1),
+  })) as StudioCloudDocSummary[];
 }

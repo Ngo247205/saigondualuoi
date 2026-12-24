@@ -149,13 +149,17 @@ export async function uploadFileDirectToStorage(
   });
 
   if (error) {
+    const msg = error.message.toLowerCase();
     return {
       ok: false,
       error:
-        error.message.toLowerCase().includes("payload too large") ||
-        error.message.toLowerCase().includes("exceeded")
+        msg.includes("payload too large") || msg.includes("exceeded")
           ? "Tệp vượt quá dung lượng cho phép của kho lưu trữ."
-          : "Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại.",
+          : msg.includes("row-level security") || msg.includes("unauthorized") || msg.includes("403")
+            ? "Bạn không có quyền tải tệp vào mục này (kiểm tra trạng thái đăng nhập hoặc xác thực 2FA)."
+            : msg.includes("mime") || msg.includes("content-type")
+              ? "Định dạng tệp không được kho lưu trữ chấp nhận."
+              : "Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại.",
     };
   }
 

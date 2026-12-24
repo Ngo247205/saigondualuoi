@@ -1,4 +1,5 @@
-import {safeAuthPath,authSiteOrigin} from "@/lib/auth-security";
+import { safeAuthPath, authSiteOrigin } from "@/lib/auth-security";
+import { DEFAULT_APP_HOME } from "@/lib/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -9,8 +10,8 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const nextParam = searchParams.get("next") ?? "/feed";
-  const next = safeAuthPath(nextParam);
+  const nextParam = searchParams.get("next") ?? DEFAULT_APP_HOME;
+  const next = safeAuthPath(nextParam, DEFAULT_APP_HOME);
 
   if (!isSupabaseConfigured) {
     return NextResponse.redirect(`${origin}/setup`);

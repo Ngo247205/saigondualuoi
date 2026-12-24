@@ -99,56 +99,24 @@ export async function adminReviewUpgradeRequestAction(input: {
   if (!parsed.success) return { ok: false, error: "Dữ liệu xét duyệt không hợp lệ." };
 
   const { requestId, decision, adminNote } = parsed.data;
-  const { data: reqRow, error: fetchError } = await ctx.supabase
-    .from("upgrade_requests")
-    .select("id, user_id, plan_code, billing_cycle, status")
-    .eq("id", requestId)
-    .maybeSingle();
-
-  if (fetchError || !reqRow) return { ok: false, error: "Không tìm thấy yêu cầu nâng hạng." };
-  if (reqRow.status !== "pending") {
-    return { ok: false, error: "Yêu cầu này đã được xử lý trước đó." };
-  }
-
-  const nowIso = new Date().toISOString();
-  const { error: updateErr } = await ctx.supabase
-    .from("upgrade_requests")
-    .update({
-      status: decision,
-      admin_note: adminNote,
-      reviewed_by: ctx.adminId,
-      reviewed_at: nowIso,
-    })
-    .eq("id", requestId);
-
-  if (updateErr) return { ok: false, error: "Không thể cập nhật trạng thái yêu cầu." };
-
-  if (decision === "approved") {
-    const durationDays = reqRow.billing_cycle === "yearly" ? 365 : 30;
-    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-    const { error: subErr } = await ctx.supabase.from("user_subscriptions").upsert(
-      {
-        user_id: reqRow.user_id,
-        plan_code: reqRow.plan_code,
-        status: "active",
-        billing_cycle: reqRow.billing_cycle,
-        started_at: nowIso,
-        expires_at: expiresAt,
-        updated_by: ctx.adminId,
-        notes: adminNote || `Kích hoạt từ yêu cầu #${requestId.slice(0, 8)}`,
-      },
-      { onConflict: "user_id" },
-    );
-    if (subErr) return { ok: false, error: "Đã duyệt yêu cầu nhưng lỗi khi kích hoạt gói." };
-  }
-
-  await ctx.supabase.from("admin_audit_logs").insert({
-    admin_id: ctx.adminId,
-    action: decision === "approved" ? "approve_upgrade_request" : "reject_upgrade_request",
-    target_type: "upgrade_request",
-    target_id: requestId,
-    details: { userId: reqRow.user_id, planCode: reqRow.plan_code, billingCycle: reqRow.billing_cycle, adminNote },
+  const { error } = await ctx.supabase.rpc("admin_review_upgrade_request", {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_admin_note: adminNote,
   });
+
+  if (error) {
+    if (error.message.includes("request_not_found")) {
+      return { ok: false, error: "Không tìm thấy yêu cầu nâng hạng." };
+    }
+    if (error.message.includes("request_already_processed")) {
+      return { ok: false, error: "Yêu cầu này đã được xử lý trước đó." };
+    }
+    if (error.message.includes("forbidden")) {
+      return { ok: false, error: "Bạn không có quyền quản trị." };
+    }
+    return { ok: false, error: "Không thể xét duyệt yêu cầu nâng hạng lúc này." };
+  }
 
   revalidatePath("/admin");
   revalidatePath("/pricing");
@@ -269,4 +237,24 @@ export async function adminUpdatePlanAction(input: {
   revalidatePath("/pricing");
   revalidatePath("/studio");
   return { ok: true, message: `Đã lưu cấu hình gói ${code}.` };
+}
+
+export async function adminCleanupRateLimitsAction(
+  olderThanHours = 24,
+): Promise<ActionResult<{ deleted: number }>> {
+  const ctx = await requireAdminSession();
+  if (!ctx) return { ok: false, error: "Bạn không có quyền quản trị." };
+
+  const safeHours = Math.min(Math.max(1, Math.trunc(olderThanHours)), 720);
+  const { data, error } = await ctx.supabase.rpc("cleanup_old_rate_limits", {
+    p_older_than_hours: safeHours,
+  });
+
+  if (error) return { ok: false, error: "Không thể dọn dữ liệu giới hạn tần suất lúc này." };
+  const deleted = Number(data ?? 0);
+  return {
+    ok: true,
+    data: { deleted },
+    message: `Đã dọn ${deleted} bản ghi rate-limit cũ hơn ${safeHours} giờ.`,
+  };
 }

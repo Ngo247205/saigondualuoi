@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function PhoneCodeForm({mode, next = "/feed"}: {mode: PhoneMode; next?: string}) {
+export function PhoneCodeForm({mode, next = "/learn"}: {mode: PhoneMode; next?: string}) {
   const [phone, setPhone] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [acceptedTerms, setAcceptedTerms] = React.useState(false);

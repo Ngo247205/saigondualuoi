@@ -3,22 +3,23 @@ import "./globals.css";
 import "./social.css";
 import "./studio.css";
 import "./motion.css";
+import "./academy.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: {
-    default: "saigondualuoi — Kết nối & bùng nổ",
+    default: "saigondualuoi — Nền tảng học CNTT thực hành",
     template: "%s · saigondualuoi",
   },
   description:
-    "saigondualuoi là mạng xã hội kết hợp bảng tin, trò chuyện và video ngắn dành cho cộng đồng Việt.",
+    "Nền tảng đào tạo công nghệ thông tin thực hành tiếng Việt theo phòng nhiệm vụ, viết code trực tiếp, an toàn thông tin phòng thủ và bộ công cụ Slide & Word.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b10" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#07111d" },
   ],
   width: "device-width",
   initialScale: 1,
