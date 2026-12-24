@@ -759,14 +759,16 @@ export function splitVocalAndBeat(ctx: BaseAudioContext, source: AudioBuffer): S
   return { instrumental: instBuf, vocal: vocBuf };
 }
 
-export function encodeWav16(buffer: AudioBuffer): Blob {
+export function encodeWav(buffer: AudioBuffer, bits: 16 | 32 = 16): Blob {
   const numChannels = Math.min(2, buffer.numberOfChannels);
   const sampleRate = buffer.sampleRate;
   const numFrames = buffer.length;
-  const bytesPerSample = 2;
+  const bytesPerSample = bits / 8;
+  const float = bits === 32;
+  const header = float ? 56 : 44;
   const blockAlign = numChannels * bytesPerSample;
   const dataSize = numFrames * blockAlign;
-  const arrayBuffer = new ArrayBuffer(44 + dataSize);
+  const arrayBuffer = new ArrayBuffer(header + dataSize);
   const view = new DataView(arrayBuffer);
 
   const writeStr = (offset: number, str: string) => {
@@ -774,24 +776,36 @@ export function encodeWav16(buffer: AudioBuffer): Blob {
   };
 
   writeStr(0, "RIFF");
-  view.setUint32(4, 36 + dataSize, true);
+  view.setUint32(4, header - 8 + dataSize, true);
   writeStr(8, "WAVE");
   writeStr(12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
+  view.setUint16(20, float ? 3 : 1, true);
   view.setUint16(22, numChannels, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * blockAlign, true);
   view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, "data");
-  view.setUint32(40, dataSize, true);
+  view.setUint16(34, bits, true);
+  if (float) {
+    writeStr(36, "fact");
+    view.setUint32(40, 4, true);
+    view.setUint32(44, numFrames, true);
+  }
+  writeStr(header - 8, "data");
+  view.setUint32(header - 4, dataSize, true);
 
   const ch0 = buffer.getChannelData(0);
   const ch1 = numChannels > 1 ? buffer.getChannelData(1) : ch0;
 
-  let offset = 44;
+  let offset = header;
   for (let i = 0; i < numFrames; i += 1) {
+    if (float) {
+      // Preserve peaks outside [-1, 1] for gain staging in a DAW.
+      view.setFloat32(offset, ch0[i], true);
+      if (numChannels > 1) view.setFloat32(offset + 4, ch1[i], true);
+      offset += blockAlign;
+      continue;
+    }
     const s0 = Math.max(-1, Math.min(1, ch0[i]));
     view.setInt16(offset, s0 < 0 ? s0 * 0x8000 : s0 * 0x7fff, true);
     offset += 2;

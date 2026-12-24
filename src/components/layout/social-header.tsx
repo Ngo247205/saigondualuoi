@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Bell,
   MessageCircle,
@@ -253,7 +254,10 @@ export function SocialHeader({
                   className="account-row w-full justify-start"
                   onClick={async () => {
                     if (demo) window.location.assign("/login");
-                    else await logoutAction();
+                    else {
+                      const result = await logoutAction();
+                      if (result) toast.error(result.error);
+                    }
                   }}
                 >
                   <span className="account-icon">
@@ -267,6 +271,7 @@ export function SocialHeader({
             {panel === "settings" && (
               <>
                 {row("Cài đặt", Settings, href("/privacy"))}
+                {row("Mật khẩu và bảo mật", ShieldCheck, href("/security"))}
                 {row("Ngôn ngữ", Globe2, undefined, "language")}
                 {row("Kiểm tra quyền riêng tư", LockKeyhole, undefined, "review")}
                 {row("Trung tâm quyền riêng tư", ShieldCheck, href("/privacy"))}

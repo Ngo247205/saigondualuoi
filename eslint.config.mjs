@@ -17,7 +17,7 @@ const eslintConfig = [
     },
   },
   {
-    ignores: [".next/**", "node_modules/**", "supabase/**", "scripts/**", "public/vendor/**", "next-env.d.ts"],
+    ignores: [".next/**", ".playwright-mcp/**", "node_modules/**", "supabase/**", "scripts/**", "public/vendor/**", "next-env.d.ts"],
   },
 ];
 

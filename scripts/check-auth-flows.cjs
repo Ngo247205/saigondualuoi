@@ -34,6 +34,7 @@ function harness(overrides = {}) {
     const module = {exports:{}}; cache.set(filename,module);
     const localRequire = id => {
       if (id === "@/lib/supabase/server") return {createClient:async()=>client};
+      if (id === "next/cache") return {revalidatePath:()=>{}};
       if (id === "next/headers") return {headers:async()=>new Headers({"x-nf-client-connection-ip":"192.0.2.4"})};
       if (id === "next/navigation") return {redirect:destination=>{const error=new Error("test redirect");error.destination=destination;throw error;}};
       if (id.startsWith("@/")) return load(`src/${id.slice(2)}.ts`);
@@ -116,6 +117,72 @@ async function test(name,run) {await run();passed++;console.log(`PASS ${name}`);
   });
   await test("placeholder configuration never enables auth",async()=>{
     const h=harness({NEXT_PUBLIC_SUPABASE_URL:"https://your-project-ref.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"your-public-anon-key-xxxxxxxx"});assert.equal((await h.actions.startOAuthAction("github","/feed")).ok,false);assert.equal((await h.actions.requestPhoneCodeAction(form({mode:"login",phone:"0912345678"}))).ok,false);assert.equal(h.calls.length,0);
+  });
+  function account({ verified=false, aal="aal1", method="password", age=10, sub="test-user" }={}) {
+    const h=harness();
+    const user={id:"test-user",factors:[{factor_type:"totp",status:verified?"verified":"unverified"}]};
+    h.replies.getUser={data:{user},error:null};
+    h.replies.getClaims={data:{claims:{sub,aal,amr:[{method,timestamp:Math.floor(Date.now()/1000)-age}]}},error:null};
+    return h;
+  }
+  const passwordForm=()=>form({password:"offline-only-example",confirmPassword:"offline-only-example"});
+  for (const [name,opts] of [
+    ["ordinary password session",{}],
+    ["expired recovery",{method:"recovery",age:610}],
+    ["future timestamp",{method:"otp",age:-300}],
+    ["another user",{sub:"other",method:"recovery"}],
+    ["pending TOTP",{verified:true,method:"otp"}],
+  ]) await test("password reset rejects "+name,async()=>{
+    const h=account(opts);
+    assert.equal((await h.actions.updatePasswordAction(passwordForm())).ok,false);
+    assert.ok(!h.calls.some(c=>c.name==="updateUser"||c.name==="signOut"));
+  });
+  for(const method of ["otp","recovery"])await test("fresh "+method+" and AAL2 allow reset and global logout",async()=>{
+    const h=account({verified:true,aal:"aal2",method});
+    await assert.rejects(h.actions.updatePasswordAction(passwordForm()),e=>e.destination==="/login?message=reset-success");
+    assert.deepEqual(h.calls.map(c=>c.name),["getUser","getClaims","updateUser","signOut"]);
+    assert.equal(h.calls.at(-1).args[0].scope,"global");
+  });
+  await test("reports failed revocation after password update",async()=>{
+    const h=account({method:"otp"});h.replies.signOut={error:{message:"offline"}};
+    assert.match((await h.actions.updatePasswordAction(passwordForm())).error,/Đã đổi mật khẩu/);
+  });
+  await test("unverified enrollment never locks out a user and others keeps this session",async()=>{
+    const h=account();assert.equal((await h.actions.revokeSessionsAction("others")).ok,true);
+    assert.equal(h.calls.at(-1).args[0].scope,"others");
+  });
+  await test("invalid scope rejected before contacting Auth",async()=>{
+    const h=account();assert.equal((await h.actions.revokeSessionsAction("invalid")).ok,false);assert.equal(h.calls.length,0);
+  });
+  await test("pending MFA cannot revoke other sessions",async()=>{
+    const h=account({verified:true});assert.equal((await h.actions.revokeSessionsAction("global")).ok,false);
+    assert.ok(!h.calls.some(c=>c.name==="signOut"));
+  });
+  await test("missing verified claims fail closed for enrolled users",async()=>{
+    const h=account({verified:true});h.replies.getClaims={data:null,error:{message:"failed"}};
+    assert.equal((await h.actions.revokeSessionsAction("others")).ok,false);
+  });
+  await test("global signout requires explicit selection",async()=>{
+    const h=account({verified:true,aal:"aal2"});
+    await assert.rejects(h.actions.revokeSessionsAction("global"),e=>e.destination==="/login");
+    assert.equal(h.calls.at(-1).args[0].scope,"global");
+  });
+  await test("menu logout stays local",async()=>{
+    const h=account();await assert.rejects(h.actions.logoutAction(),e=>e.destination==="/login");
+    assert.equal(h.calls.at(-1).args[0].scope,"local");
+  });
+  await test("masked contact details",()=>{
+    const security=harness().load("src/lib/session-security.ts");
+    assert.equal(security.maskEmail("private@example.com"),"p•••@example.com");
+    assert.equal(security.maskEmail(undefined),null);
+  });
+  await test("required support CAPTCHA rejects a missing server secret before saving",async()=>{
+    const h=harness({AUTH_CAPTCHA_REQUIRED:"true",NEXT_PUBLIC_TURNSTILE_SITE_KEY:"test-site-key"});
+    const support=h.load("src/app/actions/support.ts");
+    const result=await support.submitSupportTicketAction(form({captchaToken:"mock-only"}));
+    assert.equal(result.ok,false);
+    assert.match(result.error,/chưa được cấu hình/);
+    assert.equal(h.calls.length,0);
   });
   console.log(`${passed} offline auth checks passed. Live Supabase/SMTP/SMS/OAuth not tested.`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

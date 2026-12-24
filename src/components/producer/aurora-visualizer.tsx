@@ -15,6 +15,7 @@ interface Particle {
 export function AuroraVisualizer({
   analyser,
   isPlaying,
+  paused = false,
   primaryColor = "#2dd4bf",
   secondaryColor = "#38bdf8",
   nebulaColor = "#0ea5e9",
@@ -24,6 +25,7 @@ export function AuroraVisualizer({
 }: {
   analyser?: AnalyserNode | null;
   isPlaying?: boolean;
+  paused?: boolean;
   primaryColor?: string;
   secondaryColor?: string;
   nebulaColor?: string;
@@ -74,7 +76,8 @@ export function AuroraVisualizer({
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      const t = (now - startTime) / 1000;
+      // A queued animation frame can predate the effect on a busy main thread.
+      const t = Math.max(0, now - startTime) / 1000;
       const { primaryColor: c1, secondaryColor: c2, nebulaColor: c3, isPlaying: playing, bpm: curBpm } =
         colorsRef.current;
 
@@ -226,7 +229,7 @@ export function AuroraVisualizer({
 
       ctx.restore();
 
-      if (!reducedMotion) {
+      if (!reducedMotion && !paused) {
         rafId = requestAnimationFrame(draw);
       }
     };
@@ -234,7 +237,7 @@ export function AuroraVisualizer({
     startTime = performance.now();
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [analyser]);
+  }, [analyser, paused]);
 
   return (
     <div

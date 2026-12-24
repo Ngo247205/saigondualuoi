@@ -426,3 +426,17 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
     - Nâng cấp khu FL Studio Piano Roll & Bàn phím thành sân khấu `.aurora-piano-stage` bay bổng: tia quét nhịp trực tiếp (`.fl-playhead-beam`), bàn phím Piano 3D phím trắng/đen xếp lớp chân thực, cột sáng cực quang dâng lên từ phím đang phát (`.piano-key-beam`), hiệu ứng nốt `♪`/`✦` bay lên khi chạm phím (`.piano-spark-orb`), và chế độ **Đánh phím máy tính `A–K` (`A W S E D F T G Y H U J K`)** giống FL Studio.
     - Bổ sung **Gõ nhịp BPM (Tap Tempo)**, **Trình phát tham chiếu hợp pháp** (nhúng chính chủ YouTube / Spotify / SoundCloud ngay cạnh Piano Roll để nghe bắt hợp âm) và **Nạp từ URL tệp trực tiếp hợp pháp** (`.mp3`/`.wav`/`.mp4`/`.webm`) trong Tab Tách Vocal / Beat; giữ rõ ranh giới bản quyền (không làm công cụ rip MP3 từ YouTube/Spotify).
     - Kiểm tra chất lượng: `npm.cmd run typecheck` PASS, `npm.cmd run lint` PASS (0 lỗi, 0 cảnh báo), `npm.cmd run build` PASS (30/30 route).
+
+## 25/12/2026 — Kiểm thử cục bộ tách giọng trong Producer
+
+- UVR MDX-Net Voc_FT chạy mặc định trong Web Worker qua ONNX Runtime Web. Trình duyệt ưu tiên WebGPU và có thể chuyển sang CPU. HTDemucs và bộ lọc Mid-Side vẫn có thể chọn riêng. Có hai đường sóng đồng bộ, tua chung, chuyển mức âm lượng mượt và xuất WAV 32-bit float hoặc 16-bit PCM.
+- Chrome trên máy phát triển, mẫu thử 6 giây gồm giọng nói và nhạc đệm với giọng gốc để đối chiếu. SI-SDR của HTDemucs đạt 3,14 dB, UVR một lượt 5,73 dB và UVR hai lượt 5,71 dB. UVR một lượt mất khoảng 14 giây trên WebGPU khi mô hình đã lưu. Chưa có kết quả đối chiếu với dịch vụ khác hay bộ dữ liệu giọng hát.
+- Đã kiểm tra tải mô hình, bộ nhớ đệm, hủy, nghe riêng, tua, đổi tốc độ, hiển thị ở chiều rộng 390 px và xuất hai định dạng WAV. Tệp mono 48 kHz 18 giây sau giải mã trên Chrome cho hai phần dài bằng nhau, mỗi phần 793.799 mẫu ở 44,1 kHz (lệch một mẫu so với thời lượng danh nghĩa).
+- TypeScript và ESLint đạt trên bản kiểm thử trước khi phát hành.
+
+## 25/12/2026 — Bảo mật tài khoản và xác minh hai bước
+
+- Đã cập nhật hai điểm vào giao diện tại /security và Cài đặt → Mật khẩu và bảo mật. Có trạng thái đăng nhập từ máy chủ, thông tin liên hệ đã che, xác minh TOTP, ứng dụng dự phòng, gỡ ứng dụng kèm xác minh và thu hồi phiên theo phạm vi.
+- Đăng xuất tại menu chỉ áp dụng cho phiên hiện tại. Người dùng có thể thu hồi các phiên khác hoặc tất cả tại trang Bảo mật. Luồng đặt mật khẩu kiểm tra sự kiện recovery hoặc OTP trong 10 phút và AAL2 nếu đã bật TOTP. Phiếu hỗ trợ qua Server Action bị từ chối nếu yêu cầu CAPTCHA nhưng thiếu khóa máy chủ.
+- Kết quả cục bộ đạt 35 kiểm tra Auth/CAPTCHA, áp dụng 001–009 trong PostgreSQL PGlite, kiểm tra RLS trên dữ liệu mô phỏng, typecheck, lint và bản build Next.js riêng (31/31). Chrome với Auth giả lập đã kiểm tra đăng nhập, hủy QR, mã sai và đúng, kiểm tra lại khi đăng nhập, gỡ TOTP, đăng xuất phiên khác và toàn bộ, màn hình rộng 390 px và máy tính.
+- Migration 009 cần được triển khai riêng sau khi cập nhật web. Trước khi có hàm account_mfa_ready, trang tạm khóa chức năng thêm ứng dụng TOTP mới. Xem [hướng dẫn kiểm tra và phát hành](docs/SECURITY_SETUP.md).

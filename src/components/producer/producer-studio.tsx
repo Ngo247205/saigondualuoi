@@ -35,11 +35,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuroraVisualizer } from "@/components/producer/aurora-visualizer";
+import { StemWaveforms } from "@/components/producer/stem-waveforms";
 import { parseMusicLink, type MusicEmbed } from "@/lib/music-links";
+import { decodeForSeparation, isolateVocals, type SeparationProgress } from "@/lib/vocal-separation";
 import {
   analyzeAudioBuffer,
   CHORD_PRESETS,
-  encodeWav16,
+  encodeWav,
   exportChordsToFlPyScript,
   exportChordSheetText,
   exportChordsToMidi,
@@ -171,9 +173,16 @@ export function ProducerStudio() {
   const [sourceFileName, setSourceFileName] = React.useState<string>("");
   const [sourceBuffer, setSourceBuffer] = React.useState<AudioBuffer | null>(null);
   const [stems, setStems] = React.useState<SplitAudioStems | null>(null);
-  const [splitting, setSplitting] = React.useState(false);
-  const [vocalGain, setVocalGain] = React.useState(0); // Default Karaoke / Beat mode: vocal muted, beat 100%
-  const [beatGain, setBeatGain] = React.useState(100);
+  const [mode, setMode] = React.useState<"uvr" | "demucs" | "fast">("uvr");
+  const [denoise, setDenoise] = React.useState(false);
+  const [wavBits, setWavBits] = React.useState<16 | 32>(32);
+  const [progress, setProgress] = React.useState<SeparationProgress | null>(null);
+  const [splitError, setSplitError] = React.useState("");
+  const jobRef = React.useRef<AbortController | null>(null);
+  const splitting = progress !== null;
+  const busy = splitting || loadingDirectUrl || analyzingAudio;
+  const [vocalGain, setVocalGain] = React.useState(100);
+  const [beatGain, setBeatGain] = React.useState(0);
   const [playbackRate, setPlaybackRate] = React.useState(1.0);
   const [isPlayingStem, setIsPlayingStem] = React.useState(false);
   const [stemOffset, setStemOffset] = React.useState(0);
@@ -185,9 +194,8 @@ export function ProducerStudio() {
   const vocNodeRef = React.useRef<AudioBufferSourceNode | null>(null);
   const instGainNodeRef = React.useRef<GainNode | null>(null);
   const vocGainNodeRef = React.useRef<GainNode | null>(null);
-  const stemStartWallRef = React.useRef<number>(0);
+  const playbackClock = React.useRef({ time: 0, offset: 0, rate: 1 });
   const stemRafRef = React.useRef<number | null>(null);
-  const waveCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const vocalFileInputRef = React.useRef<HTMLInputElement>(null);
 
   const safeSelectedIdx = Math.min(selectedBarIdx, Math.max(0, bars.length - 1));
@@ -197,6 +205,7 @@ export function ProducerStudio() {
   React.useEffect(() => {
     return () => {
       if (playTimerRef.current) window.clearTimeout(playTimerRef.current);
+      jobRef.current?.abort();
       if (stemRafRef.current) cancelAnimationFrame(stemRafRef.current);
       try {
         instNodeRef.current?.stop();
@@ -460,16 +469,10 @@ export function ProducerStudio() {
     }
     setAnalyzingAudio(true);
     try {
-      const arrayBuf = await file.arrayBuffer();
-      const { ctx } = ensureChordCtx();
-      const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const decoded = await decodeForSeparation(file);
       runChordAnalysisOnBuffer(decoded, file.name);
-      // Also store into Vocal tab so user can immediately split vocal/beat without re-uploading!
-      setSourceFileName(file.name);
-      setSourceBuffer(decoded);
-      setStems(splitVocalAndBeat(ctx, decoded));
-      setStemOffset(0);
-      setStemCurrentTime(0);
+      // Don't start a large model download when only analyzing chords.
+      selectSource(decoded, file.name);
     } catch {
       toast.error("Không thể giải mã âm thanh từ tệp này. Hãy dùng MP3, WAV, OGG, M4A hoặc MP4/WEBM có âm thanh.");
     } finally {
@@ -527,47 +530,21 @@ export function ProducerStudio() {
 
   // Update live mix gains while playing
   React.useEffect(() => {
-    if (instGainNodeRef.current) instGainNodeRef.current.gain.value = beatGain / 100;
-    if (vocGainNodeRef.current) vocGainNodeRef.current.gain.value = vocalGain / 100;
+    const now = stemCtxRef.current?.currentTime ?? 0;
+    instGainNodeRef.current?.gain.setTargetAtTime(beatGain / 100, now, 0.008);
+    vocGainNodeRef.current?.gain.setTargetAtTime(vocalGain / 100, now, 0.008);
   }, [beatGain, vocalGain]);
 
   React.useEffect(() => {
+    const clock = playbackClock.current;
+    const now = stemCtxRef.current?.currentTime ?? 0;
+    clock.offset += Math.max(0, now - clock.time) * clock.rate;
+    clock.time = now;
+    clock.rate = playbackRate;
     if (instNodeRef.current) instNodeRef.current.playbackRate.value = playbackRate;
     if (vocNodeRef.current) vocNodeRef.current.playbackRate.value = playbackRate;
   }, [playbackRate]);
 
-  // Draw waveform preview whenever sourceBuffer or playhead changes
-  React.useEffect(() => {
-    const canvas = waveCanvasRef.current;
-    if (!canvas || !sourceBuffer) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const width = canvas.width;
-    const height = canvas.height;
-    ctx.clearRect(0, 0, width, height);
-
-    const data = sourceBuffer.getChannelData(0);
-    const barCount = 120;
-    const step = Math.max(1, Math.floor(data.length / barCount));
-    const progress = sourceBuffer.duration > 0 ? stemCurrentTime / sourceBuffer.duration : 0;
-
-    for (let i = 0; i < barCount; i += 1) {
-      let peak = 0;
-      const start = i * step;
-      for (let j = 0; j < step; j += 16) {
-        const val = Math.abs(data[start + j] ?? 0);
-        if (val > peak) peak = val;
-      }
-      const barH = Math.max(4, peak * (height - 14));
-      const x = (i / barCount) * width;
-      const w = Math.max(2, width / barCount - 2);
-      const y = (height - barH) / 2;
-      const played = i / barCount <= progress;
-      ctx.fillStyle = played ? "#10b981" : "rgba(148, 163, 184, 0.35)";
-      ctx.fillRect(x, y, w, barH);
-    }
-  }, [sourceBuffer, stemCurrentTime]);
 
   const startStemPlayback = (fromSec: number) => {
     if (!stems || !sourceBuffer) return;
@@ -604,21 +581,23 @@ export function ProducerStudio() {
     vocGain.connect(analyser ?? ctx.destination);
 
     const safeFrom = Math.max(0, Math.min(fromSec, Math.max(0, sourceBuffer.duration - 0.1)));
-    instSrc.start(0, safeFrom);
-    vocSrc.start(0, safeFrom);
+    // Schedule both stems on the same audio frame to preserve phase.
+    const startTime = ctx.currentTime + 0.015;
+    instSrc.start(startTime, safeFrom);
+    vocSrc.start(startTime, safeFrom);
 
     instNodeRef.current = instSrc;
     vocNodeRef.current = vocSrc;
     instGainNodeRef.current = instGain;
     vocGainNodeRef.current = vocGain;
-    stemStartWallRef.current = ctx.currentTime;
+    playbackClock.current = { time: startTime, offset: safeFrom, rate: playbackRate };
     setStemOffset(safeFrom);
     setIsPlayingStem(true);
 
     const tick = () => {
       if (!stemCtxRef.current || !sourceBuffer) return;
-      const elapsed = (stemCtxRef.current.currentTime - stemStartWallRef.current) * playbackRate;
-      const pos = safeFrom + elapsed;
+      const clock = playbackClock.current;
+      const pos = clock.offset + Math.max(0, stemCtxRef.current.currentTime - clock.time) * clock.rate;
       if (pos >= sourceBuffer.duration) {
         setStemCurrentTime(0);
         setStemOffset(0);
@@ -631,30 +610,56 @@ export function ProducerStudio() {
     stemRafRef.current = requestAnimationFrame(tick);
   };
 
+  const selectSource = (buffer: AudioBuffer | null, name: string) => {
+    stopStemPlayback();
+    setSourceFileName(name);
+    setSourceBuffer(buffer);
+    setStems(null);
+    setSplitError("");
+    setStemOffset(0);
+    setStemCurrentTime(0);
+  };
+
+  const separateSource = async (source: AudioBuffer) => {
+    const job = new AbortController();
+    jobRef.current = job;
+    setProgress({ label: "Đang chuẩn bị tách giọng", percent: null });
+    setSplitError("");
+    try {
+      const result = mode === "fast"
+        ? splitVocalAndBeat(new OfflineAudioContext(2, 1, source.sampleRate), source)
+        : await isolateVocals(source, mode, denoise, job.signal, setProgress);
+      if (job.signal.aborted) return;
+      setVocalGain(100);
+      setBeatGain(0);
+      setPlaybackRate(1);
+      setStems(result);
+    } catch (error) {
+      if (!job.signal.aborted) {
+        setSplitError(error instanceof Error ? error.message : "Không thể tách giọng trên thiết bị này.");
+      }
+    } finally {
+      if (jobRef.current === job) {
+        jobRef.current = null;
+        setProgress(null);
+      }
+    }
+  };
+
   const handleLoadVocalFile = async (file: File) => {
     if (file.size > 60 * 1024 * 1024) {
       toast.error("Tệp tối đa 60 MB để xử lý mượt trong trình duyệt.");
       return;
     }
-    stopStemPlayback();
-    setSplitting(true);
+    selectSource(null, "");
+    setProgress({ label: "Đang đọc âm thanh", percent: null });
     try {
-      const buf = await file.arrayBuffer();
-      if (!stemCtxRef.current || stemCtxRef.current.state === "closed") {
-        stemCtxRef.current = new AudioContext();
-      }
-      const decoded = await stemCtxRef.current.decodeAudioData(buf.slice(0));
-      const split = splitVocalAndBeat(stemCtxRef.current, decoded);
-      setSourceFileName(file.name);
-      setSourceBuffer(decoded);
-      setStems(split);
-      setStemOffset(0);
-      setStemCurrentTime(0);
-      toast.success(`Đã tách xong Vocal & Beat từ “${file.name}”! Kéo thanh trượt để nghe thử.`);
+      const decoded = await decodeForSeparation(file);
+      selectSource(decoded, file.name);
+      await separateSource(decoded);
     } catch {
+      setProgress(null);
       toast.error("Không thể giải mã âm thanh. Hỗ trợ MP3, WAV, OGG, M4A và file video cục bộ MP4/WEBM.");
-    } finally {
-      setSplitting(false);
     }
   };
 
@@ -663,7 +668,7 @@ export function ProducerStudio() {
     const target =
       kind === "original" ? sourceBuffer : kind === "beat" ? stems?.instrumental : stems?.vocal;
     if (!target) return;
-    const wavBlob = encodeWav16(target);
+    const wavBlob = encodeWav(target, wavBits);
     const suffix = kind === "original" ? "audio-extracted" : kind === "beat" ? "beat-instrumental" : "vocal-isolated";
     triggerDownload(wavBlob, `${safeSlug(sourceFileName)}-${suffix}.wav`);
     toast.success(`Đã tải xuống tệp WAV (${suffix}) sẵn sàng kéo vào FL Studio!`);
@@ -751,6 +756,7 @@ export function ProducerStudio() {
 
   const handleLoadDirectAudioUrl = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const raw = directUrlInput.trim();
     if (!/^https:\/\/.+\.(mp3|wav|ogg|m4a|webm|mp4)(\?.*)?$/i.test(raw)) {
       toast.error("Nhập URL HTTPS trực tiếp tới tệp .mp3, .wav, .ogg, .m4a, .mp4 hoặc .webm có cho phép tải.");
@@ -792,6 +798,7 @@ export function ProducerStudio() {
       {/* Hidden file inputs */}
       <input
         ref={chordFileInputRef}
+        disabled={busy}
         type="file"
         accept="audio/*,video/mp4,video/webm"
         className="sr-only"
@@ -804,6 +811,7 @@ export function ProducerStudio() {
       />
       <input
         ref={vocalFileInputRef}
+        disabled={busy}
         type="file"
         accept="audio/*,video/mp4,video/webm"
         className="sr-only"
@@ -818,6 +826,7 @@ export function ProducerStudio() {
       {/* Ethereal 60fps Audio-Reactive Celestial Aurora Hero Stage */}
       <AuroraVisualizer
         analyser={activeAnalyser}
+        paused={splitting}
         isPlaying={isPlayingChords || isPlayingStem}
         primaryColor={activeAurora.primary}
         secondaryColor={activeAurora.secondary}
@@ -869,7 +878,7 @@ export function ProducerStudio() {
                     ? "border-teal-300/70 bg-gradient-to-r from-teal-400 to-sky-400 text-slate-950 shadow-lg shadow-teal-400/35 hover:brightness-105"
                     : "border-white/25 bg-white/10 text-white hover:bg-white/20"
                 }
-                onClick={() => setActiveTab("chords")}
+                onClick={() => { stopStemPlayback(); setStemOffset(stemCurrentTime); setActiveTab("chords"); }}
               >
                 <Music2 className="h-4 w-4" aria-hidden="true" />
                 Hợp âm & FL Studio
@@ -882,7 +891,7 @@ export function ProducerStudio() {
                     ? "border-teal-300/70 bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-400/35 hover:brightness-105"
                     : "border-white/25 bg-white/10 text-white hover:bg-white/20"
                 }
-                onClick={() => setActiveTab("vocal")}
+                onClick={() => { stopChordPlayback(); setActiveTab("vocal"); }}
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
                 Tách Vocal / Beat & Video → WAV
@@ -916,7 +925,7 @@ export function ProducerStudio() {
                   background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
                   boxShadow: `0 10px 26px -8px ${activeAurora.primary}88`,
                 }}
-                disabled={analyzingAudio}
+                  disabled={busy}
                 onClick={() => chordFileInputRef.current?.click()}
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
@@ -1567,10 +1576,8 @@ export function ProducerStudio() {
                   Tách Vocal / Beat từ Video MP4/WEBM hoặc Nhạc MP3/WAV
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <strong>Hỗ trợ trực tiếp cả tệp Video (.mp4, .webm) lẫn Nhạc (.mp3, .wav, .m4a, .ogg):</strong>{" "}
-                  tự động trích âm thanh từ video, tách thành <strong>Beat / Nhạc nền</strong> (giữ
-                  trầm Sub-bass &lt; 150 Hz) và <strong>Vocal</strong> ngay trong trình duyệt, nghe
-                  trộn A/B rồi tải <strong>.wav 16-bit</strong> kéo thẳng vào FL Studio.
+                  Nghe riêng giọng hát, so sánh với nhạc nền rồi xuất WAV 32-bit float hoặc 16-bit.
+                  Tệp được xử lý trên máy của bạn.
                 </p>
               </div>
               <Button
@@ -1579,13 +1586,51 @@ export function ProducerStudio() {
                 style={{
                   background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
                 }}
-                disabled={splitting}
+                disabled={busy}
                 onClick={() => vocalFileInputRef.current?.click()}
               >
                 <FileAudio className="h-4 w-4" aria-hidden="true" />
-                {splitting ? "Đang trích & tách track..." : "Chọn Video (.mp4) hoặc Nhạc (.mp3/.wav)"}
+                <span>Chọn nhạc hoặc video</span>
               </Button>
             </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="inline-flex flex-wrap rounded-xl border border-white/15 bg-black/10 p-1" role="group" aria-label="Phương pháp tách">
+                {(["uvr", "demucs", "fast"] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={mode === option}
+                    className={`flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition sm:px-3 sm:text-sm ${mode === option ? "bg-teal-300 text-slate-950 shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                    onClick={() => {
+                      if (mode === option) return;
+                      setMode(option);
+                      selectSource(sourceBuffer, sourceFileName);
+                    }}
+                  >
+                    {option === "uvr" ? <><Sparkles className="h-4 w-4" />UVR</> : option === "demucs" ? "HTDemucs" : "Tách nhanh"}
+                  </button>
+                ))}
+              </div>
+              <p className="min-w-0 flex-1 basis-64 text-xs leading-relaxed text-muted-foreground">
+                {mode === "uvr"
+                  ? "UVR Voc_FT chuyên tách giọng hát. Lần đầu tải 67 MB. Ưu tiên WebGPU, có thể chạy chậm khi dùng CPU."
+                  : mode === "demucs"
+                    ? "Thử HTDemucs nếu UVR bỏ sót giọng nhỏ hoặc giọng bè. Lần đầu tải 180 MB, xử lý bằng CPU."
+                    : "Lọc âm ở giữa hai kênh stereo. Nhanh, không tải mô hình, dễ lẫn nhạc cụ và kém hiệu quả với tệp mono."}
+              </p>
+            </div>
+            {mode === "uvr" && (
+              <label className="mt-3 flex items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-teal-500" disabled={busy} checked={denoise}
+                  onChange={(event) => {
+                    setDenoise(event.target.checked);
+                    selectSource(sourceBuffer, sourceFileName);
+                  }} />
+                <span><strong>Khử nhiễu hai lượt</strong> · Đảo pha để giảm tạp âm, mất thêm thời gian xử lý.</span>
+              </label>
+            )}
 
             {/* Direct Legal Audio URL Input (for user-owned / royalty-free direct file URLs) */}
             <form onSubmit={(e) => void handleLoadDirectAudioUrl(e)} className="mt-4 flex flex-wrap gap-2">
@@ -1595,13 +1640,25 @@ export function ProducerStudio() {
                 placeholder="Hoặc dán URL tệp nhạc/video trực tiếp hợp pháp (https://.../baihat.mp3 hoặc .mp4)"
                 className="min-w-0 flex-1 basis-72"
               />
-              <Button type="submit" variant="outline" size="sm" disabled={loadingDirectUrl || splitting}>
+              <Button type="submit" variant="outline" size="sm" disabled={busy}>
                 <Link2 className="h-4 w-4" aria-hidden="true" />
                 {loadingDirectUrl ? "Đang tải..." : "Nạp từ URL tệp"}
               </Button>
             </form>
 
-            {!sourceBuffer ? (
+            {progress ? (
+              <div className="mt-5 flex items-center gap-4 rounded-2xl border border-teal-500/30 bg-teal-500/5 p-5">
+                <div className="min-w-0 flex-1 text-sm" role="status">
+                  <p className="truncate font-semibold">{sourceFileName}</p>
+                  <p>{progress.label}{progress.percent !== null && ` · ${progress.percent}%`}</p>
+                  {mode !== "fast" && <p className="mt-1 text-xs text-muted-foreground">Giữ trang này mở đến khi hoàn tất. Mỗi đoạn có thể mất vài phút tùy máy.</p>}
+                  <progress className="mt-2 h-1.5 w-full accent-teal-400" aria-label={progress.label} max={100} value={progress.percent ?? undefined} />
+                </div>
+                {jobRef.current && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => jobRef.current?.abort()}>Hủy</Button>
+                )}
+              </div>
+            ) : !sourceBuffer ? (
               <div
                 role="button"
                 tabIndex={0}
@@ -1619,16 +1676,27 @@ export function ProducerStudio() {
                   Xử lý 100% trên máy bạn (tối đa 60 MB) · Không gửi nhạc ra máy chủ ngoài
                 </p>
               </div>
+            ) : !stems ? (
+              <div className="mt-5 space-y-3 rounded-2xl border p-4">
+                <p className="break-all text-sm font-semibold">{sourceFileName} · {formatSec(sourceBuffer.duration)}</p>
+                {splitError && <p role="alert" className="text-sm text-red-500">{splitError}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" disabled={busy} onClick={() => void separateSource(sourceBuffer)}>
+                    {mode === "fast" ? "Tách nhanh tệp này" : "Tách bằng AI"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => handleDownloadStem("original")}>Trích âm thanh gốc (.wav)</Button>
+                </div>
+              </div>
             ) : (
               <div className="mt-6 space-y-5 rounded-2xl border border-violet-500/20 bg-slate-950 p-5 text-white">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
-                      Đã tách 2 track thành công
+                      {mode === "uvr" ? (denoise ? "UVR · Hai lượt" : "UVR · Voc_FT") : mode === "demucs" ? "HTDemucs" : "Mid-Side"} · Đã tách Vocal và Beat
                     </p>
-                    <h3 className="text-base font-bold">{sourceFileName}</h3>
+                    <h3 className="break-all text-base font-bold">{sourceFileName}</h3>
                     <p className="text-xs text-slate-400">
-                      Thời lượng: {formatSec(sourceBuffer.duration)} · {sourceBuffer.sampleRate} Hz · Stereo
+                      Thời lượng: {formatSec(sourceBuffer.duration)} · {sourceBuffer.sampleRate} Hz · {sourceBuffer.numberOfChannels === 1 ? "Mono" : "Stereo"}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1637,7 +1705,7 @@ export function ProducerStudio() {
                       size="sm"
                       variant="outline"
                       className="border-white/20 bg-white/10 text-white hover:bg-white/20"
-                      onClick={() => runChordAnalysisOnBuffer(sourceBuffer, sourceFileName)}
+                      onClick={() => { stopStemPlayback(); runChordAnalysisOnBuffer(sourceBuffer, sourceFileName); }}
                     >
                       <Music2 className="h-4 w-4" aria-hidden="true" />
                       Dò hợp âm bài này →
@@ -1662,19 +1730,12 @@ export function ProducerStudio() {
 
                 {/* Waveform + Seek */}
                 <div className="space-y-2">
-                  <canvas
-                    ref={waveCanvasRef}
-                    width={960}
-                    height={92}
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                      const targetSec = ratio * sourceBuffer.duration;
+                  <StemWaveforms stems={stems} time={stemCurrentTime} beatGain={beatGain} vocalGain={vocalGain}
+                    onSeek={(targetSec) => {
                       setStemCurrentTime(targetSec);
                       setStemOffset(targetSec);
                       if (isPlayingStem) startStemPlayback(targetSec);
                     }}
-                    className="h-24 w-full cursor-pointer rounded-xl bg-slate-900/90"
                   />
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>{formatSec(stemCurrentTime)}</span>
@@ -1700,7 +1761,7 @@ export function ProducerStudio() {
                         ) : (
                           <>
                             <Play className="h-4 w-4" aria-hidden="true" />
-                            Nghe thử bản trộn
+                            {beatGain === 0 ? "Nghe Vocal" : vocalGain === 0 ? "Nghe Beat" : "Nghe bản trộn"}
                           </>
                         )}
                       </Button>
@@ -1774,7 +1835,7 @@ export function ProducerStudio() {
                       type="button"
                       onClick={() => {
                         setVocalGain(0);
-                        setBeatGain(110);
+                        setBeatGain(100);
                       }}
                       className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
                     >
@@ -1783,7 +1844,7 @@ export function ProducerStudio() {
                     <button
                       type="button"
                       onClick={() => {
-                        setVocalGain(120);
+                        setVocalGain(100);
                         setBeatGain(0);
                       }}
                       className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
@@ -1799,15 +1860,21 @@ export function ProducerStudio() {
                       }}
                       className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20"
                     >
-                      Bản gốc cân bằng
+                      Nghe cả hai
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select value={wavBits} aria-label="Định dạng WAV" className="h-9 rounded-lg border border-white/20 bg-slate-900 px-2 text-sm text-white"
+                      onChange={(event) => setWavBits(event.target.value === "32" ? 32 : 16)}>
+                      <option value="32">WAV 32-bit float</option>
+                      <option value="16">WAV 16-bit PCM</option>
+                    </select>
                     <Button
                       type="button"
                       size="sm"
-                      variant="gradient"
+                      variant="outline"
+                      className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                       onClick={() => handleDownloadStem("beat")}
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
@@ -1816,8 +1883,7 @@ export function ProducerStudio() {
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
-                      className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                      className="bg-violet-300 text-slate-950 hover:bg-violet-200"
                       onClick={() => handleDownloadStem("vocal")}
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
@@ -1827,7 +1893,7 @@ export function ProducerStudio() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                      className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                       onClick={() => handleDownloadStem("original")}
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
@@ -1846,9 +1912,8 @@ export function ProducerStudio() {
                   Lưu ý kỹ thuật tách Vocal cục bộ
                 </p>
                 <p className="mt-1">
-                  Công cụ tích hợp sẵn dùng DSP <strong>Mid-Side + giữ Sub-bass (&lt; 150 Hz)</strong>{" "}
-                  ngay trên trình duyệt (miễn phí, tức thì, bảo mật tuyệt đối). Với bản phối có reverb
-                  dày hoặc giọng lệch stereo, bạn có thể mở thêm công cụ AI chuyên sâu bên ngoài:
+                  Giọng bè, tiếng vang và nhạc cụ có thể còn lẫn vào giọng chính. Dùng tệp gốc chất
+                  lượng cao để có kết quả tốt hơn. Thanh trượt chỉ thay đổi phần nghe thử.
                 </p>
                 <a
                   href="https://vocalremover.org/vi/"

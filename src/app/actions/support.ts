@@ -67,7 +67,10 @@ export async function submitSupportTicketAction(
   }
 
   const token = captchaInput(formData);
-  if (captchaRequired() && (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || !token)) {
+  if (captchaRequired() && (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || !process.env.TURNSTILE_SECRET_KEY)) {
+    return { ok: false, error: "Dịch vụ xác minh hỗ trợ chưa được cấu hình đầy đủ." };
+  }
+  if (captchaRequired() && !token) {
     return {
       ok: false,
       error: "Hoàn thành bước xác minh chống bot trước khi gửi yêu cầu hỗ trợ.",

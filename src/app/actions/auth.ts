@@ -11,6 +11,7 @@ import {
   safeAuthPath,
 } from "@/lib/auth-security";
 import { createClient } from "@/lib/supabase/server";
+import { canResetPassword, needsChallenge } from "@/lib/session-security";
 import { isSupabaseConfigured } from "@/lib/env";
 import {
   forgotPasswordSchema,
@@ -138,7 +139,8 @@ export async function registerAction(formData: FormData): Promise<ActionResult<{
 
 export async function logoutAction() {
   const supabase = await createClient();
-  await supabase.auth.signOut({scope:"global"});
+  const { error } = await supabase.auth.signOut({scope:"local"});
+  if (error) return { ok: false, error: "Không thể đăng xuất. Hãy thử lại." };
   redirect("/login");
 }
 
@@ -180,12 +182,15 @@ export async function updatePasswordAction(formData: FormData): Promise<ActionRe
   const password = parsed.data.password;
   const supabase = await createClient();
   const {data:{user}} = await supabase.auth.getUser();
-  if (!user) return {ok:false,error:"Phiên khôi phục đã hết hạn. Yêu cầu mã mới."};
+  if (!user || !await canResetPassword(supabase, user)) {
+    return {ok:false,error:"Cần xác minh lại bằng liên kết hoặc mã mới để đổi mật khẩu."};
+  }
   if (!allowAuthAttempt("password-update",user.id)) return {ok:false,error:"Thử lại sau 10 phút."};
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { ok: false, error: translateAuthError(error.message) };
 
-  await supabase.auth.signOut({scope:"global"});
+  const { error: revokeError } = await supabase.auth.signOut({scope:"global"});
+  if (revokeError) return {ok:false,error:"Đã đổi mật khẩu nhưng chưa thu hồi được mọi phiên. Mở Bảo mật và chọn đăng xuất tất cả."};
   redirect("/login?message=reset-success");
 }
 
@@ -210,13 +215,17 @@ export async function verifyRecoveryCodeAction(formData:FormData):Promise<Action
   redirect("/reset-password");
 }
 
-export async function signOutEverywhereAction():Promise<ActionResult> {
+export async function revokeSessionsAction(scope: "others" | "global"): Promise<ActionResult> {
+  if (scope !== "others" && scope !== "global") return {ok:false,error:"Phạm vi phiên không hợp lệ."};
   if(!isSupabaseConfigured)return {ok:false,error:"Dịch vụ tài khoản chưa kết nối."};
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user)return {ok:false,error:"Bạn cần đăng nhập."};
-  const {error}=await supabase.auth.signOut({scope:"global"});
+  if (await needsChallenge(supabase, user)) return {ok:false,error:"Bạn cần xác minh hai bước."};
+  if (!allowAuthAttempt("revoke-sessions", user.id)) return {ok:false,error:"Vui lòng thử lại sau 10 phút."};
+  const {error}=await supabase.auth.signOut({scope});
   if(error)return {ok:false,error:"Không thể thu hồi phiên. Vui lòng thử lại."};
+  if (scope === "others") return {ok:true,message:"Đã đăng xuất các phiên khác. Bạn vẫn đăng nhập trên trình duyệt này."};
   redirect("/login");
 }
 

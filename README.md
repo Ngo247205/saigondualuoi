@@ -9,6 +9,8 @@
 
 ---
 
+**Bản cập nhật ngày 25/12/2026** bổ sung [tách giọng UVR](https://saigondualuoi.vercel.app/producer), [Bảo mật tài khoản](docs/SECURITY_SETUP.md) và quản lý phiên. Để thành viên đăng ký xác minh hai bước, cần áp dụng migration 009 trên Supabase sau khi phát hành web. Xem [nhật ký kiểm tra](PROJECT_STATUS.md).
+
 ## 1. Kiến trúc & Công nghệ
 
 | Lớp | Công nghệ & Thư viện chính | Vai trò |
@@ -48,7 +50,10 @@
     2. **Xuất FL Studio 21+ Piano Roll Script (`.pyscript`)** vẽ nốt trực tiếp 1 chạm.
     3. **Nối Web MIDI Live** (qua cổng MIDI ảo `loopMIDI`) bắn nốt trực tiếp sang FL Studio.
 - **Tách Vocal / Beat từ Video `.mp4` & Nhạc `.mp3/.wav` (`/producer` — Tab 2):**
-  - Hỗ trợ trực tiếp cả tệp **Video cục bộ (`.mp4`, `.webm`)**, tệp **Nhạc (`.mp3`, `.wav`, `.m4a`, `.ogg`)** lẫn **URL tệp hợp pháp trực tiếp (`https://...mp3/.wav/.mp4`)**: tự trích âm thanh & tách 2 track **Beat** (giữ Sub-bass `< 150 Hz`) và **Vocal** (180 Hz–4.8 kHz) ngay trong trình duyệt, thanh trượt trộn trực tiếp, chỉnh Pitch/Speed, vẽ sóng âm, 1 bấm đẩy sang phân tích hợp âm và tải **`.wav` 16-bit PCM** kéo vào FL Studio Playlist.
+  - **UVR** là lựa chọn mặc định. Mô hình [UVR-MDX-NET-Voc_FT](https://huggingface.co/aaatmy/uvr-mdx-net-onnx) của Anjok07 và aufr33 thuộc [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) dùng kiến trúc MDX-Net của KUIELab. Trình duyệt tải khoảng 67 MB trọng số, ưu tiên WebGPU và chuyển sang WebAssembly trên CPU khi cần. Bật **Khử nhiễu hai lượt** để thử trung bình hai lần dự đoán với cực tính đảo ngược. Tùy bản phối, lượt thứ hai có thể làm mất chi tiết nhỏ.
+  - **HTDemucs** dùng [mô hình HTDemucs](https://huggingface.co/timcsy/demucs-web-onnx) qua `demucs-web` và ONNX Runtime Web trên CPU, tải khoảng 180 MB. Cả hai mô hình đều xử lý trên máy trong Web Worker, kiểm tra SHA-256 và lưu vào Cache Storage nếu có đủ chỗ.
+  - **Tách nhanh** dùng bộ lọc Mid-Side trên stereo, dễ lẫn nhạc cụ ở giữa. Có thể đổi phương pháp rồi tách lại cùng tệp. Hỗ trợ video MP4/WebM và nhạc MP3/WAV/M4A/OGG tùy trình duyệt. Mặc định nghe riêng Vocal. Hai dạng sóng có chung vị trí phát. Thanh trượt chỉ áp dụng cho nghe thử. Xuất WAV 44,1 kHz dạng 32-bit float để phối tiếp hoặc 16-bit PCM để tương thích với nhiều trình phát.
+  - Khi cài đặt và trước khi build, `node scripts/sync-demucs.mjs` chép các tệp chạy vào `public/vendor/demucs/`. Nếu đã cài phụ thuộc với `--ignore-scripts`, chạy lệnh này trước khi mở trang. Dùng HTTPS hoặc localhost để hỗ trợ Web Crypto.
   - Có liên kết mở nhanh `vocalremover.org/vi/` cho tách AI ngoài; **không** nhúng `y2mate` hoặc công cụ rip MP3 từ YouTube/Spotify để giữ đúng pháp lý bản quyền và tránh rủi ro mã độc.
 
 ### D. Mạng xã hội, Chat Realtime & Thước phim (`/feed`, `/videos`, `/messages`, `/notifications`, `/friends`, `/profile/[username]`)
@@ -85,7 +90,7 @@
    AUTH_CAPTCHA_REQUIRED=false
    NEXT_PUBLIC_TURNSTILE_SITE_KEY=
    ```
-3. Nếu khởi tạo project Supabase mới, chạy lần lượt **8 migration** trong [`supabase/migrations/`](supabase/migrations):
+3. Nếu khởi tạo project Supabase mới, chạy lần lượt **9 migration** trong [`supabase/migrations/`](supabase/migrations):
    1. `20261210000100_init.sql` — schema cốt lõi, RLS, Storage buckets, Realtime
    2. `20261210000200_privacy.sql` — cài đặt quyền riêng tư (`privacy_settings`)
    3. `20261224000300_security_fixes.sql` — vá RLS, column-level GRANT, ràng buộc `storage_path`
@@ -94,6 +99,7 @@
    6. `20261224000600_guest_premium_cloud_admin.sql` — đọc công khai cho khách, `subscription_plans`, `user_subscriptions`, `upgrade_requests`, `studio_documents`, `admin_audit_logs`
    7. `20261224000700_support_tickets.sql` — bảng hỗ trợ khách & thành viên
    8. `20261224000800_security_hardening_mfa_storage.sql` — ép `aal2` trong `is_admin()`, khóa cột `profiles.is_admin` khỏi `anon`, khóa MIME/size trên 4 bucket và rate limit trigger cho support/upgrade
+   9. `20261225000900_account_mfa.sql` — áp dụng xác minh hai bước cho thành viên đã liên kết TOTP trên 22 bảng, Storage và các hàm truy cập dữ liệu. Với hệ thống đang chạy, xem [thứ tự phát hành](docs/SECURITY_SETUP.md) trước khi chạy.
 4. Khởi động máy chủ phát triển:
    ```powershell
    npm.cmd run dev
@@ -106,8 +112,8 @@
 ```powershell
 npm.cmd run typecheck             # TypeScript (tsc --noEmit)
 npm.cmd run lint                  # ESLint (0 lỗi, 0 cảnh báo)
-npm.cmd run build                 # Production build (30 route + đồng bộ vendor)
-node scripts/check-auth-flows.cjs # 19 kiểm tra luồng Auth offline
+npm.cmd run build                 # Production build và đồng bộ thư viện trình duyệt
+npm.cmd run check:security        # 35 kiểm tra Auth, CAPTCHA và kiểm thử SQL cục bộ
 npm.cmd run check:rls             # Kiểm thử RLS trên project thử (KHÔNG chạy seed trên prod)
 ```
 
