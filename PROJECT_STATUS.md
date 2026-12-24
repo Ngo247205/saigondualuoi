@@ -1,0 +1,347 @@
+# PROJECT_STATUS — Vibe MVP
+
+## Cập nhật luồng tài khoản: email, SMS và OAuth
+
+- Email: bổ sung `/confirm-email` gửi lại thư xác nhận, khôi phục email có resend/đổi email,
+  khóa người nhận sau khi gửi và kiểm tra mã; sửa placeholder mật khẩu thành 12 ký tự.
+- SMS: tách đăng ký / đăng nhập / khôi phục, server actions xác minh OTP với Supabase,
+  gửi lại mã và đổi số; login/recovery không tự tạo tài khoản mới.
+- OAuth: Google/GitHub qua server và callback PKCE; WeChat qua điểm kết nối custom provider
+  tới broker OAuth/OIDC, chưa có tích hợp WeChat trực tiếp hoặc broker được cấu hình.
+- Provider chưa bật bị chặn ở UI và server. .env placeholder không được coi là kết nối thật.
+- Kiểm tra đã chạy: typecheck/lint/build PASS; 19 kiểm tra offline với Supabase mock;
+  Playwright 390×844 trên login/register/forgot-password/confirm-email: 200, không tràn ngang,
+  không pageerror, chuyển tab SMS được, provider thiếu cấu hình hiển thị disabled đúng.
+- Chưa có `.env.local`, SMTP, SMS hay OAuth credentials; chưa gửi mã hoặc đăng nhập thật.
+  SMS recovery chỉ dùng được số đã gắn/xác minh; UI liên kết số vào tài khoản email chưa có.
+- Hướng dẫn và checklist live: `docs/AUTH_PROVIDERS_SETUP.md`.
+
+Cập nhật: 2026-12-10
+
+## Bổ sung: hồ sơ xem thử cục bộ
+
+- Có `/demo/feed` và nút **Vào tài khoản demo** trên `/login` khi chạy development,
+  chưa cấu hình Supabase. Hồ sơ mặc định: **Bro Vibe / @bro_vibe**, không cần mật khẩu.
+- Tái sử dụng AppShell hiện có; các liên kết trong demo dẫn về `/demo/*`.
+- Có bảng tin mẫu, đăng/xóa bài văn bản, thích, bình luận, lưu bài, hồ sơ/chỉnh sửa,
+  bạn bè mẫu, thông báo mẫu, chat cục bộ và mở video từ máy.
+- Dữ liệu riêng trong localStorage, không dùng Supabase hoặc gửi tin đến người thật.
+  Nút Đặt lại khôi phục mẫu. Demo không cấp phiên đăng nhập vào route thật.
+- Gate phía server: chỉ development và chưa cấu hình Supabase; production trả 404.
+- Kiểm tra sau thay đổi: `npm.cmd run typecheck` và `npm.cmd run lint` đều pass.
+- Playwright: đăng bài/thích/bình luận/lưu bài, dữ liệu giữ sau reload, gửi tin thử
+  theo từng hội thoại, chỉnh sửa hồ sơ, đường dẫn vào demo từ login, sáng/tối đều pass.
+  Tám trang demo ở 390×844 không tràn ngang; không có lỗi JavaScript trong các luồng đã chạy.
+- Demo không thay thế việc chạy migration, seed, `check:rls` và kiểm thử Supabase thật.
+
+## 1. Trạng thái tổng quan
+
+**MVP đã triển khai đầy đủ mã nguồn cho phạm vi A–E.** Ứng dụng build thành công và chạy được
+giao diện. **Chưa thể xác minh với Supabase thật** vì môi trường bàn giao không có
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` và `SUPABASE_SERVICE_ROLE_KEY`.
+
+Khi thiếu cấu hình, ứng dụng hiển thị `/setup` và các trang auth vẫn mở được, không crash.
+
+## 2. Đã hoàn thành theo phạm vi
+
+### A. Nền tảng, database, đăng nhập — HOÀN THÀNH
+- [x] Next.js 15 App Router + TypeScript + Tailwind + component kiểu shadcn/ui.
+- [x] Theme sáng/tối, shell desktop (sidebar/center/right rail) và mobile (bottom nav 5 mục).
+- [x] Migration đầy đủ 14 bảng + index, FK, unique constraint.
+- [x] RLS cho mọi bảng, storage policy cho 4 bucket, realtime publication.
+- [x] Auth: đăng ký, đăng nhập, đăng xuất, quên mật khẩu, đặt lại mật khẩu, callback.
+- [x] Middleware bảo vệ route; trigger tạo profile khi đăng ký.
+- [x] Trang `/setup` + `ConfigNotice` khi chưa có Supabase.
+
+### B. Hồ sơ, bảng tin, bạn bè — HOÀN THÀNH
+- [x] Hồ sơ username duy nhất, tên, avatar, cover, bio; chỉ sửa hồ sơ của mình.
+- [x] Trang cá nhân, bài viết của người khác, nút nhắn tin/chặn/báo cáo.
+- [x] Composer văn bản + tối đa 4 ảnh hoặc 1 video; visibility 3 mức.
+- [x] Feed phân trang tải tiếp; like/unlike, bookmark, comment, xóa comment của mình.
+- [x] Sửa/xóa bài của mình; trang chi tiết; sao chép liên kết; trang bài đã lưu.
+- [x] Tìm người dùng, gửi/hủy/chấp nhận/từ chối lời mời, hủy kết bạn, danh sách bạn bè.
+- [x] Chặn/bỏ chặn, chặn tương tác trực tiếp.
+- [x] Báo cáo bài viết/tài khoản; trang `/admin/reports` cho admin.
+- [x] RLS quyền riêng tư + signed URL media private.
+
+### C. Tin nhắn realtime — HOÀN THÀNH
+- [x] Danh sách cuộc trò chuyện + tin gần nhất + số chưa đọc (RPC security definer).
+- [x] Chat cá nhân/nhóm, gửi văn bản/ảnh.
+- [x] Realtime `messages` + `message_reads`; trạng thái Đã gửi/Đã đọc/Đã xem.
+- [x] Tải tin nhắn cũ theo trang; mark read; chống trùng direct conversation.
+- [x] Tạo nhóm từ bạn bè; RLS thành viên; storage `chat-media` private.
+
+### D. Video ngắn, thông báo — HOÀN THÀNH
+- [x] Video feed snap-scroll, autoplay muted, dừng ngoài màn hình, play/pause.
+- [x] Like/comment/share/lưu/tác giả; đăng video + mô tả + visibility.
+- [x] Giới hạn 50MB, 90s, MP4/WEBM; kiểm tra magic bytes + MIME + size ở server.
+- [x] Sắp xếp theo mới nhất, không giả lập AI.
+- [x] Thông báo 4 loại, dedupe, không self-notify, đã đọc/tất cả đã đọc.
+- [x] Rate limit database cho post/comment/like/message/friend request/report/conversation.
+
+### E. Kiểm tra, hoàn thiện — HOÀN THÀNH PHẦN CHẠY ĐƯỢC, CÒN PHẦN SUPABASE
+- [x] `npm run typecheck` pass.
+- [x] `npm run lint` pass (0 error).
+- [x] `npm run build` pass.
+- [x] Kiểm tra route chạy dev/production không có Supabase (setup/auth).
+- [x] Kiểm tra responsive auth/setup bằng Playwright + dark mode + security headers.
+- [x] README tiếng Việt, `.env.example`, seed riêng, script `check:rls`.
+- [ ] Chạy migration/seed trên Supabase thật.
+- [ ] Chạy `npm run check:rls` với 2 tài khoản thật.
+- [ ] Kiểm tra realtime/storage/realtime media với dữ liệu thật.
+- [ ] Kiểm thử responsive trên UI đã đăng nhập (sidebar, bottom nav, feed, chat, video).
+
+## 3. Kết quả lệnh đã chạy (bằng chứng)
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm.cmd install` | 412 packages |
+| `npm.cmd run typecheck` | Pass, 0 lỗi |
+| `npm.cmd run lint` | Pass, 0 lỗi |
+| `npm.cmd run build` | Pass, 20 route, middleware 96.4 kB |
+| Playwright 1440×900 / 390×844 | `/login`, `/setup` không tràn ngang; dark mode hoạt động |
+| HTTP headers | X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy có mặt |
+
+Ghi chú: `npm` bị chặn bởi ExecutionPolicy trong PowerShell của máy; đã dùng `npm.cmd`.
+Không có git/docker trong môi trường nên không khởi tạo repo hay Supabase local.
+
+## 4. Việc cần làm để nghiệm thu đầy đủ
+
+1. Tạo Supabase project, điền `.env.local`.
+2. Chạy `supabase/migrations/20261210000100_init.sql`.
+3. Cấu hình Auth URL + tắt confirm email cho demo.
+4. `npm run seed`.
+5. `npm run dev`, đăng nhập 2 tài khoản, kiểm tra các luồng.
+6. `npm run check:rls` và xác nhận tất cả PASS.
+7. Kiểm tra realtime chat bằng 2 cửa sổ, upload avatar/bài/video/chat image.
+8. Kiểm tra mobile < 768px và desktop ≥ 1280px.
+9. Nếu deploy: đổi Site URL, redirect URL, xóa tài khoản demo, bật confirm email/SMTP.
+
+## 5. Quyết định kỹ thuật / giả định
+
+- Dùng Supabase cloud làm backend; không có Docker nên không chạy local stack.
+- Media private dùng signed URL 1 giờ thay vì public bucket để giữ quyền riêng tư.
+- Không thêm thư viện UI nặng; chỉ Radix Dialog/Dropdown + component tự viết theo phong cách shadcn.
+- Username lưu chữ thường, unique theo `lower(username)`, regex `[a-z0-9_]{3,24}`.
+- Quyền riêng tư bài áp dụng cả storage qua tên thư mục là `post_id`.
+- Chat media áp dụng thành viên qua thư mục `conversation_id`.
+- Thông báo tạo bằng trigger security definer, client không có policy INSERT.
+- Báo cáo chỉ admin đọc; chưa có công cụ xử lý trạng thái (MVP).
+- Rate limit theo cửa sổ giờ, lưu bảng `rate_limits`, gọi từ trigger.
+- Không dùng service role trong runtime app; chỉ `scripts/seed.mjs` và `scripts/check-rls.mjs`.
+
+## 6. Hạn chế đã biết
+
+- Chưa xác minh runtime với Supabase thật (quan trọng nhất).
+- Video không transcode/thumbnail; duration chỉ kiểm tra client; signed URL hết hạn 1h.
+- Group chat chưa thêm/xóa thành viên, đổi tên, rời nhóm.
+- Chưa sửa/xóa tin nhắn; chưa có tệp ngoài ảnh.
+- Notification badge không realtime; cập nhật khi điều hướng.
+- Chưa có admin xử lý báo cáo, chỉ xem.
+- Chưa có E2E/unit test tự động.
+- Ảnh/video không nén.
+
+## 7. Ghi chú tiếp tục phiên sau
+
+- Đọc `README.md` mục 5 để cấu hình Supabase.
+- Nếu build lại: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`.
+- Nếu sửa SQL: chỉnh `supabase/migrations/20261210000100_init.sql`; dự án mới nên chạy lại từ đầu
+  thay vì patch rời.
+- Khi có credentials, ưu tiên chạy seed + `check:rls` trước khi kiểm tra UI.
+
+## Cập nhật giao diện, đăng nhập, quyền riêng tư và giải trí
+- Bỏ thông báo cấu hình kỹ thuật khỏi auth và thay ConfigNotice bằng thông điệp cho khách.
+- AuthMethods: email, Google OAuth và SMS OTP; provider khóa mặc định, cần cấu hình thực.
+- Thêm migration 002: privacy_settings với RLS owner-only và trigger enforce tin nhắn riêng.
+- Bài mới lấy quyền mặc định từ privacy_settings; trang quyền riêng tư báo rõ khi chưa migration.
+- Nhạc cục bộ + giai điệu Web Audio; game X/O và lật thẻ; có route thật và demo riêng.
+- Điều hướng mới có trên desktop và dải khám phá điện thoại.
+- Typecheck/lint pass; Playwright mobile auth/music/games/privacy không tràn ngang,
+  X/O thắng đúng, lật thẻ mở được, giai điệu phát/dừng, lưu quyền demo sau reload đều pass.
+- Chưa kiểm thử live Google/SMS, migration/RLS mới vì thiếu Supabase; không tuyên bố đã làm.
+
+## Thiết kế mới bám ảnh tham chiếu (10/12/2026)
+- Thay AppShell bằng topbar + sidebar màu + menu tài khoản nhiều nhóm, mở bằng avatar.
+- Auth dùng ảnh ghép và ảnh nhân vật local; thư viện game 4 trò và thư viện nhạc có bìa,
+  tìm kiếm/lưu/yêu thích và thanh player cố định. Asset provenance: public/art/ASSETS.md.
+- Điều khoản, privacy và tiêu chuẩn cộng đồng có route riêng; nội dung đánh dấu dự thảo.
+- Kiểm tra đồng ý điều khoản ở registerSchema và registerAction (email signup).
+- Playwright: 7 route ở 390px không overflow; menu, ngôn ngữ, dark mode pass;
+  playback tiến thời gian, pause/next/favorites pass; XO, quick math, catch stars,
+  lưu game pass; không có pageerror ở các luồng kiểm tra.
+- Các giới hạn Supabase thật, Google/SMS và quyền riêng tư backend vẫn còn như trên.
+
+Kiểm tra cuối lượt thiết kế: typecheck PASS, lint PASS (0 cảnh báo), production build PASS. Kiểm tra schema chấp thuận điều khoản: từ chối false, chấp nhận true. Chưa xác minh auth/SMS/Google/Supabase live vì thiếu cấu hình.
+
+## Ưu tiên mới nhất: saigondualuoi / cài đặt / nhạc liên kết / mua sắm
+- Đổi tên hiển thị, metadata, brand/icon và package name thành saigondualuoi.
+- Bỏ 2 tệp ảnh raster AI, thay ảnh giao diện bằng ảnh chụp có sẵn lưu local.
+- SettingsCenter riêng: sidebar nhóm cài đặt, tìm kiếm, common cards, block list,
+  theme, policy/cookie links. Demo block đã kiểm tra chặn gửi tin cục bộ.
+- Thay MusicLibrary bằng link search và iframe chính thức, parseMusicLink kiểm tra HTTPS,
+  host/path allowlist; không còn synth/AI album, không tải iframe khi mới vào.
+- Shop mới: 5 ảnh sản phẩm mẫu, lọc/search/sort/detail và cart localStorage.
+  Chưa có giao dịch, đơn hàng hoặc người bán thật. Game mở rộng tạm hoãn, có link Y8.
+- Typecheck/lint pass; Playwright 390px 5 trang mới không overflow, cart persistence,
+  settings search, blocking và Spotify iframe source pass. Music URL allowlist unit check pass.
+- Auth/Supabase và thực thi quyền backend vẫn chưa kiểm thử live vì chưa có credentials.
+
+Build cuối bản saigondualuoi: PASS; lint/typecheck PASS. Chưa kiểm thử live Supabase, SMS/Google hoặc phát đủ bài qua tài khoản nhạc bên thứ ba. Đã xác nhận render iframe và liên kết nguồn, không khẳng định quyền phát toàn bộ nội dung.
+
+## 17/12/2026 — Bảo mật, khôi phục và MOBA (kết quả thực tế)
+
+- Thêm Turnstile vào login/signup/email recovery/phone OTP, captchaToken chuyển đến
+  Supabase Auth để xác minh. Production server action yêu cầu CAPTCHA; cần bật provider
+  ở Supabase để chống gọi Auth API trực tiếp. Không có site key/SMTP/Supabase trong môi trường.
+- Giới hạn thử per-process theo danh tính băm, TTL và giới hạn kích thước; không thay thế
+  shared limiter hoặc rate limit của Supabase khi scale nhiều instance.
+- Email recovery: thư + nhập mã recovery, cooldown, xác minh type recovery; mật khẩu 12–72;
+  signout global thu hồi refresh sessions. Chưa MFA/thiết bị lạ/backup recovery codes.
+- Redirect khôi phục dùng SITE_URL cố định và safe path; CSP tối thiểu bổ sung.
+- Cấu hình và giới hạn: docs/SECURITY_SETUP.md. Chưa gửi mã, thử CAPTCHA thật hoặc kiểm thử
+  Supabase/RLS live; chưa pentest toàn hệ thống và chưa đủ bằng chứng để tuyên bố an toàn.
+- Audit phát hiện Zod/PostCSS: cập nhật Zod 4.6.7, resolver/RHF tương thích,
+  Next/eslint-config-next 15.5.31 và override PostCSS của Next >=8.5.35.
+  Sau cài đặt npm audit báo 0 vulnerabilities. Đây là kết quả database cảnh báo đã biết.
+- MOBA riêng Đấu trường Bến Sông: /demo/arena và /arena (yêu cầu auth), ba nhân vật,
+  bot, minions, trụ/core, hồi sinh, kỹ năng cooldown, keyboard/touch, pause/restart.
+  2D một lane cục bộ, không tương đương đồ họa/tính năng 99% Liên Quân hay online 5v5.
+- Theo người dùng: ưu tiên MOBA sau bảo mật; TikTok/video mở rộng để sau, phần video cũ giữ nguyên.
+- Người dùng yêu cầu tài chính tiền thật nhưng trả lời chưa có nhà cung cấp/API;
+  chưa kết nối ngân hàng/broker, không làm form chuyển tiền/đặt lệnh giả hoặc dùng tiền thật.
+- Kiểm tra: production build PASS, auth path/rate gate/CAPTCHA requirement checks PASS,
+  password & terms schema sau nâng cấp PASS; game controls/hero/mobile/pause PASS;
+  Playwright fake-clock trận 30s có chiến đấu, pause giữ nguyên canvas PASS; feed sau nâng cấp PASS.
+
+## 17/12/2026 — Ưu tiên mới: điều khiển MOBA thực và đồ họa 3D
+- Refactor thành src/lib/moba-engine.ts, src/lib/moba-scene.ts và moba-arena.tsx.
+- Three.js scene nguyên bản low-poly, bóng, camera theo tướng; joystick/attack/skill bên phải,
+  kéo hướng/hủy chiêu, minimap, recall/heal, nâng sát thương bằng vàng trong trận.
+- Cấu hình chất lượng low/medium/high, bóng và FPS 30/60; đổi config giữ trận đang chơi.
+- Không ảnh AI/tài nguyên game gốc. Vẫn một lane với bot cục bộ, chưa online 5v5/3 lane,
+  chưa kho skin/âm thanh/va chạm môi trường hoàn chỉnh hoặc chất lượng đồ họa sản phẩm thương mại.
+- Typecheck và lint PASS. Playwright keyboard/joystick movement, drag cast/cooldown,
+  đổi quality/resume PASS; CDP mô phỏng cảm ứng 2 ngón di chuyển+đánh, skill touch,
+  portrait không overflow PASS. Unit engine manual attack/core protection/cooldown PASS.
+- Cần WebGL2/hardware acceleration; có thông báo lỗi nếu không mở được context.
+
+Build cuối bản MOBA 3D PASS; typecheck/lint PASS; npm audit --omit=dev báo 0 vulnerabilities. Tham chiếu controls đã duyệt qua web; không khẳng định bản đồ/đồ họa tương đương Liên Quân. Cần kiểm thử trên thiết bị thật ngoài mô phỏng cảm ứng Chromium.
+
+## CHECKPOINT — Studio tạo slide & Word (lượt người dùng yêu cầu báo cáo)
+
+### Đã triển khai
+- src/lib/studio-model.ts: 26 mẫu (18 slides, 8 Word), 9 chủ đề, 8 bảng màu,
+  schema Zod giới hạn 30 trang; chặn ký tự XML không hợp lệ, ID trùng, ảnh quá lớn.
+- src/lib/studio-layout.ts + components/studio/slide-preview.tsx: một scene dùng cho SVG
+  xem trước và PPTX native elements; 7 bố cục và cảnh báo nội dung quá dài.
+- DocumentStudio: gallery lọc/search, sửa trang, thêm/duplicate/delete/reorder, upload ảnh,
+  đổi layout/font/theme, notes, trình chiếu, autosave localStorage, import/export JSON.
+- studio-export.ts: PowerPoint và Word export trên trình duyệt, chữ/native shapes chỉnh sửa được.
+- PptxGenJS browser bundle public/vendor dùng loader (không import runtime Node fs trên client).
+  scripts/sync-office-vendor.mjs chạy postinstall/prebuild. License MIT đi kèm.
+- App menu Tạo slide & Word, route /studio có auth và /demo/studio không cần login khi development.
+- Bổ sung studio.css; pptxgenjs 4.0.0, docx 9.19.0 và override image-size >=2.4.0.
+  Sau override npm install báo 0 vulnerabilities (chưa audit cuối lượt).
+
+### Kiểm tra đã chạy
+- Browser đã tải thành công cả 26 mẫu (18 pptx + 8 docx) vào .playwright-mcp/studio-presets.
+- Tệp studio-test.pptx/docx: ZIP/XML hợp lệ; PPTX 5 slide, text tiếng Việt native;
+  DOCX đoạn văn chỉnh sửa được. vp.pptx_kiem PASS.
+- Test mobile đã đi qua: lọc Word (8 mẫu), search CV, sửa title/body,
+  add/duplicate/reorder/delete, theme/font, image upload, xuất Word có ảnh.
+- Test mobile dừng ở locator Trình chiếu có 2 nút cùng tên; đây là lỗi selector test,
+  chưa có bằng chứng lỗi ứng dụng. Sửa dùng .first() hoặc getByLabel('Trình chiếu').
+- Typecheck đã pass trước chỉnh sửa schema/loader mới nhất; lint có lỗi biến `module`
+  và đã đổi thành `exporter`, chưa chạy lại lint cuối. Chưa production build cuối.
+- Renderer DOCX bundled thất bại vì không có LibreOffice soffice.exe. Không khẳng định
+  đã render Word/PowerPoint thực tế. Đã xem SVG/browser screenshots.
+
+### Việc tiếp theo, không làm lại từ đầu
+1. Chạy typecheck/lint/build; sửa nếu lỗi.
+2. Tiếp tục test trình chiếu (chọn nút đầu), draft persistence/import và image PPTX export.
+3. Đọc ZIP/XML của tất cả mẫu và image exports, kiểm notes/images/slide count.
+4. Nếu có renderer Office phù hợp thì render để kiểm layout thật; nếu không ghi rõ giới hạn.
+5. Cập nhật README mô tả Studio; mở /demo/studio cho người dùng.
+
+### Phạm vi hiện tại
+- Công cụ biên tập từ mẫu, chưa có AI viết nội dung; ảnh do khách chọn từ thiết bị.
+- Lưu nháp một dự án trên trình duyệt; chưa cloud sync, cộng tác hoặc đọc PPTX/DOCX có sẵn.
+- Không thay đổi các phần MOBA, tài chính hay Auth trong lượt Studio.
+
+Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh báo) sau các chỉnh sửa mới nhất. Production build và các bước kiểm thử còn lại phía trên chưa chạy.
+
+
+## 23/12/2026 — Hoàn thiện & Nâng cấp saigondualuoi Studio (Tạo slide & Word)
+
+### Đã triển khai
+- `src/lib/studio-model.ts`: Mở rộng lên 12 bảng màu, 8 phong cách thiết kế (`minimal`, `split`, `editorial`, `bold`, `modern`, `creative`, `executive`, `visual`), 5 phông chữ, 10 bố cục (`cover`, `toc`, `bullets`, `columns`, `comparison`, `process`, `timeline`, `quote`, `image`, `closing`), danh mục 6 ảnh mẫu cục bộ từ `public/photos/` (nguồn/giấy phép tại `public/photos/SOURCES.md`), schema Zod giữ tương thích ngược với bản nháp cũ và hàm `applyTemplateDesignKeepingContent`.
+- `src/lib/studio-layout.ts` & `src/components/studio/slide-preview.tsx`: Dùng chung một mô hình scene cho SVG xem trước và xuất PPTX native; hỗ trợ hình chữ nhật bo góc, viền, căn lề văn bản, phân tích 2 vế So sánh (`parseComparisonSides`), phát hiện tràn khung và `validateProjectScenes`.
+- `src/lib/studio-templates.ts`: Mở rộng từ 26 lên **64 mẫu** (44 mẫu PowerPoint + 20 mẫu Word) phủ 10 nhóm chủ đề và 7 phong cách, không dùng số liệu/đánh giá giả hay ảnh AI.
+- `src/lib/studio-generator.ts`: Bộ phân tích nội dung tiếng Việt chạy hoàn toàn cục bộ (không cần API AI, không gắn nhãn AI): tách tiêu đề/đoạn văn/bullet/so sánh `---`/quy trình/lộ trình, chọn bố cục đa dạng, tự chia trang không ép chữ nhỏ và không mất nội dung, chế độ đề cương khi chỉ có chủ đề, xử lý xung đột giới hạn số trang và hàm `splitOverflowingSlide` cho trình chỉnh sửa.
+- `src/lib/studio-export.ts`: Xuất `.pptx` (chữ native `vi-VN`, hình khối `rect`/`roundRect`/`ellipse`, ảnh tải lên + `/photos/`, speaker notes) và `.docx` (Heading 1/2, danh sách, quy trình đánh số, blockquote, ảnh giữ tỷ lệ, không đưa speaker notes vào nội dung chính), tên tệp an toàn.
+- `src/components/studio/studio-quick-create.tsx`, `src/components/studio/document-studio.tsx`, `src/app/studio.css`: Khu Tạo nhanh nổi bật đầu Studio, thư viện 64 mẫu kèm bộ lọc + modal Xem trước từng trang, trình chỉnh sửa đầy đủ với hộp thoại xác nhận khi ghi đè/xóa, nút tự tách slide tràn, đổi phong cách giữ nguyên nội dung, cảnh báo đầy `localStorage`, trình chiếu chuột/phím/vuốt và giao diện responsive desktop/mobile sáng/tối.
+
+### Kết quả kiểm thử thực tế
+- Kiểm tra tự động 64 mẫu + bộ phân tích nội dung (`verify-studio.ts`): **PASS** (64/64 mẫu hợp lệ schema, 0 cảnh báo tràn chữ trên toàn bộ 64 mẫu, phủ 10/10 nhóm chủ đề, 7/7 phong cách, 10/10 bố cục; kiểm tra hồi quy không mất dòng cuối trước tiêu đề đánh số PASS).
+- Playwright Chromium E2E trên `http://127.0.0.1:3000/demo/studio` (`e2e_studio.py`): **39/39 PASS, 0 lỗi console, 0 pageerror**:
+  - Quick Create: rỗng, chỉ có chủ đề → tạo đề cương, nội dung dài vượt giới hạn trang → tăng trang giữ đủ nội dung.
+  - Gallery 64 mẫu, lọc chủ đề, modal Xem trước chuyển slide.
+  - Editor: thêm/nhân đôi/sắp xếp/xóa có xác nhận, đổi phong cách giữ nguyên 100% nội dung, upload ảnh PNG + chặn tệp sai định dạng, thêm speaker notes.
+  - Presentation mode: mở bằng nút `Trình chiếu`, phím mũi tên & `Esc`.
+  - Lưu nháp `localStorage`, tải lại trang khôi phục đầy đủ, mô phỏng `QuotaExceededError` hiện banner cảnh báo rõ, xuất và nhập lại JSON.
+  - Xuất thật `.pptx` và `.docx` (cả bài tạo từ nội dung có ảnh tải lên và mẫu nhiều ảnh `/photos/`): kiểm ZIP/XML hợp lệ, đúng số slide, chữ tiếng Việt native chỉnh sửa được, có ảnh nhúng trong `ppt/media/` và `word/media/`, speaker notes có trong `ppt/notesSlides/` và **không** xuất hiện trong `word/document.xml`.
+  - Mobile `390×844` (Gallery/Quick Create, Editor, Presentation): 0 tràn ngang; Dark mode hoạt động tốt.
+- Render kiểm tra trực quan bằng Office thật:
+  - **Microsoft PowerPoint (Office16 COM)**: Đã render trực tiếp 12 slide PNG (6 slide bài tạo từ nội dung + 6 slide mẫu nhiều ảnh), kiểm tra bằng mắt: chữ tiếng Việt sắc nét, thẻ quy trình/lộ trình/ảnh/bìa cân đối, không bị tràn khung. Đã phát hiện và sửa 1 lỗi biên tách dòng trước tiêu đề đánh số qua lần kiểm tra này, sau đó chạy lại toàn bộ kiểm thử PASS.
+  - **Microsoft Word / LibreOffice**: Máy không có `soffice.exe` và Word COM bị treo khi mở ở chế độ nền (nhiều khả năng chờ hộp thoại đầu tiên của Office), nên **chưa render hình ảnh trực quan từ Word**; `.docx` mới xác minh qua cấu trúc ZIP/XML, nội dung tiếng Việt và media nhúng.
+- Kiểm tra mã nguồn & bảo mật: `npm.cmd audit --omit=dev` báo **0 vulnerabilities**; không thêm dependency mới; `typecheck`, `lint` và `next build` production được chạy nghiệm thu cuối lượt.
+
+### Hạn chế còn lại
+- Chưa có đồng bộ đám mây, cộng tác nhiều người hoặc nhập tệp `.pptx`/`.docx` có sẵn.
+- Chưa render hình ảnh trực quan tệp `.docx` bằng Microsoft Word/LibreOffice.
+- Các phần Auth/Supabase/MOBA giữ nguyên ngoài phạm vi lượt này.
+
+
+## 23/12/2026 (Lượt 2) — Kiểm toán toàn nền tảng, Bảng thiếu sót 5 cột, Gia cố Mạng xã hội & Nâng cấp Văn phòng Studio
+
+### Đã triển khai
+- **Tài liệu chuẩn hóa & lộ trình:** Tạo `docs/PROJECT_ROADMAP_AND_QA.md` gồm đánh giá hiện trạng thực tế 8 nhóm A–H, bảng quản lý thiếu sót 5 cột (`CORE-001`..`LEGAL-001`), chuẩn QA 6 nhóm và lộ trình 10 giai đoạn cho mô hình `saigondualuoi — SOCIAL • CREATIVE • CONNECT`.
+- **Gia cố nền tảng & Mạng xã hội (`CORE-002`, `FEED-001`, `FEED-002`, `CHAT-001`, `NOTIF-001`):**
+  - `src/app/error.tsx` & `src/app/(app)/error.tsx`: bỏ hướng dẫn kỹ thuật/Supabase khỏi trang lỗi khách hàng.
+  - `src/app/actions/posts.ts`: xử lý idempotent cho `toggleLikeAction`/`toggleBookmarkAction` (chống lỗi trùng `23505` khi bấm liên tục) và chặn gửi trùng bình luận trong 5 giây ở server.
+  - `src/components/posts/post-content.tsx`, `post-card.tsx`, `post-composer.tsx`, `comments-section.tsx`: hiển thị `#hashtag` và liên kết `https://` an toàn (không dùng `dangerouslySetInnerHTML`), khóa double-submit và bắt lỗi mất mạng/ngoại tuyến.
+  - `src/components/messages/chat-room.tsx`: thêm tìm kiếm tin nhắn trong hội thoại, chống gửi trùng, bắt lỗi mạng và công khai rõ chưa áp dụng mã hóa đầu cuối (E2EE).
+  - `src/app/actions/notifications.ts` & `src/components/notifications/notification-list.tsx`: thêm bộ lọc (`Tất cả`, `Chưa đọc`, `Kết bạn`, `Tương tác`) và xóa thông báo theo chủ sở hữu.
+  - `src/components/demo/demo-workspace.tsx`: đồng bộ tìm kiếm & lọc hashtag bảng tin, ghim/sửa/xóa bài có xác nhận, tìm kiếm tin nhắn + ghi chú bảo mật, lọc & xóa thông báo trên `/demo/*`.
+- **Nâng cấp Studio văn phòng (`STUDIO-001`):**
+  - Thêm bố cục thứ 11 **Bảng dữ liệu (`table`)** trong `studio-model.ts`, `studio-layout.ts`, `slide-preview.tsx`, `studio-generator.ts` (tự nhận diện bảng ngăn bằng `|`) và `studio-export.ts` (xuất bảng native `<a:tbl>` chỉnh sửa được trong PowerPoint và `<w:tbl>` chỉnh sửa được trong Word).
+  - Thêm **ẩn/hiện trang** (tự bỏ qua khi trình chiếu và khi xuất PPTX/DOCX), **kéo thả sắp xếp trang**, **Tìm kiếm & Thay thế** toàn tài liệu, **Lịch sử phiên bản cục bộ** (tối đa 8 mốc + khôi phục có xác nhận) và **In / Lưu PDF** với CSS `@media print`.
+
+### Kết quả kiểm thử thực tế
+- `verify-studio.ts`: **PASS** (64/64 mẫu hợp lệ, 0 tràn chữ).
+- `e2e_platform.py` (Playwright Chromium): **27/27 PASS, 0 lỗi console, 0 pageerror** trên `/demo/feed`, `/demo/messages`, `/demo/notifications`, `/demo/studio` (bao gồm mobile `390×844` 0 tràn ngang, bảng native `<a:tbl>` trong `.pptx` và `<w:tbl>` trong `.docx`, bỏ qua slide ẩn khi trình chiếu & xuất, Tìm & Thay thế, Lịch sử phiên bản).
+- Render kiểm chứng **Microsoft PowerPoint (Office16)**: **PASS** — đã render ảnh slide bảng native (`table-verified.pptx`) và kiểm tra trực quan.
+- Nghiệm thu cuối lượt: `typecheck` PASS, `lint` PASS, `next build` production PASS.
+
+
+## 24/12/2026 — Đợt 1: Vá lỗi bảo mật Database/RLS (Migration 003) & Auth
+
+### Đã triển khai
+- **`supabase/migrations/20261224000300_security_fixes.sql`** (chạy sau 001 và 002 trên Supabase SQL Editor):
+  1. `posts_select`: cho `author_id = auth.uid()` đọc trực tiếp bài của mình để không chặn `INSERT ... RETURNING id`.
+  2. Thu hồi quyền `PUBLIC`/`anon` và giới hạn người trong cuộc (`auth.uid()`) cho các hàm phụ trợ `are_friends`, `blocked_between`, `is_admin`, `can_view_post`, `is_conversation_member`, `can_send_message`.
+  3. `blocks_select`: chỉ cho `blocker_id = auth.uid()` đọc (không lộ ai đã chặn mình).
+  4. Bổ sung policy `DELETE` và `GRANT DELETE` trên `notifications` cho chủ thông báo; cập nhật `deleteNotificationAction` xác nhận số dòng xóa thực tế.
+  5. Chuyển sang phân quyền ghi theo từng cột (`column-level GRANT`) trên toàn bộ bảng nghiệp vụ để chặn client tự đặt `created_at`, `updated_at`, `status` báo cáo hoặc `is_admin`; bỏ `updated_at` do client gửi trong `posts.ts`, `friends.ts`, `profile.ts` (để trigger DB tự gán).
+  6. Ràng buộc `post_media.storage_path` khớp `post_id` (và `messages.image_path` khớp `conversation_id`), chặn `..` path traversal; đính kèm mẫu câu lệnh `profiles_image_urls` cần điền `<PROJECT_REF>` khi chạy trên project thật.
+- **Vá đăng nhập (`src/lib/auth-security.ts`, `src/app/actions/auth.ts`):**
+  - Chặn open redirect kiểu `?next=/..//trang-la` (kiểm tra cả chuỗi gốc và `url.pathname` sau chuẩn hóa).
+  - Rate limit theo `IP + email` (ưu tiên header `x-nf-client-connection-ip` của Netlify, kèm ngưỡng tổng theo IP) để hạn chế kẻ tấn công khóa tài khoản người khác.
+  - Khi bộ đếm đạt 10.000 mục, xóa mục cũ nhất thay vì từ chối toàn bộ người dùng mới.
+- **Mở rộng `scripts/check-rls.mjs`:** bổ sung phép thử đăng bài bằng tài khoản thường có `RETURNING id`, thử tự đặt `created_at`, thử `post_media` trỏ sai thư mục, gọi `are_friends` khi chưa đăng nhập và từ người ngoài cuộc, kiểm tra bảng `blocks` từ phía người bị chặn và xóa thông báo thật.
+- Đóng gói lại `saigondualuoi-handoff.zip` (gồm cả `netlify.toml` và toàn bộ bản vá Đợt 1).
+
+### Trạng thái kiểm thử Đợt 1
+- Unit check `verify-auth-security.ts`: **PASS** (13/13 kiểm tra open redirect, header IP Netlify, eviction 10.000 mục và cô lập IP).
+- `typecheck`, `lint`, `next build`: chạy nghiệm thu cuối sau bản vá.
+- **Chưa chạy live trên Supabase thật:** migration 003 và `npm run check:rls` cần chạy ngay khi mở project Supabase thử ở Đợt 2.

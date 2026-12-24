@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-label="Minh họa Sài Gòn bên sông lúc hoàng hôn">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#939cdb"/><stop offset=".65" stop-color="#f7bbaf"/><stop offset="1" stop-color="#ffe5b7"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#b5a6ca"/><stop offset="1" stop-color="#454e89"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v600H0z"/>
+  <circle cx="730" cy="230" r="75" fill="#fff0c4"/>
+  <g fill="#fff" opacity=".3"><rect x="90" y="95" width="210" height="9" rx="4"/><rect x="600" y="75" width="200" height="7" rx="3"/><rect x="170" y="118" width="280" height="6" rx="3"/></g>
+  <path fill="#8c8aab" d="M0 380V280h45v35h25v-80h65v105h30v-65h45v55h30v-120h55v140h25V190h35v180h25V260h60v90h30V215h55v140h35v-75h60v80h35V250h60v100h30V290h45v65h25V230h55v125h20v-45h60v65h40v-90h55v80h60v235H0z"/>
+  <g fill="#484c70"><path d="M0 400V335h55v50h35V285h75v100h35V310h65v80h50V275h55v115h35V180h55v210h35V310h55v80h35V270h75v120h40V325h80v65h35V285h80v100h40V325h80v70h50V300h70v300H0z"/><path d="M413 180v-35h35v35zm10-35v-32h13v32z"/></g>
+  <g stroke="#f9d3a5" stroke-width="4" opacity=".6"><path d="M104 305h44m-44 15h44m-44 15h44m-44 15h44M420 208h23m-23 17h23m-23 17h23m-23 17h23m-23 17h23m-23 17h23m-23 17h23m-23 17h23M590 292h45m-45 18h45m-45 18h45m-45 18h45M790 310h45m-45 20h45m-45 20h45"/></g>
+  <path fill="url(#water)" d="M0 400h1000v200H0z"/>
+  <g stroke="#e4c7bb" opacity=".45" stroke-linecap="round"><path stroke-width="4" d="M590 435h230M480 470h290M630 510h260M450 555h270M60 448h190M120 525h230"/><path stroke-width="2" d="M100 475h230M710 465h200M70 565h160M580 580h300"/></g>
+  <path d="m280 465 120 0-20 18h-83z" fill="#303752"/><path d="M343 465v-40h6v40" fill="#303752"/><path d="m349 425 33 34h-33z" fill="#fff3d7"/>
+  <text x="50" y="65" font-family="sans-serif" font-size="20" fill="#fff" letter-spacing="5">SÀI GÒN, MỘT CHIỀU ÊM</text>
+</svg>
