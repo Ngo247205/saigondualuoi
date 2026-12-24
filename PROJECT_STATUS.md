@@ -420,3 +420,9 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
     - Tách tông màu riêng cho `/music` và `/producer` (**Cực Quang Lam Ngọc – Thiên Thanh – San Hô Hoàng Hôn – Ánh Trăng**), sóng cực quang 60fps phản ứng trực tiếp theo Web Audio `AnalyserNode` + đổi sắc đồng cảm theo từng hợp âm + vòng gợn sóng trên ô nhịp đang phát.
     - Bổ sung xuất **FL Studio 21+ Piano Roll Script (`.pyscript`)**, **Nối Web MIDI Live** (qua `loopMIDI` → FL Studio) và hướng dẫn 3 cách đưa vào FL Studio ngay trong UI.
     - Kiểm thử live trên `https://saigondualuoi.vercel.app/music` và `/producer` qua Chrome: **PASS, 0 lỗi console ứng dụng**.
+- **Nâng cấp toàn trang Kính Cực Quang, Đàn Piano 3D Bay Bổng & Trình phát Tham Chiếu (`/producer` — Lượt 10):**
+  - `src/app/motion.css`, `src/components/producer/producer-studio.tsx`:
+    - Đồng bộ toàn bộ các khung phía dưới trên `/producer` sang nền kính mờ Cực Quang (`.aurora-glass-panel`) tự chuyển sắc theo màu hợp âm (`--p-c1`, `--p-c2`, `--p-c3`) và gỡ bỏ các nút tím còn sót lại trong trang Producer.
+    - Nâng cấp khu FL Studio Piano Roll & Bàn phím thành sân khấu `.aurora-piano-stage` bay bổng: tia quét nhịp trực tiếp (`.fl-playhead-beam`), bàn phím Piano 3D phím trắng/đen xếp lớp chân thực, cột sáng cực quang dâng lên từ phím đang phát (`.piano-key-beam`), hiệu ứng nốt `♪`/`✦` bay lên khi chạm phím (`.piano-spark-orb`), và chế độ **Đánh phím máy tính `A–K` (`A W S E D F T G Y H U J K`)** giống FL Studio.
+    - Bổ sung **Gõ nhịp BPM (Tap Tempo)**, **Trình phát tham chiếu hợp pháp** (nhúng chính chủ YouTube / Spotify / SoundCloud ngay cạnh Piano Roll để nghe bắt hợp âm) và **Nạp từ URL tệp trực tiếp hợp pháp** (`.mp3`/`.wav`/`.mp4`/`.webm`) trong Tab Tách Vocal / Beat; giữ rõ ranh giới bản quyền (không làm công cụ rip MP3 từ YouTube/Spotify).
+    - Kiểm tra chất lượng: `npm.cmd run typecheck` PASS, `npm.cmd run lint` PASS (0 lỗi, 0 cảnh báo), `npm.cmd run build` PASS (30/30 route).

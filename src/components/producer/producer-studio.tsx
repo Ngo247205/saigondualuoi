@@ -12,7 +12,9 @@ import {
   FileText,
   HelpCircle,
   Info,
+  Keyboard,
   Layers,
+  Link2,
   Mic,
   Music2,
   Pause,
@@ -33,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuroraVisualizer } from "@/components/producer/aurora-visualizer";
+import { parseMusicLink, type MusicEmbed } from "@/lib/music-links";
 import {
   analyzeAudioBuffer,
   CHORD_PRESETS,
@@ -74,6 +77,25 @@ const PATTERN_LABELS: Record<RhythmPattern, string> = {
 };
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+
+// Typing-keyboard-to-piano mapping (FL Studio style: A W S E D F T G Y H U J K)
+const KEYBOARD_MIDI_MAP: Record<string, number> = {
+  a: 60, // C4 (FL C5)
+  w: 61,
+  s: 62,
+  e: 63,
+  d: 64,
+  f: 65,
+  t: 66,
+  g: 67,
+  y: 68,
+  h: 69,
+  u: 70,
+  j: 71,
+  k: 72,
+  o: 73,
+  l: 74,
+};
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -127,6 +149,15 @@ export function ProducerStudio() {
   const [showFlGuide, setShowFlGuide] = React.useState(false);
   const [midiOutName, setMidiOutName] = React.useState<string | null>(null);
   const [activeAnalyser, setActiveAnalyser] = React.useState<AnalyserNode | null>(null);
+  const [typingPiano, setTypingPiano] = React.useState(false);
+  const [manualPressedMidi, setManualPressedMidi] = React.useState<number | null>(null);
+  const [sparkPulse, setSparkPulse] = React.useState<{ midi: number; seq: number } | null>(null);
+  const [refLinkInput, setRefLinkInput] = React.useState("");
+  const [refEmbed, setRefEmbed] = React.useState<MusicEmbed | null>(null);
+  const [refLinkError, setRefLinkError] = React.useState("");
+  const [directUrlInput, setDirectUrlInput] = React.useState("");
+  const [loadingDirectUrl, setLoadingDirectUrl] = React.useState(false);
+  const tapTimesRef = React.useRef<number[]>([]);
 
   const chordAudioCtxRef = React.useRef<AudioContext | null>(null);
   const chordAnalyserRef = React.useRef<AnalyserNode | null>(null);
@@ -639,21 +670,125 @@ export function ProducerStudio() {
   };
 
   // Piano Roll pitch range: C3 (48) .. B5 (83)
-  const activeMidiSet = React.useMemo(
-    () => new Set(selectedBar ? getChordMidiNotes(selectedBar) : []),
-    [selectedBar],
-  );
-  const pianoKeys = React.useMemo(() => {
-    const keys: number[] = [];
-    for (let m = 48; m <= 79; m += 1) keys.push(m);
-    return keys;
+  const activeMidiSet = React.useMemo(() => {
+    const s = new Set(selectedBar ? getChordMidiNotes(selectedBar) : []);
+    if (manualPressedMidi !== null) s.add(manualPressedMidi);
+    return s;
+  }, [selectedBar, manualPressedMidi]);
+
+  const { whiteKeys, blackKeys } = React.useMemo(() => {
+    const whites: number[] = [];
+    const blacks: { midi: number; leftPct: number }[] = [];
+    for (let m = 48; m <= 79; m += 1) {
+      if (!BLACK_PCS.has(m % 12)) whites.push(m);
+    }
+    const totalWhites = whites.length;
+    let whiteIdx = 0;
+    for (let m = 48; m <= 79; m += 1) {
+      if (!BLACK_PCS.has(m % 12)) {
+        whiteIdx += 1;
+      } else {
+        blacks.push({ midi: m, leftPct: (whiteIdx / totalWhites) * 100 });
+      }
+    }
+    return { whiteKeys: whites, blackKeys: blacks };
   }, []);
+
+  const triggerPianoKey = React.useCallback(
+    (midi: number) => {
+      playNote(midi, 0.78, 0.16);
+      setManualPressedMidi(midi);
+      setSparkPulse({ midi, seq: Date.now() });
+      window.setTimeout(() => {
+        setManualPressedMidi((cur) => (cur === midi ? null : cur));
+      }, 360);
+    },
+    [playNote],
+  );
+
+  // Optional FL-Studio-style Typing Keyboard to Piano
+  React.useEffect(() => {
+    if (!typingPiano) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const midi = KEYBOARD_MIDI_MAP[event.key.toLowerCase()];
+      if (midi) {
+        event.preventDefault();
+        triggerPianoKey(midi);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [typingPiano, triggerPianoKey]);
+
+  const handleTapTempo = () => {
+    const now = performance.now();
+    const recent = tapTimesRef.current.filter((t) => now - t < 2500);
+    recent.push(now);
+    tapTimesRef.current = recent.slice(-6);
+    if (recent.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < recent.length; i += 1) sum += recent[i] - recent[i - 1];
+      const avgMs = sum / (recent.length - 1);
+      const nextBpm = Math.max(60, Math.min(180, Math.round(60000 / avgMs)));
+      setBpm(nextBpm);
+    }
+  };
+
+  const handleOpenReferenceLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseMusicLink(refLinkInput);
+    if (!parsed) {
+      setRefLinkError("Dán liên kết HTTPS hợp lệ từ YouTube, Spotify hoặc SoundCloud.");
+      return;
+    }
+    setRefEmbed(parsed);
+    setRefLinkError("");
+    toast.success(`Đã mở trình phát ${parsed.provider} tham chiếu — dùng nút Gõ nhịp BPM để khớp nhịp FL Studio!`);
+  };
+
+  const handleLoadDirectAudioUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = directUrlInput.trim();
+    if (!/^https:\/\/.+\.(mp3|wav|ogg|m4a|webm|mp4)(\?.*)?$/i.test(raw)) {
+      toast.error("Nhập URL HTTPS trực tiếp tới tệp .mp3, .wav, .ogg, .m4a, .mp4 hoặc .webm có cho phép tải.");
+      return;
+    }
+    setLoadingDirectUrl(true);
+    try {
+      const res = await fetch(raw);
+      if (!res.ok) throw new Error("fetch_failed");
+      const blob = await res.blob();
+      if (blob.size > 60 * 1024 * 1024) {
+        toast.error("Tệp vượt quá giới hạn 60 MB.");
+        return;
+      }
+      const fname = raw.split("/").pop()?.split("?")[0] || "audio-from-url.mp3";
+      const file = new File([blob], fname, { type: blob.type || "audio/mpeg" });
+      await handleLoadVocalFile(file);
+    } catch {
+      toast.error("Không tải được URL này (máy chủ nguồn chặn CORS hoặc link không trực tiếp). Hãy tải tệp từ máy lên!");
+    } finally {
+      setLoadingDirectUrl(false);
+    }
+  };
 
   // Synesthetic Aurora color shifts smoothly with active chord root!
   const activeAurora = getPitchAurora(selectedBar?.root ?? 0);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-12">
+    <div
+      className="producer-aurora-root mx-auto w-full max-w-6xl space-y-6 pb-12"
+      style={
+        {
+          "--p-c1": activeAurora.primary,
+          "--p-c2": activeAurora.secondary,
+          "--p-c3": activeAurora.nebula,
+        } as React.CSSProperties
+      }
+    >
       {/* Hidden file inputs */}
       <input
         ref={chordFileInputRef}
@@ -762,21 +897,25 @@ export function ProducerStudio() {
          ===================================================================== */}
       {activeTab === "chords" && (
         <div className="space-y-6">
-          {/* Quick Presets + Audio Analyzer Upload Bar */}
-          <section className="rounded-3xl border bg-card p-5 shadow-sm">
+          {/* Quick Presets + Audio Analyzer Upload Bar (Aurora Glass Panel) */}
+          <section className="aurora-glass-panel p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-bold">
-                  <AudioWaveform className="h-5 w-5 text-emerald-500" aria-hidden="true" />
-                  Bước 1: Nạp nhạc để dò hợp âm tự động hoặc chọn vòng hợp âm Producer
+                  <AudioWaveform className="h-5 w-5" style={{ color: activeAurora.primary }} aria-hidden="true" />
+                  Bước 1: Nạp nhạc / video dò hợp âm tự động hoặc chọn vòng hợp âm Producer
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Hỗ trợ MP3, WAV, OGG, M4A và file video cục bộ MP4/WEBM (tự trích âm thanh, xử lý 100% cục bộ trên máy bạn).
+                  Hỗ trợ MP3, WAV, OGG, M4A và file video cục bộ MP4/WEBM (tự trích âm thanh, xử lý 100% trên máy bạn).
                 </p>
               </div>
               <Button
                 type="button"
-                variant="gradient"
+                className="text-slate-950 shadow-lg hover:brightness-105"
+                style={{
+                  background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                  boxShadow: `0 10px 26px -8px ${activeAurora.primary}88`,
+                }}
                 disabled={analyzingAudio}
                 onClick={() => chordFileInputRef.current?.click()}
               >
@@ -791,7 +930,7 @@ export function ProducerStudio() {
                   key={preset.id}
                   type="button"
                   onClick={() => applyPreset(preset.id)}
-                  className="btn-luminous rounded-xl border bg-muted/40 px-3 py-2 text-left text-xs transition hover:border-emerald-500/50 hover:bg-emerald-500/10"
+                  className="btn-luminous rounded-xl border border-teal-500/20 bg-background/55 px-3 py-2 text-left text-xs backdrop-blur transition hover:border-teal-400/60 hover:bg-teal-500/10"
                 >
                   <strong className="block text-foreground">{preset.name}</strong>
                   <span className="text-[11px] text-muted-foreground">
@@ -802,8 +941,8 @@ export function ProducerStudio() {
             </div>
           </section>
 
-          {/* Controls + Export MIDI to FL Studio */}
-          <section className="rounded-3xl border bg-card p-5 shadow-sm">
+          {/* Controls + Export MIDI to FL Studio (Aurora Glass Panel) */}
+          <section className="aurora-glass-panel p-5">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
               <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1">
@@ -879,7 +1018,14 @@ export function ProducerStudio() {
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" variant="default" onClick={togglePlayProgression}>
+                <Button
+                  type="button"
+                  className="text-slate-950 shadow-md hover:brightness-105"
+                  style={{
+                    background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                  }}
+                  onClick={togglePlayProgression}
+                >
                   {isPlayingChords ? (
                     <>
                       <Square className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -891,6 +1037,9 @@ export function ProducerStudio() {
                       Nghe vòng hợp âm
                     </>
                   )}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={handleTapTempo}>
+                  Gõ nhịp BPM ({bpm})
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={addBar}>
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1045,15 +1194,15 @@ export function ProducerStudio() {
               </div>
             </div>
 
-            {/* Selected Bar Editor + FL Studio Piano Roll Visualizer */}
+            {/* Selected Bar Editor + Ethereal 3D Floating FL Studio Piano Stage */}
             {selectedBar ? (
               <div className="mt-6 grid gap-5 lg:grid-cols-12">
-                {/* Left: Chord Inspector */}
-                <div className="space-y-4 rounded-2xl border bg-muted/20 p-4 lg:col-span-5">
+                {/* Left: Aurora Synesthetic Chord Inspector */}
+                <div className="aurora-glass-panel space-y-4 p-4 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold">
                       Sửa Bar {String(safeSelectedIdx + 1).padStart(2, "0")}:{" "}
-                      <span className="text-primary">
+                      <span style={{ color: activeAurora.primary }}>
                         {formatChordName(selectedBar.root, selectedBar.quality)}
                       </span>
                     </h3>
@@ -1081,23 +1230,35 @@ export function ProducerStudio() {
 
                   <div>
                     <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
-                      Nốt gốc (Root)
+                      Nốt gốc (Root — tự đổi sắc Cực Quang)
                     </span>
                     <div className="grid grid-cols-6 gap-1.5">
-                      {NOTE_NAMES.map((note, pc) => (
-                        <button
-                          key={note}
-                          type="button"
-                          onClick={() => updateSelectedBar({ root: pc })}
-                          className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                            selectedBar.root === pc
-                              ? "bg-primary text-primary-foreground shadow"
-                              : "border bg-card hover:bg-accent"
-                          }`}
-                        >
-                          {note}
-                        </button>
-                      ))}
+                      {NOTE_NAMES.map((note, pc) => {
+                        const noteAura = getPitchAurora(pc);
+                        const isSelected = selectedBar.root === pc;
+                        return (
+                          <button
+                            key={note}
+                            type="button"
+                            onClick={() => updateSelectedBar({ root: pc })}
+                            style={
+                              isSelected
+                                ? {
+                                    background: `linear-gradient(125deg, ${noteAura.primary}, ${noteAura.secondary})`,
+                                    boxShadow: `0 6px 16px -4px ${noteAura.primary}99`,
+                                  }
+                                : undefined
+                            }
+                            className={`rounded-xl py-1.5 text-xs font-extrabold transition ${
+                              isSelected
+                                ? "scale-105 text-slate-950"
+                                : "border border-teal-500/20 bg-background/60 hover:border-teal-400/50 hover:bg-teal-500/10"
+                            }`}
+                          >
+                            {note}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1106,21 +1267,31 @@ export function ProducerStudio() {
                       Loại hợp âm (Quality)
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {ALL_QUALITIES.map((q) => (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => updateSelectedBar({ quality: q })}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                            selectedBar.quality === q
-                              ? "bg-emerald-600 text-white shadow"
-                              : "border bg-card hover:bg-accent"
-                          }`}
-                        >
-                          {NOTE_NAMES[selectedBar.root]}
-                          {QUALITY_LABELS[q] || "maj"}
-                        </button>
-                      ))}
+                      {ALL_QUALITIES.map((q) => {
+                        const isSelected = selectedBar.quality === q;
+                        return (
+                          <button
+                            key={q}
+                            type="button"
+                            onClick={() => updateSelectedBar({ quality: q })}
+                            style={
+                              isSelected
+                                ? {
+                                    background: `linear-gradient(125deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                                  }
+                                : undefined
+                            }
+                            className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+                              isSelected
+                                ? "text-slate-950 shadow"
+                                : "border border-teal-500/20 bg-background/60 hover:border-teal-400/50 hover:bg-teal-500/10"
+                            }`}
+                          >
+                            {NOTE_NAMES[selectedBar.root]}
+                            {QUALITY_LABELS[q] || "maj"}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1130,20 +1301,30 @@ export function ProducerStudio() {
                         Đảo thế (Inversion)
                       </span>
                       <div className="grid grid-cols-3 gap-1">
-                        {([0, 1, 2] as const).map((inv) => (
-                          <button
-                            key={inv}
-                            type="button"
-                            onClick={() => updateSelectedBar({ inversion: inv })}
-                            className={`rounded-lg py-1.5 font-semibold ${
-                              selectedBar.inversion === inv
-                                ? "bg-primary text-primary-foreground"
-                                : "border bg-card hover:bg-accent"
-                            }`}
-                          >
-                            {inv === 0 ? "Gốc" : `Đảo ${inv}`}
-                          </button>
-                        ))}
+                        {([0, 1, 2] as const).map((inv) => {
+                          const isSelected = selectedBar.inversion === inv;
+                          return (
+                            <button
+                              key={inv}
+                              type="button"
+                              onClick={() => updateSelectedBar({ inversion: inv })}
+                              style={
+                                isSelected
+                                  ? {
+                                      background: `linear-gradient(125deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                                    }
+                                  : undefined
+                              }
+                              className={`rounded-xl py-1.5 font-bold transition ${
+                                isSelected
+                                  ? "text-slate-950 shadow"
+                                  : "border border-teal-500/20 bg-background/60 hover:bg-teal-500/10"
+                              }`}
+                            >
+                              {inv === 0 ? "Gốc" : `Đảo ${inv}`}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                     <div>
@@ -1151,54 +1332,95 @@ export function ProducerStudio() {
                         Quãng 8 (Octave)
                       </span>
                       <div className="grid grid-cols-3 gap-1">
-                        {[3, 4, 5].map((oct) => (
-                          <button
-                            key={oct}
-                            type="button"
-                            onClick={() => updateSelectedBar({ octave: oct })}
-                            className={`rounded-lg py-1.5 font-semibold ${
-                              selectedBar.octave === oct
-                                ? "bg-primary text-primary-foreground"
-                                : "border bg-card hover:bg-accent"
-                            }`}
-                          >
-                            Oct {flNotation ? oct + 1 : oct}
-                          </button>
-                        ))}
+                        {[3, 4, 5].map((oct) => {
+                          const isSelected = selectedBar.octave === oct;
+                          return (
+                            <button
+                              key={oct}
+                              type="button"
+                              onClick={() => updateSelectedBar({ octave: oct })}
+                              style={
+                                isSelected
+                                  ? {
+                                      background: `linear-gradient(125deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                                    }
+                                  : undefined
+                              }
+                              className={`rounded-xl py-1.5 font-bold transition ${
+                                isSelected
+                                  ? "text-slate-950 shadow"
+                                  : "border border-teal-500/20 bg-background/60 hover:bg-teal-500/10"
+                              }`}
+                            >
+                              Oct {flNotation ? oct + 1 : oct}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Right: FL Studio Style Piano Roll & Interactive Keyboard */}
-                <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/25 bg-[#1b222a] p-4 text-white lg:col-span-7">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Right: Ethereal 3D Floating FL Studio Piano Roll & Realistic Aurora Keyboard */}
+                <div className="aurora-piano-stage flex flex-col justify-between p-4 text-white lg:col-span-7">
+                  <span className="aurora-float-glyph g1" aria-hidden="true">♪</span>
+                  <span className="aurora-float-glyph g2" aria-hidden="true">♫</span>
+
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Layers className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                      <strong className="text-sm">FL Studio Piano Roll Preview</strong>
+                      <Layers className="h-4 w-4" style={{ color: activeAurora.primary }} aria-hidden="true" />
+                      <strong className="text-sm">FL Studio Aurora Piano Roll</strong>
                     </div>
-                    <span className="font-mono text-xs text-emerald-300">
-                      Nốt vẽ:{" "}
-                      {getChordMidiNotes(selectedBar)
-                        .map((m) => formatMidiNoteName(m, flNotation))
-                        .join(" · ")}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTypingPiano((v) => !v);
+                          toast.info(
+                            !typingPiano
+                              ? "Đã bật đánh đàn bằng bàn phím: dùng phím A W S E D F T G Y H U J K!"
+                              : "Đã tắt đánh đàn bằng bàn phím.",
+                          );
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          typingPiano
+                            ? "border-teal-300 bg-teal-400/25 text-teal-200"
+                            : "border-white/20 bg-white/10 text-sky-100/80 hover:bg-white/20"
+                        }`}
+                      >
+                        <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+                        {typingPiano ? "Phím A-K: BẬT" : "Đánh phím A-K"}
+                      </button>
+                      <span className="font-mono text-xs" style={{ color: activeAurora.primary }}>
+                        {getChordMidiNotes(selectedBar)
+                          .map((m) => formatMidiNoteName(m, flNotation))
+                          .join(" · ")}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Mini FL Studio Green Note Grid */}
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-[#141a21] p-3">
-                    <div className="space-y-1">
+                  {/* Animated FL Studio Note Grid with Live Laser Playhead */}
+                  <div className="relative z-10 mt-3 overflow-x-auto rounded-2xl border border-white/15 bg-slate-950/75 p-3 backdrop-blur">
+                    <div
+                      className="relative space-y-1.5"
+                      style={{ "--bar-duration": `${((60 / bpm) * 4).toFixed(2)}s` } as React.CSSProperties}
+                    >
+                      {isPlayingChords ? <div className="fl-playhead-beam" aria-hidden="true" /> : null}
                       {getChordMidiNotes(selectedBar)
                         .slice()
                         .reverse()
                         .map((midi) => (
                           <div key={midi} className="flex items-center gap-2">
-                            <span className="w-11 shrink-0 rounded bg-white/10 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-slate-200">
+                            <span className="w-11 shrink-0 rounded-lg bg-white/10 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-sky-100">
                               {formatMidiNoteName(midi, flNotation)}
                             </span>
-                            <div className="relative h-6 flex-1 rounded bg-[#1d2630]">
+                            <div className="relative h-6 flex-1 rounded-lg bg-slate-900/90">
                               <div
-                                className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded border border-emerald-200/70 bg-gradient-to-r from-emerald-400 to-teal-300 px-2 font-mono text-[10px] font-extrabold text-slate-950 shadow-sm"
+                                className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded-md border border-white/50 px-2 font-mono text-[10px] font-extrabold text-slate-950 shadow-md"
+                                style={{
+                                  background: `linear-gradient(90deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                                  boxShadow: `0 0 18px ${activeAurora.primary}66`,
+                                }}
                               >
                                 {formatMidiNoteName(midi, flNotation)} · {PATTERN_LABELS[pattern].split(" ")[0]}
                               </div>
@@ -1207,11 +1429,11 @@ export function ProducerStudio() {
                         ))}
                       {includeBass ? (
                         <div className="flex items-center gap-2 pt-1">
-                          <span className="w-11 shrink-0 rounded bg-cyan-500/20 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-cyan-300">
+                          <span className="w-11 shrink-0 rounded-lg bg-cyan-500/20 px-1.5 py-1 text-center font-mono text-[11px] font-bold text-cyan-200">
                             {formatMidiNoteName(Math.max(28, getChordMidiNotes(selectedBar)[0] - 12), flNotation)}
                           </span>
-                          <div className="relative h-6 flex-1 rounded bg-[#1d2630]">
-                            <div className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded border border-cyan-200/60 bg-gradient-to-r from-cyan-400 to-sky-400 px-2 font-mono text-[10px] font-extrabold text-slate-950">
+                          <div className="relative h-6 flex-1 rounded-lg bg-slate-900/90">
+                            <div className="absolute inset-y-0.5 left-1 right-1 flex items-center rounded-md border border-cyan-200/60 bg-gradient-to-r from-cyan-400 to-sky-400 px-2 font-mono text-[10px] font-extrabold text-slate-950 shadow-md shadow-cyan-400/35">
                               BASS ROOT ({formatMidiNoteName(Math.max(28, getChordMidiNotes(selectedBar)[0] - 12), flNotation)})
                             </div>
                           </div>
@@ -1220,40 +1442,112 @@ export function ProducerStudio() {
                     </div>
                   </div>
 
-                  {/* Interactive 2.5-Octave Piano Keyboard */}
-                  <div className="mt-3 overflow-x-auto pb-1">
-                    <div className="flex min-w-[520px] gap-0.5 rounded-xl bg-black/40 p-2">
-                      {pianoKeys.map((midi) => {
-                        const pc = midi % 12;
-                        const isBlack = BLACK_PCS.has(pc);
+                  {/* Realistic Overlapping 3D Aurora Piano with Rising Light Beams */}
+                  <div className="aurora-keyboard-shell relative z-10 mt-2">
+                    <div className="aurora-keyboard-track">
+                      {whiteKeys.map((midi) => {
                         const isPressed = activeMidiSet.has(midi);
+                        const isSpark = sparkPulse?.midi === midi;
                         return (
                           <button
                             key={midi}
                             type="button"
                             title={formatMidiNoteName(midi, flNotation)}
-                            onClick={() => playNote(midi, 0.65, 0.16)}
-                            className={`flex flex-1 flex-col items-center justify-end rounded-b-md pb-1 text-[9px] font-bold transition ${
-                              isPressed
-                                ? "bg-emerald-400 text-slate-950 shadow-md shadow-emerald-400/50"
-                                : isBlack
-                                  ? "h-14 bg-slate-800 text-slate-400 hover:bg-slate-700"
-                                  : "h-20 bg-slate-100 text-slate-700 hover:bg-white"
-                            } ${isPressed ? (isBlack ? "h-14" : "h-20") : ""}`}
+                            onClick={() => triggerPianoKey(midi)}
+                            className={`piano-white-key ${isPressed ? "is-pressed" : ""}`}
                           >
-                            {isPressed || pc === 0 ? formatMidiNoteName(midi, flNotation) : ""}
+                            {isPressed ? <span className="piano-key-beam" aria-hidden="true" /> : null}
+                            {isSpark ? (
+                              <span key={sparkPulse.seq} className="piano-spark-orb" aria-hidden="true">
+                                ♪
+                              </span>
+                            ) : null}
+                            {isPressed || midi % 12 === 0 ? formatMidiNoteName(midi, flNotation) : ""}
+                          </button>
+                        );
+                      })}
+                      {blackKeys.map(({ midi, leftPct }) => {
+                        const isPressed = activeMidiSet.has(midi);
+                        const isSpark = sparkPulse?.midi === midi;
+                        return (
+                          <button
+                            key={midi}
+                            type="button"
+                            title={formatMidiNoteName(midi, flNotation)}
+                            style={{ left: `${leftPct}%` }}
+                            onClick={() => triggerPianoKey(midi)}
+                            className={`piano-black-key ${isPressed ? "is-pressed" : ""}`}
+                          >
+                            {isPressed ? <span className="piano-key-beam" aria-hidden="true" /> : null}
+                            {isSpark ? (
+                              <span key={sparkPulse.seq} className="piano-spark-orb" aria-hidden="true">
+                                ✦
+                              </span>
+                            ) : null}
+                            {isPressed ? NOTE_NAMES[midi % 12] : ""}
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  <p className="mt-2 text-[11px] text-slate-400">
-                    Mẹo FL Studio: bấm <strong>Xuất MIDI (.mid)</strong> → kéo thẳng file vừa tải vào
-                    kênh Piano/Synth (FL Keys, Flex, Serum…) trong FL Studio → chọn <em>Accept</em> để
-                    nạp đúng BPM và toàn bộ nốt hợp âm.
+                  <p className="relative z-10 mt-2.5 text-[11px] text-sky-200/75">
+                    Bấm trực tiếp phím đàn (hoặc bật <strong>Đánh phím A-K</strong>) để nghe nốt &
+                    xem tia cực quang bay lên — bấm <strong>Xuất MIDI (.mid)</strong> kéo thẳng vào FL Studio.
                   </p>
                 </div>
+              </div>
+            ) : null}
+          </section>
+
+          {/* Reference Link Player (YouTube / Spotify / SoundCloud) side-by-side with Chord Builder */}
+          <section className="aurora-glass-panel p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold">
+                  <Link2 className="h-5 w-5" style={{ color: activeAurora.primary }} aria-hidden="true" />
+                  Nghe mẫu từ YouTube / Spotify / SoundCloud để bắt nhịp & vẽ hợp âm song song
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Dán link bài hát tham chiếu (trình phát chính thức hợp pháp) rồi bấm{" "}
+                  <strong>Gõ nhịp BPM</strong> và vẽ vòng hợp âm ngay bên trên để xuất sang FL Studio.
+                </p>
+              </div>
+            </div>
+            <form onSubmit={handleOpenReferenceLink} className="mt-3 flex flex-wrap gap-2">
+              <Input
+                value={refLinkInput}
+                onChange={(e) => setRefLinkInput(e.target.value)}
+                placeholder="Dán link YouTube, Spotify hoặc SoundCloud (https://...)"
+                className="min-w-0 flex-1 basis-64"
+              />
+              <Button
+                type="submit"
+                className="text-slate-950 hover:brightness-105"
+                style={{
+                  background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                }}
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Mở phát tham chiếu
+              </Button>
+            </form>
+            {refLinkError ? <p className="mt-2 text-xs text-destructive">{refLinkError}</p> : null}
+            {refEmbed ? (
+              <div className="mt-4 space-y-2">
+                <iframe
+                  key={refEmbed.src}
+                  title={`Trình phát tham chiếu ${refEmbed.provider}`}
+                  src={refEmbed.src}
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className={`w-full rounded-2xl border-0 ${refEmbed.provider === "YouTube" ? "aspect-video max-h-[340px]" : "h-[152px]"}`}
+                />
+                <Button type="button" variant="ghost" size="sm" onClick={() => setRefEmbed(null)}>
+                  Đóng trình phát tham chiếu
+                </Button>
               </div>
             ) : null}
           </section>
@@ -1265,30 +1559,47 @@ export function ProducerStudio() {
          ===================================================================== */}
       {activeTab === "vocal" && (
         <div className="space-y-5">
-          <section className="rounded-3xl border bg-card p-6 shadow-sm">
+          <section className="aurora-glass-panel p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-2xl space-y-1.5">
                 <h2 className="flex items-center gap-2 text-lg font-bold">
-                  <Sliders className="h-5 w-5 text-violet-500" aria-hidden="true" />
-                  Tách Vocal / Beat & Trích xuất âm thanh từ Video cục bộ
+                  <Sliders className="h-5 w-5" style={{ color: activeAurora.primary }} aria-hidden="true" />
+                  Tách Vocal / Beat từ Video MP4/WEBM hoặc Nhạc MP3/WAV
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Tải trực tiếp tệp âm thanh (<strong>MP3, WAV, M4A, OGG</strong>) hoặc tệp video trên
-                  máy (<strong>MP4, WEBM</strong>) để tách riêng <strong>Beat / Nhạc nền</strong> (giữ
+                  <strong>Hỗ trợ trực tiếp cả tệp Video (.mp4, .webm) lẫn Nhạc (.mp3, .wav, .m4a, .ogg):</strong>{" "}
+                  tự động trích âm thanh từ video, tách thành <strong>Beat / Nhạc nền</strong> (giữ
                   trầm Sub-bass &lt; 150 Hz) và <strong>Vocal</strong> ngay trong trình duyệt, nghe
-                  trộn A/B rồi xuất <strong>.wav 16-bit</strong> kéo thẳng vào FL Studio.
+                  trộn A/B rồi tải <strong>.wav 16-bit</strong> kéo thẳng vào FL Studio.
                 </p>
               </div>
               <Button
                 type="button"
-                variant="gradient"
+                className="text-slate-950 shadow-lg hover:brightness-105"
+                style={{
+                  background: `linear-gradient(120deg, ${activeAurora.primary}, ${activeAurora.secondary})`,
+                }}
                 disabled={splitting}
                 onClick={() => vocalFileInputRef.current?.click()}
               >
                 <FileAudio className="h-4 w-4" aria-hidden="true" />
-                {splitting ? "Đang giải mã & tách track..." : "Chọn file nhạc / video từ máy"}
+                {splitting ? "Đang trích & tách track..." : "Chọn Video (.mp4) hoặc Nhạc (.mp3/.wav)"}
               </Button>
             </div>
+
+            {/* Direct Legal Audio URL Input (for user-owned / royalty-free direct file URLs) */}
+            <form onSubmit={(e) => void handleLoadDirectAudioUrl(e)} className="mt-4 flex flex-wrap gap-2">
+              <Input
+                value={directUrlInput}
+                onChange={(e) => setDirectUrlInput(e.target.value)}
+                placeholder="Hoặc dán URL tệp nhạc/video trực tiếp hợp pháp (https://.../baihat.mp3 hoặc .mp4)"
+                className="min-w-0 flex-1 basis-72"
+              />
+              <Button type="submit" variant="outline" size="sm" disabled={loadingDirectUrl || splitting}>
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                {loadingDirectUrl ? "Đang tải..." : "Nạp từ URL tệp"}
+              </Button>
+            </form>
 
             {!sourceBuffer ? (
               <div

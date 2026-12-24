@@ -164,10 +164,209 @@
   box-shadow: 0 18px 40px -18px rgba(6, 182, 212, 0.42);
 }
 
+/* Dreamy Full-Page Aurora Glass Panels (for lower sections of /producer) */
+.producer-aurora-root {
+  --p-c1: #2dd4bf;
+  --p-c2: #38bdf8;
+  --p-c3: #0ea5e9;
+  position: relative;
+}
+
+.aurora-glass-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--p-c1) 28%, hsl(var(--border)));
+  background:
+    radial-gradient(65% 80% at 6% 0%, color-mix(in srgb, var(--p-c1) 12%, transparent), transparent 60%),
+    radial-gradient(55% 75% at 96% 100%, color-mix(in srgb, var(--p-c2) 12%, transparent), transparent 62%),
+    hsl(var(--card) / 0.84);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 18px 46px -26px color-mix(in srgb, var(--p-c1) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: border-color 0.65s ease, background 0.75s ease, box-shadow 0.65s ease;
+}
+
+.dark .aurora-glass-panel {
+  background:
+    radial-gradient(70% 80% at 8% 0%, color-mix(in srgb, var(--p-c1) 16%, transparent), transparent 62%),
+    radial-gradient(60% 80% at 94% 100%, color-mix(in srgb, var(--p-c2) 16%, transparent), transparent 64%),
+    linear-gradient(155deg, rgba(7, 17, 34, 0.88) 0%, rgba(7, 22, 34, 0.84) 100%);
+  box-shadow:
+    0 22px 54px -26px color-mix(in srgb, var(--p-c1) 48%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Ethereal FL Studio Piano Roll Stage + Live Playhead Laser */
+.aurora-piano-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--p-c1) 40%, rgba(255, 255, 255, 0.14));
+  background:
+    radial-gradient(80% 70% at 20% 0%, color-mix(in srgb, var(--p-c1) 24%, transparent), transparent 64%),
+    radial-gradient(75% 75% at 88% 100%, color-mix(in srgb, var(--p-c2) 24%, transparent), transparent 66%),
+    linear-gradient(160deg, #050c1a 0%, #09172b 52%, #071b24 100%);
+  box-shadow:
+    0 22px 56px -22px color-mix(in srgb, var(--p-c1) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: border-color 0.6s ease, box-shadow 0.6s ease, background 0.7s ease;
+}
+
+.fl-playhead-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #fff, var(--p-c1), transparent);
+  box-shadow: 0 0 14px var(--p-c1), 0 0 26px var(--p-c2);
+  pointer-events: none;
+  animation: flPlayheadSweep var(--bar-duration, 2.2s) linear infinite;
+}
+
+@keyframes flPlayheadSweep {
+  0% { left: 0%; opacity: 0.95; }
+  95% { left: 100%; opacity: 0.95; }
+  100% { left: 100%; opacity: 0; }
+}
+
+/* Realistic Overlapping 3D Aurora Piano Keyboard */
+.aurora-keyboard-shell {
+  position: relative;
+  padding-top: 34px;
+  overflow-x: auto;
+}
+
+.aurora-keyboard-track {
+  position: relative;
+  display: flex;
+  min-width: 560px;
+  height: 126px;
+  border-radius: 14px;
+  padding: 6px;
+  background: linear-gradient(180deg, rgba(2, 8, 20, 0.9), rgba(8, 22, 38, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.piano-white-key {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  margin: 0 1.5px;
+  border-radius: 0 0 9px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(180deg, #f8fafc 0%, #e2f2f8 78%, #cbdce8 100%);
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.piano-white-key:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #cffafe 85%, #a5f3fc 100%);
+  transform: translateY(1px);
+}
+
+.piano-white-key.is-pressed {
+  transform: translateY(3px);
+  border-color: var(--p-c1);
+  background: linear-gradient(180deg, #ffffff 0%, var(--p-c1) 52%, var(--p-c2) 100%);
+  color: #03111c;
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--p-c1) 80%, transparent),
+    inset 0 2px 6px rgba(255, 255, 255, 0.65);
+}
+
+.piano-black-key {
+  position: absolute;
+  top: 6px;
+  z-index: 6;
+  width: 22px;
+  height: 70px;
+  transform: translateX(-50%);
+  border-radius: 0 0 7px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #1e293b 0%, #090f1d 68%, #030712 100%);
+  color: #94a3b8;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+  font-size: 8px;
+  font-weight: 700;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.piano-black-key:hover {
+  background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
+}
+
+.piano-black-key.is-pressed {
+  transform: translateX(-50%) translateY(2px);
+  border-color: #fff;
+  background: linear-gradient(180deg, var(--p-c2) 0%, var(--p-c1) 100%);
+  color: #03111c;
+  box-shadow: 0 0 22px var(--p-c1), 0 0 34px var(--p-c2);
+}
+
+/* Rising Aurora Light Beam above every pressed key */
+.piano-key-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 78%;
+  height: 36px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--p-c1) 72%, #fff) 100%);
+  filter: blur(4px);
+  pointer-events: none;
+  animation: keyBeamPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes keyBeamPulse {
+  0%, 100% { height: 28px; opacity: 0.72; }
+  50% { height: 40px; opacity: 1; }
+}
+
+.piano-spark-orb {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--p-c1);
+  text-shadow: 0 0 12px var(--p-c1);
+  pointer-events: none;
+  animation: keySparkRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes keySparkRise {
+  0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(-50%, -36px) scale(1.3); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aurora-prism-bar.is-playing,
   .aurora-prism-bar.is-playing::after,
-  .aurora-float-glyph {
+  .aurora-float-glyph,
+  .fl-playhead-beam,
+  .piano-key-beam,
+  .piano-spark-orb {
     animation: none !important;
   }
 }

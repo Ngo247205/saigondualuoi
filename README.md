@@ -38,17 +38,18 @@
 - **Lưu trữ đám mây (`studio_documents`):** Đồng bộ tài liệu Studio trên Supabase theo hạn mức gói có trigger chặn ở database (`Miễn phí`: 3 bài · `Slide Pro`: 50 bài · `Creator Plus`: 1.000 bài), kèm tự lưu `localStorage`, xuất/nhập JSON, Lịch sử phiên bản, Tìm & Thay thế, In/PDF.
 
 ### C. Phòng Producer FL Studio & Không gian Âm nhạc Cực Quang (`/producer`, `/music`)
-- **Sóng Cực Quang 60fps phản ứng trực tiếp theo âm thanh** ([`aurora-visualizer.tsx`](src/components/producer/aurora-visualizer.tsx)): tông màu riêng biệt (Lam Ngọc – Thiên Thanh – San Hô Hoàng Hôn – Ánh Trăng), tự đổi sắc đồng cảm theo cao độ từng hợp âm đang phát.
-- **Chordify & FL Studio Piano Roll (`/producer` — Tab 1):**
-  - Tải nhạc/video cục bộ (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.mp4`, `.webm`) để dò BPM & vòng hợp âm tự động, hoặc chọn từ **6 mẫu Producer** (V-Pop Ballad, Lo-Fi Chillhop, Vinahouse/EDM, Future Bass, R&B Neo-Soul, Dark Trap).
-  - Lưới ô nhịp phát sáng, chỉnh nốt gốc/loại hợp âm/đảo thế/quãng 8, xem trước **FL Studio Piano Roll** (chuẩn quãng 8 C5 + phím đàn tương tác + Web Audio Synth).
+- **Không gian kính Cực Quang đồng bộ toàn trang** ([`aurora-visualizer.tsx`](src/components/producer/aurora-visualizer.tsx), [`motion.css`](src/app/motion.css)): tông màu riêng biệt (Lam Ngọc – Thiên Thanh – San Hô Hoàng Hôn – Ánh Trăng), sóng cực quang 60fps phản ứng trực tiếp theo Web Audio `AnalyserNode`, toàn bộ khung công cụ phía dưới đều dùng nền kính mờ Cực Quang tự đổi sắc theo cao độ hợp âm đang chọn.
+- **Chordify, Đàn Piano 3D Cực Quang & FL Studio Piano Roll (`/producer` — Tab 1):**
+  - Tải nhạc/video cục bộ (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.mp4`, `.webm`) để dò BPM & vòng hợp âm tự động, **Gõ nhịp BPM (Tap Tempo)**, hoặc chọn từ **6 mẫu Producer** (V-Pop Ballad, Lo-Fi Chillhop, Vinahouse/EDM, Future Bass, R&B Neo-Soul, Dark Trap).
+  - **Trình phát tham chiếu hợp pháp** ngay cạnh Piano Roll: dán link **YouTube / Spotify / SoundCloud** để nghe tham chiếu chính chủ trong lúc bắt nhịp & vẽ hợp âm (không rip/tải lậu để bảo vệ bản quyền & an toàn nền tảng).
+  - **FL Studio Piano Roll & Đàn Piano 3D phát sáng:** tia quét nhịp trực tiếp (live playhead beam), phím trắng/đen xếp lớp chân thực có tia sáng cực quang dâng lên từ phím, hạt nốt `♪`/`✦` bay bổng và chế độ **Đánh phím máy tính `A–K` như FL Studio**.
   - **3 đường tích hợp thẳng vào FL Studio:**
     1. **Xuất MIDI (`.mid`)** kéo thả vào Channel Rack / Piano Roll (kèm BPM + track Bass Root).
     2. **Xuất FL Studio 21+ Piano Roll Script (`.pyscript`)** vẽ nốt trực tiếp 1 chạm.
     3. **Nối Web MIDI Live** (qua cổng MIDI ảo `loopMIDI`) bắn nốt trực tiếp sang FL Studio.
-- **Tách Vocal / Beat & Trích âm thanh Video cục bộ (`/producer` — Tab 2):**
-  - Tách 2 track **Beat** (giữ Sub-bass `< 150 Hz`) và **Vocal** (180 Hz–4.8 kHz) ngay trong trình duyệt, thanh trượt trộn trực tiếp, chỉnh Pitch/Speed, vẽ sóng âm, 1 bấm đẩy sang phân tích hợp âm và tải **`.wav` 16-bit PCM** kéo vào FL Studio Playlist.
-  - Có liên kết mở nhanh `vocalremover.org/vi/` cho tách AI ngoài; **không** nhúng `y2mate` / tải lậu YouTube để đảm bảo bản quyền và an toàn người dùng.
+- **Tách Vocal / Beat từ Video `.mp4` & Nhạc `.mp3/.wav` (`/producer` — Tab 2):**
+  - Hỗ trợ trực tiếp cả tệp **Video cục bộ (`.mp4`, `.webm`)**, tệp **Nhạc (`.mp3`, `.wav`, `.m4a`, `.ogg`)** lẫn **URL tệp hợp pháp trực tiếp (`https://...mp3/.wav/.mp4`)**: tự trích âm thanh & tách 2 track **Beat** (giữ Sub-bass `< 150 Hz`) và **Vocal** (180 Hz–4.8 kHz) ngay trong trình duyệt, thanh trượt trộn trực tiếp, chỉnh Pitch/Speed, vẽ sóng âm, 1 bấm đẩy sang phân tích hợp âm và tải **`.wav` 16-bit PCM** kéo vào FL Studio Playlist.
+  - Có liên kết mở nhanh `vocalremover.org/vi/` cho tách AI ngoài; **không** nhúng `y2mate` hoặc công cụ rip MP3 từ YouTube/Spotify để giữ đúng pháp lý bản quyền và tránh rủi ro mã độc.
 
 ### D. Mạng xã hội, Chat Realtime & Thước phim (`/feed`, `/videos`, `/messages`, `/notifications`, `/friends`, `/profile/[username]`)
 - **Bảng tin & Hồ sơ:** Đăng bài chữ/tối đa 4 ảnh/1 video (upload trực tiếp lên Supabase Storage + tự động **xóa sạch EXIF & tọa độ GPS ảnh** qua `<canvas>` trước khi gửi), sửa/xóa, đổi quyền riêng tư (`public` / `friends` / `private`), thích/lưu idempotent, bình luận chống spam 5 giây, `#hashtag`, kết bạn, chặn/bỏ chặn đồng bộ RLS.
