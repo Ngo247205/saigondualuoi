@@ -17,6 +17,36 @@ export const NOTE_NAMES = [
   "B",
 ] as const;
 
+export interface PitchAuroraTheme {
+  name: string;
+  primary: string;
+  secondary: string;
+  nebula: string;
+}
+
+/**
+ * Dreamy Celestial Ocean / Aurora synesthesia palette per musical pitch class —
+ * completely distinct from the social feed's purple UI.
+ */
+export const PITCH_AURORA_THEMES: readonly PitchAuroraTheme[] = [
+  { name: "Cực Quang Lam Ngọc", primary: "#2dd4bf", secondary: "#38bdf8", nebula: "#0ea5e9" }, // C
+  { name: "Sương Băng Bắc Cực", primary: "#67e8f9", secondary: "#818cf8", nebula: "#06b6d4" }, // C#
+  { name: "Lục Bảo Bay Bổng", primary: "#34d399", secondary: "#2dd4bf", nebula: "#10b981" }, // D
+  { name: "Hồ Thủy Tinh", primary: "#22d3ee", secondary: "#a7f3d0", nebula: "#0891b2" }, // D#
+  { name: "Ánh Trăng Vàng Nhạt", primary: "#fde047", secondary: "#34d399", nebula: "#14b8a6" }, // E
+  { name: "San Hô Hoàng Hôn", primary: "#fb7185", secondary: "#38bdf8", nebula: "#f472b6" }, // F
+  { name: "Hải Lưu Neon", primary: "#38bdf8", secondary: "#2dd4bf", nebula: "#0284c7" }, // F#
+  { name: "Bầu Trời Thiên Thanh", primary: "#60a5fa", secondary: "#22d3ee", nebula: "#3b82f6" }, // G
+  { name: "Ngọc Trai Hồng Lam", primary: "#f472b6", secondary: "#67e8f9", nebula: "#ec4899" }, // G#
+  { name: "Tinh Vân Xanh Ngọc", primary: "#5eead4", secondary: "#60a5fa", nebula: "#0d9488" }, // A
+  { name: "Bình Minh Đại Dương", primary: "#fbbf24", secondary: "#2dd4bf", nebula: "#06b6d4" }, // A#
+  { name: "Cực Quang Hồng Ngọc", primary: "#f9a8d4", secondary: "#38bdf8", nebula: "#34d399" }, // B
+] as const;
+
+export function getPitchAurora(rootPc: number): PitchAuroraTheme {
+  return PITCH_AURORA_THEMES[((rootPc % 12) + 12) % 12];
+}
+
 export type NoteName = (typeof NOTE_NAMES)[number];
 
 export type ChordQuality =
@@ -560,6 +590,111 @@ export function exportChordSheetText(bars: ChordBar[], bpm: number, title: strin
     }),
   ];
   return new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+}
+
+/**
+ * Generates an official FL Studio 21+ Piano Roll Python Script (.pyscript).
+ * Copy to: Documents/Image-Line/FL Studio/Settings/Piano roll scripts/
+ * Run inside FL Studio Piano Roll -> Tools -> Scripting -> <this file>
+ */
+export function exportChordsToFlPyScript(
+  bars: ChordBar[],
+  bpm: number,
+  options: { pattern: RhythmPattern; includeBass: boolean; title?: string },
+): Blob {
+  const events: { note: number; startBeat: number; lengthBeat: number; velocity: number }[] = [];
+  let cursorBeat = 0;
+
+  for (const bar of bars) {
+    const notes = getChordMidiNotes(bar);
+    const bassNote = Math.max(28, notes[0] - 12);
+
+    if (options.pattern === "block") {
+      notes.forEach((n, i) => {
+        events.push({
+          note: n,
+          startBeat: cursorBeat + i * 0.025,
+          lengthBeat: Math.max(0.25, bar.beats - 0.05),
+          velocity: 0.78,
+        });
+      });
+    } else if (options.pattern === "pulse") {
+      for (let b = 0; b < bar.beats; b += 1) {
+        for (const n of notes) {
+          events.push({
+            note: n,
+            startBeat: cursorBeat + b,
+            lengthBeat: 0.72,
+            velocity: b === 0 ? 0.85 : 0.7,
+          });
+        }
+      }
+    } else if (options.pattern === "arp") {
+      const steps = bar.beats * 2;
+      for (let s = 0; s < steps; s += 1) {
+        events.push({
+          note: notes[s % notes.length],
+          startBeat: cursorBeat + s * 0.5,
+          lengthBeat: 0.44,
+          velocity: s % 2 === 0 ? 0.82 : 0.66,
+        });
+      }
+    } else {
+      const half = bar.beats / 2;
+      for (let h = 0; h < 2; h += 1) {
+        notes.forEach((n, i) => {
+          const st = cursorBeat + h * half + i * 0.25;
+          const len = Math.max(0.25, cursorBeat + (h + 1) * half - st - 0.04);
+          events.push({ note: n, startBeat: st, lengthBeat: len, velocity: h === 0 ? 0.8 : 0.68 });
+        });
+      }
+    }
+
+    if (options.includeBass) {
+      events.push({
+        note: bassNote,
+        startBeat: cursorBeat,
+        lengthBeat: Math.max(0.5, bar.beats - 0.05),
+        velocity: 0.86,
+      });
+    }
+    cursorBeat += bar.beats;
+  }
+
+  const pyRows = events
+    .map(
+      (e) =>
+        `    (${e.note}, ${e.startBeat.toFixed(3)}, ${e.lengthBeat.toFixed(3)}, ${e.velocity.toFixed(2)}),`,
+    )
+    .join("\n");
+
+  const safeName = (options.title || "saigondualuoi Chords").replace(/["\\]/g, "");
+  const script = `# saigondualuoi Producer Lab — FL Studio 21+ Piano Roll Script
+# Project: ${safeName} | Suggested BPM: ${bpm} | Pattern: ${options.pattern}
+# Install: Copy to Documents/Image-Line/FL Studio/Settings/Piano roll scripts/
+# Usage: Open Piano Roll -> Tools -> Scripting -> run this script
+
+import flpianoroll as flp
+
+NOTES = [
+${pyRows}
+]
+
+def apply():
+    ppq = flp.score.PPQ
+    flp.score.clearNotes()
+    for midi_num, start_beat, len_beat, vel in NOTES:
+        note = flp.Note()
+        note.number = int(midi_num)
+        note.time = int(round(start_beat * ppq))
+        note.length = max(1, int(round(len_beat * ppq)))
+        note.velocity = float(vel)
+        flp.score.addNote(note)
+
+apply()
+`;
+
+  return new Blob([script], { type: "text/x-python;charset=utf-8" });
 }
 
 // ============================================================================

@@ -3,11 +3,14 @@
 import * as React from "react";
 import {
   AudioWaveform,
+  Cable,
+  Code2,
   Copy,
   Download,
   ExternalLink,
   FileAudio,
   FileText,
+  HelpCircle,
   Info,
   Layers,
   Mic,
@@ -29,15 +32,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuroraVisualizer } from "@/components/producer/aurora-visualizer";
 import {
   analyzeAudioBuffer,
   CHORD_PRESETS,
   encodeWav16,
+  exportChordsToFlPyScript,
   exportChordSheetText,
   exportChordsToMidi,
   formatChordName,
   formatMidiNoteName,
   getChordMidiNotes,
+  getPitchAurora,
   midiToFreq,
   NOTE_NAMES,
   QUALITY_LABELS,
@@ -118,8 +124,13 @@ export function ProducerStudio() {
   const [isPlayingChords, setIsPlayingChords] = React.useState(false);
   const [playingBarIdx, setPlayingBarIdx] = React.useState<number | null>(null);
   const [analyzingAudio, setAnalyzingAudio] = React.useState(false);
+  const [showFlGuide, setShowFlGuide] = React.useState(false);
+  const [midiOutName, setMidiOutName] = React.useState<string | null>(null);
+  const [activeAnalyser, setActiveAnalyser] = React.useState<AnalyserNode | null>(null);
 
   const chordAudioCtxRef = React.useRef<AudioContext | null>(null);
+  const chordAnalyserRef = React.useRef<AnalyserNode | null>(null);
+  const midiOutputRef = React.useRef<{ send: (data: number[], timestamp?: number) => void } | null>(null);
   const playTimerRef = React.useRef<number | null>(null);
   const chordFileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -138,6 +149,7 @@ export function ProducerStudio() {
   const [stemCurrentTime, setStemCurrentTime] = React.useState(0);
 
   const stemCtxRef = React.useRef<AudioContext | null>(null);
+  const stemAnalyserRef = React.useRef<AnalyserNode | null>(null);
   const instNodeRef = React.useRef<AudioBufferSourceNode | null>(null);
   const vocNodeRef = React.useRef<AudioBufferSourceNode | null>(null);
   const instGainNodeRef = React.useRef<GainNode | null>(null);
@@ -167,20 +179,56 @@ export function ProducerStudio() {
   }, []);
 
   // =========================================================================
-  // Web Audio Polyphonic Synth for Chord Preview & Piano Keys
+  // Web Audio Polyphonic Synth (wired to live AnalyserNode) & Web MIDI Out
   // =========================================================================
-  const ensureChordCtx = () => {
+  const ensureChordCtx = React.useCallback(() => {
     if (!chordAudioCtxRef.current || chordAudioCtxRef.current.state === "closed") {
-      chordAudioCtxRef.current = new AudioContext();
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.82;
+      analyser.connect(ctx.destination);
+      chordAudioCtxRef.current = ctx;
+      chordAnalyserRef.current = analyser;
+      setActiveAnalyser(analyser);
     }
     if (chordAudioCtxRef.current.state === "suspended") {
       void chordAudioCtxRef.current.resume();
     }
-    return chordAudioCtxRef.current;
+    return {
+      ctx: chordAudioCtxRef.current,
+      dest: chordAnalyserRef.current ?? chordAudioCtxRef.current.destination,
+    };
+  }, []);
+
+  const connectLiveMidiOut = async () => {
+    if (typeof navigator === "undefined" || !("requestMIDIAccess" in navigator)) {
+      toast.info("Trình duyệt không hỗ trợ Web MIDI trực tiếp. Hãy dùng nút Xuất MIDI (.mid) hoặc FL Script (.pyscript).");
+      return;
+    }
+    try {
+      const access = await (navigator as Navigator & {
+        requestMIDIAccess: () => Promise<{
+          outputs: Map<string, { name?: string; send: (data: number[], ts?: number) => void }>;
+        }>;
+      }).requestMIDIAccess();
+      const outputs = Array.from(access.outputs.values());
+      if (outputs.length === 0) {
+        toast.info("Chưa phát hiện cổng MIDI ảo (ví dụ loopMIDI). Cài loopMIDI trên Windows để bắn nốt live vào FL Studio, hoặc dùng ngay file .mid / .pyscript!");
+        return;
+      }
+      const preferred =
+        outputs.find((o) => /loopmidi|fl|virtual|iac/i.test(o.name ?? "")) ?? outputs[0];
+      midiOutputRef.current = preferred;
+      setMidiOutName(preferred.name ?? "MIDI Out");
+      toast.success(`Đã nối cổng MIDI trực tiếp: ${preferred.name ?? "MIDI Out"}! Mở FL Studio MIDI Settings để nhận nốt live.`);
+    } catch {
+      toast.error("Không thể truy cập cổng Web MIDI (cần cấp quyền MIDI trong trình duyệt).");
+    }
   };
 
   const playNote = React.useCallback((midi: number, durationSec = 0.7, gainPeak = 0.14, delaySec = 0) => {
-    const ctx = ensureChordCtx();
+    const { ctx, dest } = ensureChordCtx();
     const now = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
@@ -194,26 +242,38 @@ export function ProducerStudio() {
     osc2.frequency.setValueAtTime(freq * 2, now);
 
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(2400, now);
-    filter.frequency.exponentialRampToValueAtTime(750, now + durationSec);
+    filter.frequency.setValueAtTime(2600, now);
+    filter.frequency.exponentialRampToValueAtTime(820, now + durationSec);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.018);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
 
     osc.connect(filter);
     osc2.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
 
     osc.start(now);
     osc2.start(now);
     osc.stop(now + durationSec + 0.04);
     osc2.stop(now + durationSec + 0.04);
-  }, []);
+
+    // Optional live Web MIDI Out straight to FL Studio (via loopMIDI / hardware)
+    if (midiOutputRef.current) {
+      const startMs = performance.now() + delaySec * 1000;
+      const endMs = startMs + durationSec * 1000;
+      try {
+        midiOutputRef.current.send([0x90, midi & 0x7f, 96], startMs);
+        midiOutputRef.current.send([0x80, midi & 0x7f, 0], endMs);
+      } catch {
+        // ignore disconnected port
+      }
+    }
+  }, [ensureChordCtx]);
 
   const playClick = React.useCallback((accent: boolean, delaySec = 0) => {
-    const ctx = ensureChordCtx();
+    const { ctx, dest } = ensureChordCtx();
     const now = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -222,10 +282,10 @@ export function ProducerStudio() {
     gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
     osc.start(now);
     osc.stop(now + 0.06);
-  }, []);
+  }, [ensureChordCtx]);
 
   const auditionBar = React.useCallback(
     (bar: ChordBar, currentBpm: number, pat: RhythmPattern, withBass: boolean, withMetro: boolean) => {
@@ -370,7 +430,7 @@ export function ProducerStudio() {
     setAnalyzingAudio(true);
     try {
       const arrayBuf = await file.arrayBuffer();
-      const ctx = ensureChordCtx();
+      const { ctx } = ensureChordCtx();
       const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
       runChordAnalysisOnBuffer(decoded, file.name);
       // Also store into Vocal tab so user can immediately split vocal/beat without re-uploading!
@@ -395,6 +455,17 @@ export function ProducerStudio() {
     });
     triggerDownload(blob, `${safeSlug(projectTitle)}-${bpm}bpm-flstudio.mid`);
     toast.success("Đã xuất tệp MIDI (.mid)! Kéo thả trực tiếp vào Piano Roll trong FL Studio.");
+  };
+
+  const handleExportFlPyScript = () => {
+    if (bars.length === 0) return;
+    const blob = exportChordsToFlPyScript(bars, bpm, {
+      pattern,
+      includeBass,
+      title: projectTitle,
+    });
+    triggerDownload(blob, `${safeSlug(projectTitle)}_fl_chords.pyscript`);
+    toast.success("Đã tải FL Studio 21+ Piano Roll Script (.pyscript)! Chép vào thư mục Piano roll scripts để vẽ nốt 1 chạm.");
   };
 
   const handleExportChordSheet = () => {
@@ -471,9 +542,17 @@ export function ProducerStudio() {
     if (!stems || !sourceBuffer) return;
     stopStemPlayback();
     if (!stemCtxRef.current || stemCtxRef.current.state === "closed") {
-      stemCtxRef.current = new AudioContext();
+      const sctx = new AudioContext();
+      const san = sctx.createAnalyser();
+      san.fftSize = 256;
+      san.smoothingTimeConstant = 0.82;
+      san.connect(sctx.destination);
+      stemCtxRef.current = sctx;
+      stemAnalyserRef.current = san;
     }
     const ctx = stemCtxRef.current;
+    const analyser = stemAnalyserRef.current;
+    if (analyser) setActiveAnalyser(analyser);
     if (ctx.state === "suspended") void ctx.resume();
 
     const instSrc = ctx.createBufferSource();
@@ -490,8 +569,8 @@ export function ProducerStudio() {
 
     instSrc.connect(instGain);
     vocSrc.connect(vocGain);
-    instGain.connect(ctx.destination);
-    vocGain.connect(ctx.destination);
+    instGain.connect(analyser ?? ctx.destination);
+    vocGain.connect(analyser ?? ctx.destination);
 
     const safeFrom = Math.max(0, Math.min(fromSec, Math.max(0, sourceBuffer.duration - 0.1)));
     instSrc.start(0, safeFrom);
@@ -570,6 +649,9 @@ export function ProducerStudio() {
     return keys;
   }, []);
 
+  // Synesthetic Aurora color shifts smoothly with active chord root!
+  const activeAurora = getPitchAurora(selectedBar?.root ?? 0);
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-12">
       {/* Hidden file inputs */}
@@ -598,47 +680,82 @@ export function ProducerStudio() {
         }}
       />
 
-      {/* Hero Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-slate-950 via-violet-950/90 to-emerald-950/80 p-6 text-white shadow-lg sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              saigondualuoi Producer Lab · Hỗ trợ FL Studio
-            </span>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Phân tích hợp âm (Chordify) · Xuất MIDI FL Studio · Tách Vocal / Beat
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-300">
-              Tải bản nhạc hoặc video từ máy để tự động dò <strong>BPM & vòng hợp âm</strong>, vẽ
-              hợp âm trực quan trên <strong>FL Studio Piano Roll</strong> rồi xuất thẳng tệp{" "}
-              <strong>.mid</strong> kéo thả vào FL Studio, hoặc tách <strong>Vocal / Beat (.wav)</strong>{" "}
-              ngay trên trình duyệt mà không cần cài phần mềm.
-            </p>
-          </div>
+      {/* Ethereal 60fps Audio-Reactive Celestial Aurora Hero Stage */}
+      <AuroraVisualizer
+        analyser={activeAnalyser}
+        isPlaying={isPlayingChords || isPlayingStem}
+        primaryColor={activeAurora.primary}
+        secondaryColor={activeAurora.secondary}
+        nebulaColor={activeAurora.nebula}
+        bpm={bpm}
+        height={240}
+      >
+        <span className="aurora-float-glyph g1" aria-hidden="true">♪</span>
+        <span className="aurora-float-glyph g2" aria-hidden="true">♫</span>
+        <span className="aurora-float-glyph g3" aria-hidden="true">✦</span>
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur"
+                  style={{
+                    borderColor: `${activeAurora.primary}66`,
+                    backgroundColor: `${activeAurora.primary}22`,
+                    color: activeAurora.primary,
+                  }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  saigondualuoi Sonic Aurora · {activeAurora.name}
+                </span>
+                {selectedBar ? (
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan-200 backdrop-blur">
+                    {formatChordName(selectedBar.root, selectedBar.quality)} · {bpm} BPM
+                  </span>
+                ) : null}
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Phòng Producer Bay Bổng · Hợp Âm FL Studio & Tách Vocal
+              </h1>
+              <p className="text-sm leading-relaxed text-sky-100/80">
+                Sóng cực quang phản ứng trực tiếp theo từng hợp âm & giai điệu. Phân tích hợp âm
+                kiểu <strong>Chordify</strong>, xuất trực tiếp <strong>.mid</strong>,{" "}
+                <strong>FL Studio 21+ .pyscript</strong>, bắn <strong>Web MIDI Live</strong> hoặc
+                tách <strong>Vocal / Beat (.wav)</strong> ngay trong trình duyệt.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant={activeTab === "chords" ? "gradient" : "outline"}
-              className={activeTab === "chords" ? "" : "border-white/25 bg-white/10 text-white hover:bg-white/20"}
-              onClick={() => setActiveTab("chords")}
-            >
-              <Music2 className="h-4 w-4" aria-hidden="true" />
-              Hợp âm & MIDI FL Studio
-            </Button>
-            <Button
-              type="button"
-              variant={activeTab === "vocal" ? "gradient" : "outline"}
-              className={activeTab === "vocal" ? "" : "border-white/25 bg-white/10 text-white hover:bg-white/20"}
-              onClick={() => setActiveTab("vocal")}
-            >
-              <Mic className="h-4 w-4" aria-hidden="true" />
-              Tách Vocal / Beat & Video → WAV
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className={
+                  activeTab === "chords"
+                    ? "border-teal-300/70 bg-gradient-to-r from-teal-400 to-sky-400 text-slate-950 shadow-lg shadow-teal-400/35 hover:brightness-105"
+                    : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                }
+                onClick={() => setActiveTab("chords")}
+              >
+                <Music2 className="h-4 w-4" aria-hidden="true" />
+                Hợp âm & FL Studio
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className={
+                  activeTab === "vocal"
+                    ? "border-teal-300/70 bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-400/35 hover:brightness-105"
+                    : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                }
+                onClick={() => setActiveTab("vocal")}
+              >
+                <Mic className="h-4 w-4" aria-hidden="true" />
+                Tách Vocal / Beat & Video → WAV
+              </Button>
+            </div>
           </div>
         </div>
-      </section>
+      </AuroraVisualizer>
 
       {/* =====================================================================
           TAB 1: CHORDIFY ANALYZER + FL STUDIO PIANO ROLL & MIDI EXPORTER
@@ -782,16 +899,66 @@ export function ProducerStudio() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowFlGuide((v) => !v)}>
+                  <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                  Cách đưa vào FL Studio
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void connectLiveMidiOut()}
+                >
+                  <Cable className="h-4 w-4 text-teal-500" aria-hidden="true" />
+                  {midiOutName ? `MIDI Live: ${midiOutName}` : "Nối Web MIDI Live"}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={handleExportFlPyScript}>
+                  <Code2 className="h-4 w-4 text-cyan-500" aria-hidden="true" />
+                  FL Script (.pyscript)
+                </Button>
                 <Button type="button" variant="outline" size="sm" onClick={handleExportChordSheet}>
                   <FileText className="h-4 w-4" aria-hidden="true" />
-                  Tải Chord Sheet (.txt)
+                  Chord Sheet (.txt)
                 </Button>
-                <Button type="button" variant="gradient" onClick={handleExportMidi}>
+                <Button
+                  type="button"
+                  className="bg-gradient-to-r from-teal-500 via-cyan-500 to-sky-500 text-white shadow-md shadow-cyan-500/30 hover:brightness-105"
+                  onClick={handleExportMidi}
+                >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  Xuất MIDI kéo vào FL Studio (.mid)
+                  Xuất MIDI vào FL Studio (.mid)
                 </Button>
               </div>
             </div>
+
+            {showFlGuide ? (
+              <div className="mt-4 grid gap-3 rounded-2xl border border-teal-500/30 bg-teal-500/5 p-4 text-xs sm:grid-cols-3">
+                <div>
+                  <strong className="text-teal-600 dark:text-teal-300">Cách 1 (Nhanh nhất — File .mid)</strong>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">
+                    Bấm <strong>Xuất MIDI (.mid)</strong> → kéo thẳng file vừa tải thả vào kênh nhạc cụ
+                    (FL Keys, FLEX, Serum…) trong <strong>FL Studio Channel Rack / Piano Roll</strong> → bấm{" "}
+                    <em>Accept</em>. Đúng nhịp BPM và đủ track Bass.
+                  </p>
+                </div>
+                <div>
+                  <strong className="text-cyan-600 dark:text-cyan-300">Cách 2 (FL Studio 21+ — .pyscript)</strong>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">
+                    Bấm <strong>FL Script (.pyscript)</strong> → chép vào{" "}
+                    <code>Documents/Image-Line/FL Studio/Settings/Piano roll scripts/</code> → trong
+                    Piano Roll chọn <em>Tools → Scripting</em> để vẽ nốt trực tiếp 1 chạm.
+                  </p>
+                </div>
+                <div>
+                  <strong className="text-sky-600 dark:text-sky-300">Cách 3 (Chơi Live vào FL Studio)</strong>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">
+                    Mở phần mềm tạo cổng MIDI ảo <strong>loopMIDI</strong> → bấm{" "}
+                    <strong>Nối Web MIDI Live</strong> tại đây → bật cổng đó trong{" "}
+                    <em>FL Studio Options → MIDI Settings</em> để bắn nốt trực tiếp khi bấm nghe thử!
+                  </p>
+                </div>
+              </div>
+            ) : null}
 
             {/* Chordify-Style Bar Timeline Grid */}
             <div className="mt-5">
@@ -806,6 +973,7 @@ export function ProducerStudio() {
                 {bars.map((bar, idx) => {
                   const isSel = idx === safeSelectedIdx;
                   const isNow = idx === playingBarIdx;
+                  const barAurora = getPitchAurora(bar.root);
                   const chordLabel = formatChordName(bar.root, bar.quality);
                   const noteNames = getChordMidiNotes(bar)
                     .map((m) => formatMidiNoteName(m, flNotation))
@@ -827,12 +995,23 @@ export function ProducerStudio() {
                           if (!isPlayingChords) auditionBar(bar, bpm, "block", includeBass, false);
                         }
                       }}
-                      className={`group relative cursor-pointer rounded-2xl border p-3 transition-all ${
+                      style={
+                        {
+                          "--bar-glow": barAurora.primary,
+                          borderColor: isNow || isSel ? barAurora.primary : undefined,
+                          background: isNow
+                            ? `linear-gradient(135deg, ${barAurora.primary}38, ${barAurora.secondary}24)`
+                            : isSel
+                              ? `linear-gradient(135deg, ${barAurora.primary}20, transparent)`
+                              : undefined,
+                        } as React.CSSProperties
+                      }
+                      className={`aurora-prism-bar group cursor-pointer rounded-2xl border p-3 ${
                         isNow
-                          ? "scale-[1.03] border-emerald-400 bg-gradient-to-br from-emerald-500/25 via-cyan-500/15 to-violet-500/20 shadow-lg shadow-emerald-500/25"
+                          ? "is-playing shadow-lg"
                           : isSel
-                            ? "border-violet-500 bg-violet-500/10 ring-1 ring-violet-500/40"
-                            : "bg-muted/30 hover:border-primary/40 hover:bg-accent/50"
+                            ? "ring-1 ring-teal-400/40"
+                            : "bg-muted/30"
                       }`}
                     >
                       <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground">

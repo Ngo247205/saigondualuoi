@@ -55,16 +55,121 @@
   --aura-soft: rgba(234, 88, 12, 0.15);
 }
 .social-app[data-section="music"] {
-  --aura-from: #10b981;
-  --aura-to: #0ea5e9;
-  --aura-rgb: 16, 185, 129;
-  --aura-soft: rgba(16, 185, 129, 0.15);
+  --aura-from: #06b6d4;
+  --aura-to: #2dd4bf;
+  --aura-rgb: 6, 182, 212;
+  --aura-soft: rgba(45, 212, 191, 0.16);
 }
 .social-app[data-section="producer"] {
-  --aura-from: #10b981;
-  --aura-to: #8b5cf6;
-  --aura-rgb: 16, 185, 129;
-  --aura-soft: rgba(16, 185, 129, 0.16);
+  --aura-from: #2dd4bf;
+  --aura-to: #38bdf8;
+  --aura-rgb: 45, 212, 191;
+  --aura-soft: rgba(45, 212, 191, 0.18);
+}
+
+/* ============================================================================
+   Ethereal Celestial Ocean-Aurora Atmosphere for /music & /producer
+   Completely distinct palette & weightless floating sonic motion!
+   ============================================================================ */
+.social-app[data-section="music"] .social-main,
+.social-app[data-section="producer"] .social-main {
+  background:
+    radial-gradient(60% 45% at 15% 10%, rgba(45, 212, 191, 0.12), transparent 65%),
+    radial-gradient(55% 45% at 88% 18%, rgba(56, 189, 248, 0.13), transparent 68%),
+    radial-gradient(50% 40% at 50% 95%, rgba(244, 114, 182, 0.08), transparent 70%);
+  transition: background 0.7s ease;
+}
+
+.aurora-stage-box {
+  --aurora-c1: #2dd4bf;
+  --aurora-c2: #38bdf8;
+  --aurora-c3: #0ea5e9;
+  background:
+    radial-gradient(75% 80% at 15% 15%, color-mix(in srgb, var(--aurora-c1) 24%, transparent), transparent 68%),
+    radial-gradient(68% 72% at 88% 22%, color-mix(in srgb, var(--aurora-c2) 24%, transparent), transparent 70%),
+    linear-gradient(145deg, #040914 0%, #071426 48%, #061822 100%);
+  border-color: color-mix(in srgb, var(--aurora-c1) 36%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    0 24px 64px -26px color-mix(in srgb, var(--aurora-c1) 52%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: border-color 0.65s ease, box-shadow 0.65s ease, background 0.75s ease;
+}
+
+/* Floating weightless chord prism cards */
+.aurora-prism-bar {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.36s ease,
+    background 0.45s ease;
+}
+
+.aurora-prism-bar:hover {
+  transform: translateY(-5px) scale(1.025);
+  box-shadow: 0 14px 32px -12px rgba(45, 212, 191, 0.45);
+}
+
+.aurora-prism-bar.is-playing {
+  transform: translateY(-6px) scale(1.045);
+  animation: auroraBarLevitate 1.8s ease-in-out infinite;
+}
+
+.aurora-prism-bar.is-playing::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--bar-glow, #2dd4bf);
+  animation: sonicRipple 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes auroraBarLevitate {
+  0%, 100% { transform: translateY(-5px) scale(1.04); }
+  50% { transform: translateY(-9px) scale(1.055); }
+}
+
+@keyframes sonicRipple {
+  0% { transform: scale(0.96); opacity: 0.85; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+
+.aurora-float-glyph {
+  position: absolute;
+  pointer-events: none;
+  font-size: 20px;
+  color: var(--aurora-c1, #2dd4bf);
+  opacity: 0.36;
+  filter: drop-shadow(0 0 10px currentColor);
+  animation: auroraGlyphFloat 6.5s ease-in-out infinite;
+}
+.aurora-float-glyph.g1 { top: 16%; right: 10%; animation-delay: 0s; }
+.aurora-float-glyph.g2 { bottom: 20%; right: 24%; animation-delay: -2.1s; font-size: 26px; color: var(--aurora-c2, #38bdf8); }
+.aurora-float-glyph.g3 { top: 24%; left: 46%; animation-delay: -4.2s; font-size: 16px; color: #f9a8d4; }
+
+@keyframes auroraGlyphFloat {
+  0%, 100% { transform: translateY(0) rotate(-6deg); opacity: 0.28; }
+  50% { transform: translateY(-16px) rotate(10deg); opacity: 0.72; }
+}
+
+.aurora-music-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+.aurora-music-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(45, 212, 191, 0.55);
+  box-shadow: 0 18px 40px -18px rgba(6, 182, 212, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-prism-bar.is-playing,
+  .aurora-prism-bar.is-playing::after,
+  .aurora-float-glyph {
+    animation: none !important;
+  }
 }
 .social-app[data-section="games"] {
   --aura-from: #3b82f6;
