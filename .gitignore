@@ -15,3 +15,7 @@ npm-debug.log*
 .audit-*.json
 public/_*.html
 supabase/*-review.sql
+.vercel/
+
+.vercel
+.env*
