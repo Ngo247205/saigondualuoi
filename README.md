@@ -1,151 +1,128 @@
-# saigondualuoi — SOCIAL • CREATIVE • CONNECT
+# saigondualuoi — SOCIAL • CREATIVE • PRODUCER • CONNECT
 
-**saigondualuoi** là nền tảng mạng xã hội tiếng Việt kết hợp **Bảng tin**, **Tin nhắn Realtime**, **Video ngắn**, và **Studio tạo PowerPoint (.pptx) & Word (.docx)**, xây dựng trên **Next.js 15 App Router**, **TypeScript**, **Tailwind CSS** và **Supabase** (PostgreSQL + RLS, Auth, Storage, Realtime).
+**Web Production (Vercel):** https://saigondualuoi.vercel.app  
+**Mã nguồn (GitHub):** https://github.com/Ngo247205/saigondualuoi
 
-> **Trạng thái hiện tại (24/12/2026):** Toàn bộ mã nguồn, 3 bản migration bảo mật (`001` → `003`), luồng Auth đa phương thức và Studio 64 mẫu đã vượt qua `typecheck`, `lint`, `next build` và kiểm thử tự động. **Bản kết nối Supabase thật đang ở bước chạy SQL migration & kiểm thử tài khoản trực tiếp (Đợt 2)** — xem chi tiết tại [PROJECT_STATUS.md](PROJECT_STATUS.md) và [docs/PROJECT_ROADMAP_AND_QA.md](docs/PROJECT_ROADMAP_AND_QA.md).
+**saigondualuoi** là nền tảng web tiếng Việt đa năng theo mô hình **Mạng xã hội + Studio PowerPoint/Word + Phòng Producer FL Studio & Tách Vocal + Giải trí**, xây dựng trên **Next.js 15 App Router**, **React 19**, **TypeScript**, **Tailwind CSS** và **Supabase** (PostgreSQL 17 + RLS + Auth + Storage + Realtime).
+
+> **Trạng thái live (24/12/2026):** Đã triển khai chạy thật trên **https://saigondualuoi.vercel.app**, kết nối live Supabase (`22/22` bảng bật RLS, `8` bản migration `001` → `008`, `4` Storage bucket khóa MIME/dung lượng, `5` bảng Realtime), bật đăng nhập **Email + GitHub OAuth**, vượt qua **21/21 phép thử tấn công Red-Team RLS**, **19/19 Auth checks**, `typecheck`, `lint` (0 lỗi/0 cảnh báo), `next build` (30 route) và kiểm tra rò rỉ bundle (`email_leaks=0`, `studio_templates_chunk_leaks=0`). Xem chi tiết nhật ký tại [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 
 ## 1. Kiến trúc & Công nghệ
 
-| Thành phần | Công nghệ / Ghi chú |
-|---|---|
-| Framework | Next.js 15.5 (App Router), React 19, TypeScript |
-| Giao diện | Tailwind CSS 3, Radix Dialog/Dropdown, `lucide-react`, `sonner`, `next-themes` (Sáng/Tối) |
-| Backend & Bảo mật | Supabase PostgreSQL (RLS + column-level GRANT + rate limit trigger), Auth, Storage, Realtime |
-| Xác thực dữ liệu | React Hook Form + Zod 4 |
-| Studio Office | `pptxgenjs` (browser bundle tại `public/vendor/` đồng bộ qua `scripts/sync-office-vendor.mjs`) + `docx` |
-| Triển khai | Sẵn sàng cấu hình Netlify ([netlify.toml](netlify.toml), Node 20+) |
+| Lớp | Công nghệ & Thư viện chính | Vai trò |
+|---|---|---|
+| **Framework** | Next.js 15.5.31 (App Router, Server Actions, Middleware), React 19.3, TypeScript 5.7 | Render SSR/RSC 30 route, bảo vệ phân quyền server-side. |
+| **Giao diện & Chuyển động** | Tailwind CSS 3.4, Radix Dialog/Dropdown, `lucide-react`, `sonner`, `next-themes` (Sáng/Tối), [`motion.css`](src/app/motion.css) | Chuyển sắc hào quang theo từng mục lục, **Sân khấu Slide Cánh bướm 3D**, **Sóng Cực Quang Âm Nhạc 60fps** (`AnalyserNode`). |
+| **Database & Bảo mật** | Supabase PostgreSQL 17 (`22` bảng bật RLS + column-level `GRANT` + rate limit trigger + **Admin 2FA AAL2**), Auth, Storage, Realtime | Phân quyền dữ liệu chặt chẽ, khóa tài khoản quản trị bằng TOTP 2FA cả ở DB lẫn App. |
+| **Xác thực dữ liệu** | React Hook Form 7.93 + Zod 4.6 | Kiểm tra schema đầu vào ở cả client và server. |
+| **Studio PowerPoint & Word** | `pptxgenjs` 4.0 (browser bundle tại `public/vendor/`) + `docx` 9.19 | Xuất tệp `.pptx` & `.docx` chỉnh sửa native (chữ tiếng Việt, hình khối, bảng, ảnh, speaker notes). |
+| **Producer & Âm thanh** | Web Audio API (`AnalyserNode`, Chromagram DSP, Mid-Side + Sub-bass Vocal Splitter), Standard MIDI Format 1 (`.mid`), FL Studio 21+ `.pyscript`, Web MIDI API, 16-bit PCM `.wav` | Dò BPM & hợp âm kiểu Chordify, Piano Roll FL Studio, xuất `.mid`/`.pyscript`/Web MIDI Live và tách Vocal/Beat `.wav` hoàn toàn trên trình duyệt. |
+| **Đồ họa 3D** | Three.js 0.187 | Đấu trường 3D (`/arena`) và khu mini-game (`/games`). |
 
 ---
 
-## 2. Chức năng đã có trong mã nguồn
+## 2. Tính năng nổi bật hiện đang hoạt động
 
-### Mạng xã hội cốt lõi
-- **Tài khoản & Bảo mật:** Đăng ký/đăng nhập/quên mật khẩu qua email (mật khẩu 12–72 ký tự, gửi lại email xác nhận tại `/confirm-email`), khung tích hợp SMS OTP, Google/GitHub OAuth, WeChat broker (tắt mặc định nếu chưa cấu hình), Turnstile CAPTCHA, rate limit theo `IP + danh tính`, chặn open redirect (`safeAuthPath`). Chi tiết: [docs/AUTH_PROVIDERS_SETUP.md](docs/AUTH_PROVIDERS_SETUP.md), [docs/SECURITY_SETUP.md](docs/SECURITY_SETUP.md).
-- **Bảng tin (`/feed`, `/posts/[id]`, `/saved`):** Đăng văn bản, tối đa 4 ảnh hoặc 1 video; sửa nội dung & quyền riêng tư (`public` / `friends` / `private`); xóa có xác nhận; thích/lưu bài (idempotent); bình luận (chống trùng 5 giây + khóa double-submit); hiển thị `#hashtag` và liên kết `https://` an toàn; báo cáo vi phạm.
-- **Hồ sơ, Bạn bè & Quyền riêng tư (`/profile/[username]`, `/friends`, `/privacy`, `/security`):** Quản lý hồ sơ, gửi/chấp nhận/hủy kết bạn, chặn/bỏ chặn đồng bộ RLS, cài đặt mặc định quyền bài mới và giới hạn người gửi tin riêng (`privacy_settings`).
-- **Tin nhắn Realtime (`/messages`, `/messages/[id]`):** Chat 1-1 và nhóm, gửi văn bản & ảnh riêng tư (`chat-media` + signed URL 1 giờ), trạng thái Đã gửi/Đã đọc, tải tin cũ theo trang, tìm kiếm tin nhắn trong hội thoại, công khai rõ chưa có E2EE.
-- **Thông báo (`/notifications`):** Lời mời/chấp nhận kết bạn, thích, bình luận; chống trùng ở DB; lọc theo loại (`Tất cả`, `Chưa đọc`, `Kết bạn`, `Tương tác`), đánh dấu đã đọc và xóa thông báo.
-- **Video ngắn (`/videos`):** Feed dọc snap-scroll, tự phát tắt tiếng, dừng ngoài khung nhìn, upload MP4/WEBM ≤ 50 MB / 90 giây (kiểm tra magic bytes).
+### A. Trải nghiệm “Khách dùng trước — Đăng nhập sau” (Guest-First)
+- Truy cập **https://saigondualuoi.vercel.app** vào thẳng **Bảng tin công khai** (`/feed`), mở ngay **Thước phim** (`/videos`), **Studio Slide & Word** (`/studio`), **Phòng Producer FL Studio** (`/producer`), **Gói Slide Pro** (`/pricing`), **Âm nhạc** (`/music`), **Game** (`/games`) mà không ép đăng nhập trước.
+- Khi cần đăng bài, tương tác, nhắn tin, lưu tài liệu đám mây hoặc vào vùng riêng tư (`/messages`, `/notifications`, `/friends`, `/saved`, `/settings`, `/admin`), hệ thống mới mời đăng nhập và quay lại đúng trang đang xem.
 
-### Studio tạo PowerPoint & Word (`/studio` và `/demo/studio`)
-- **Tạo nhanh từ nội dung có sẵn:** Dán chủ đề + nhiều đoạn/tiêu đề/bullet/so sánh (`---`)/bảng (`|`) → tự phân tích, chọn bố cục và chia trang cục bộ (không cần API AI, không gắn nhãn AI, không tự bịa số liệu).
-- **64 mẫu thiết kế** (**44 PowerPoint** + **20 Word**) phủ **10 nhóm chủ đề** và **7 phong cách**, có cửa sổ **Xem trước** từng trang trước khi chọn.
-- **11 bố cục** (`cover`, `toc`, `bullets`, `columns`, `comparison`, `process`, `timeline`, `table`, `quote`, `image`, `closing`), **8 phong cách kiến trúc**, **12 bảng màu**, **5 phông chữ**.
-- **Trình biên tập & Xuất tệp thật:** Kéo thả sắp xếp trang, ẩn/hiện trang, đổi phong cách giữ nguyên nội dung, tự tách slide tràn chữ, Tìm & Thay thế, Lịch sử phiên bản cục bộ (8 mốc), In / Lưu PDF, trình chiếu toàn màn hình, tự lưu `localStorage`, xuất/nhập JSON, xuất **`.pptx` native** (chữ tiếng Việt, hình khối, bảng `<a:tbl>`, ảnh, speaker notes) và **`.docx` native** (Heading, danh sách, bảng `<w:tbl>`, ảnh, không chèn speaker notes).
+### B. Studio Tạo PowerPoint & Word + Gói **Slide Pro** (`/studio`, `/pricing`)
+- **Tạo nhanh từ nội dung sẵn có:** Phân tích tiêu đề, đoạn văn, gạch đầu dòng, so sánh (`---`), quy trình, lộ trình và bảng (`|`) hoàn toàn cục bộ (không cần API AI, không tự bịa số liệu, không cắt mất nội dung).
+- **64 mẫu thiết kế sẵn** (**44 PowerPoint** + **20 Word**, 10 chủ đề, 7 phong cách, 12 bảng màu, 8 kiểu thiết kế, 11 bố cục gồm bảng native `<a:tbl>` / `<w:tbl>`):
+  - **40 mẫu Miễn phí** mở tự do cho cả khách và tài khoản miễn phí.
+  - **24 mẫu Slide Pro độc quyền** được **khóa thật phía máy chủ** ([`src/lib/studio-pro.server.ts`](src/lib/studio-pro.server.ts), `server-only` + `getProTemplateProjectAction`) — không rò rỉ nội dung mẫu Pro vào JS bundle trình duyệt.
+- **Sân khấu Slide Cánh bướm 3D** ([`butterfly-slide-stage.tsx`](src/components/studio/butterfly-slide-stage.tsx)): vòm hào quang đổi sắc theo từng slide, 2 cánh phụ 3D hai bên, chế độ Cánh bướm 3D / Lướt lụa ở cả `/pricing`, modal Xem trước và Trình chiếu toàn màn hình.
+- **Lưu trữ đám mây (`studio_documents`):** Đồng bộ tài liệu Studio trên Supabase theo hạn mức gói có trigger chặn ở database (`Miễn phí`: 3 bài · `Slide Pro`: 50 bài · `Creator Plus`: 1.000 bài), kèm tự lưu `localStorage`, xuất/nhập JSON, Lịch sử phiên bản, Tìm & Thay thế, In/PDF.
 
-### Khu giải trí & xem thử phụ trợ
-- **Âm nhạc (`/music`):** Tìm kiếm & nhúng iframe chính thức Spotify/YouTube/SoundCloud theo allowlist host (không tải trước khi bấm).
-- **Game & MOBA 3D (`/games`, `/arena`):** 4 game cục bộ + đấu trường MOBA 1 đường low-poly chạy Three.js/WebGL2 với bot.
-- **Mua sắm (`/shop`):** Danh mục 5 sản phẩm mẫu + giỏ hàng `localStorage` (chưa phải TMĐT có thanh toán thật).
+### C. Phòng Producer FL Studio & Không gian Âm nhạc Cực Quang (`/producer`, `/music`)
+- **Sóng Cực Quang 60fps phản ứng trực tiếp theo âm thanh** ([`aurora-visualizer.tsx`](src/components/producer/aurora-visualizer.tsx)): tông màu riêng biệt (Lam Ngọc – Thiên Thanh – San Hô Hoàng Hôn – Ánh Trăng), tự đổi sắc đồng cảm theo cao độ từng hợp âm đang phát.
+- **Chordify & FL Studio Piano Roll (`/producer` — Tab 1):**
+  - Tải nhạc/video cục bộ (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.mp4`, `.webm`) để dò BPM & vòng hợp âm tự động, hoặc chọn từ **6 mẫu Producer** (V-Pop Ballad, Lo-Fi Chillhop, Vinahouse/EDM, Future Bass, R&B Neo-Soul, Dark Trap).
+  - Lưới ô nhịp phát sáng, chỉnh nốt gốc/loại hợp âm/đảo thế/quãng 8, xem trước **FL Studio Piano Roll** (chuẩn quãng 8 C5 + phím đàn tương tác + Web Audio Synth).
+  - **3 đường tích hợp thẳng vào FL Studio:**
+    1. **Xuất MIDI (`.mid`)** kéo thả vào Channel Rack / Piano Roll (kèm BPM + track Bass Root).
+    2. **Xuất FL Studio 21+ Piano Roll Script (`.pyscript`)** vẽ nốt trực tiếp 1 chạm.
+    3. **Nối Web MIDI Live** (qua cổng MIDI ảo `loopMIDI`) bắn nốt trực tiếp sang FL Studio.
+- **Tách Vocal / Beat & Trích âm thanh Video cục bộ (`/producer` — Tab 2):**
+  - Tách 2 track **Beat** (giữ Sub-bass `< 150 Hz`) và **Vocal** (180 Hz–4.8 kHz) ngay trong trình duyệt, thanh trượt trộn trực tiếp, chỉnh Pitch/Speed, vẽ sóng âm, 1 bấm đẩy sang phân tích hợp âm và tải **`.wav` 16-bit PCM** kéo vào FL Studio Playlist.
+  - Có liên kết mở nhanh `vocalremover.org/vi/` cho tách AI ngoài; **không** nhúng `y2mate` / tải lậu YouTube để đảm bảo bản quyền và an toàn người dùng.
+
+### D. Mạng xã hội, Chat Realtime & Thước phim (`/feed`, `/videos`, `/messages`, `/notifications`, `/friends`, `/profile/[username]`)
+- **Bảng tin & Hồ sơ:** Đăng bài chữ/tối đa 4 ảnh/1 video (upload trực tiếp lên Supabase Storage + tự động **xóa sạch EXIF & tọa độ GPS ảnh** qua `<canvas>` trước khi gửi), sửa/xóa, đổi quyền riêng tư (`public` / `friends` / `private`), thích/lưu idempotent, bình luận chống spam 5 giây, `#hashtag`, kết bạn, chặn/bỏ chặn đồng bộ RLS.
+- **Tin nhắn Realtime:** Chat 1-1 & nhóm, gửi ảnh riêng tư (`chat-media` + signed URL 1 giờ), tìm kiếm tin nhắn, trạng thái Đã gửi/Đã xem realtime (công khai rõ chưa bật E2EE).
+- **Video ngắn:** Cuộn dọc snap-scroll, tự phát/dừng theo khung nhìn, tải MP4/WEBM ≤ 50 MB.
+
+### E. Hỗ trợ 1 chạm & Trung tâm Quản trị (`/admin` — bắt buộc 2FA)
+- **Nút nổi “Hỗ trợ ngay”** trên mọi trang ([`support-widget.tsx`](src/components/support/support-widget.tsx)): khách & thành viên gửi yêu cầu trực tiếp vào `support_tickets` (có CAPTCHA & rate limit DB), xem FAQ và nhận phản hồi từ quản trị viên.
+- **Trung tâm quản trị `/admin`** ([`admin-dashboard.tsx`](src/components/admin/admin-dashboard.tsx), [`admin-mfa-gate.tsx`](src/components/admin/admin-mfa-gate.tsx)):
+  - Ẩn hoàn toàn với tài khoản thường (`404`); tài khoản admin **bắt buộc xác minh 2 bước TOTP (`aal2`)** ở cả Next.js lẫn hàm `public.is_admin()` trong PostgreSQL.
+  - Quản lý KPI tổng quan, duyệt yêu cầu nâng hạng Slide Pro (tự kích hoạt gói), hộp thư **Hỗ trợ khách hàng**, quản lý người dùng & đổi gói nhanh, chỉnh giá/hạn mức gói trực tiếp, xử lý báo cáo vi phạm và nhật ký kiểm tra bất biến `admin_audit_logs`.
 
 ---
 
-## 3. Cài đặt & Chạy nhanh cho thành viên mới
+## 3. Cài đặt & Chạy cho thành viên mới
 
-### Yêu cầu môi trường
-- **Node.js 20.9+** (đã kiểm tra với Node 24) và **npm**.
-- Trên Windows PowerShell, nếu `npm` bị chặn ExecutionPolicy, dùng `npm.cmd`.
+### Yêu cầu
+- **Node.js 20.9+** (đã kiểm thử với Node 24) và **npm** (trên Windows PowerShell dùng `npm.cmd` nếu gặp ExecutionPolicy).
 
-### Cách 1 — Xem nhanh giao diện cục bộ (chưa cần Supabase)
-```powershell
-npm.cmd install
-npm.cmd run dev
-```
-Mở:
-- Studio: `http://127.0.0.1:3000/demo/studio`
-- Bảng tin demo: `http://127.0.0.1:3000/demo/feed`
-
-> Lưu ý: Route `/demo/*` chỉ mở ở `development` khi chưa cấu hình Supabase; môi trường `production` tự trả `404`.
-
-### Cách 2 — Kết nối Supabase thật (khuyên dùng cho Đợt 2 trở đi)
-
-1. **Tạo dự án Supabase** tại https://supabase.com/dashboard và lấy **Project URL** cùng **Publishable key** (`sb_publishable_...`, hoặc legacy `anon` key) trong **Project Settings → API Keys**.
-2. **Tạo `.env.local`** từ `.env.example`:
+### Chạy cục bộ kết nối Supabase
+1. Clone dự án và cài gói:
    ```powershell
-   Copy-Item .env.example .env.local
+   git clone https://github.com/Ngo247205/saigondualuoi.git
+   cd saigondualuoi
+   npm.cmd install
    ```
-   Điền giá trị tương ứng (khi kiểm thử local chưa bật Turnstile, đặt `AUTH_CAPTCHA_REQUIRED=false`):
+2. Tạo `.env.local` từ `.env.example` (không commit `.env.local`):
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
    NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
+   NEXT_PUBLIC_GITHUB_AUTH_ENABLED=true
    AUTH_CAPTCHA_REQUIRED=false
    NEXT_PUBLIC_TURNSTILE_SITE_KEY=
    ```
-   > Chỉ thêm `SUPABASE_SERVICE_ROLE_KEY=sb_secret_...` ở máy local khi cần chạy `npm run seed` / `npm run check:rls` trên **project thử**. **Tuyệt đối không commit `.env.local` và không đưa secret key lên Netlify/client.**
-
-3. **Chạy 3 bản migration theo đúng thứ tự** trong **Supabase → SQL Editor**:
-   1. [`supabase/migrations/20261210000100_init.sql`](supabase/migrations/20261210000100_init.sql) — bảng, trigger, RLS, Storage buckets, Realtime
-   2. [`supabase/migrations/20261210000200_privacy.sql`](supabase/migrations/20261210000200_privacy.sql) — `privacy_settings` & chặn tin riêng theo cấu hình
-   3. [`supabase/migrations/20261224000300_security_fixes.sql`](supabase/migrations/20261224000300_security_fixes.sql) — sửa `posts_select`, thu hồi quyền hàm phụ trợ, `blocks_select`, `notifications_delete`, column-level GRANT và ràng buộc `storage_path`
-
-4. **Cấu hình Auth URL & Email Templates** trong **Supabase → Authentication**:
-   - **Site URL:** `http://127.0.0.1:3000`
-   - **Redirect URLs:** `http://127.0.0.1:3000/**` (luôn truy cập nhất quán cùng `127.0.0.1`, không trộn với `localhost`)
-   - **Email Templates:** cập nhật Confirm signup (`{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup`) và Reset Password (`{{ .Token }}` + `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`).
-
-5. **Khởi động & kiểm thử:**
+3. Nếu khởi tạo project Supabase mới, chạy lần lượt **8 migration** trong [`supabase/migrations/`](supabase/migrations):
+   1. `20261210000100_init.sql` — schema cốt lõi, RLS, Storage buckets, Realtime
+   2. `20261210000200_privacy.sql` — cài đặt quyền riêng tư (`privacy_settings`)
+   3. `20261224000300_security_fixes.sql` — vá RLS, column-level GRANT, ràng buộc `storage_path`
+   4. `20261224000400_revoke_anon_functions.sql` — thu hồi quyền `EXECUTE` thừa trên hàm `SECURITY DEFINER`
+   5. `20261224000500_oauth_profile_trigger.sql` — `handle_new_user()` hỗ trợ OAuth (GitHub/Google)
+   6. `20261224000600_guest_premium_cloud_admin.sql` — đọc công khai cho khách, `subscription_plans`, `user_subscriptions`, `upgrade_requests`, `studio_documents`, `admin_audit_logs`
+   7. `20261224000700_support_tickets.sql` — bảng hỗ trợ khách & thành viên
+   8. `20261224000800_security_hardening_mfa_storage.sql` — ép `aal2` trong `is_admin()`, khóa cột `profiles.is_admin` khỏi `anon`, khóa MIME/size trên 4 bucket và rate limit trigger cho support/upgrade
+4. Khởi động máy chủ phát triển:
    ```powershell
    npm.cmd run dev
-   # (Trên project thử có SUPABASE_SERVICE_ROLE_KEY):
-   npm.cmd run seed
-   npm.cmd run check:rls
    ```
 
 ---
 
-## 4. Các lệnh kiểm tra chất lượng
+## 4. Lệnh kiểm tra chất lượng
 
 ```powershell
-npm.cmd run typecheck             # Kiểm tra TypeScript (tsc --noEmit)
-npm.cmd run lint                  # Kiểm tra ESLint
-npm.cmd run build                 # Build production (tự đồng bộ public/vendor)
+npm.cmd run typecheck             # TypeScript (tsc --noEmit)
+npm.cmd run lint                  # ESLint (0 lỗi, 0 cảnh báo)
+npm.cmd run build                 # Production build (30 route + đồng bộ vendor)
 node scripts/check-auth-flows.cjs # 19 kiểm tra luồng Auth offline
-npm.cmd run check:rls             # Kiểm tra RLS 2 tài khoản thật (cần Supabase + seed)
+npm.cmd run check:rls             # Kiểm thử RLS trên project thử (KHÔNG chạy seed trên prod)
 ```
 
 ---
 
-## 5. Cấu trúc thư mục
-
-```text
-.
-├── docs/
-│   ├── PROJECT_ROADMAP_AND_QA.md   # Kiểm toán 8 nhóm A–H, bảng thiếu sót 5 cột, chuẩn QA & lộ trình 10 giai đoạn
-│   ├── AUTH_PROVIDERS_SETUP.md     # Cấu hình Email, SMS, Google, GitHub, WeChat broker & CAPTCHA
-│   └── SECURITY_SETUP.md           # Hướng dẫn bảo mật, CAPTCHA, rate limit & khôi phục
-├── public/
-│   ├── photos/                     # 6 ảnh Unsplash cục bộ có giấy phép (SOURCES.md), không dùng ảnh AI
-│   ├── art/                        # Vector minh họa game (ASSETS.md)
-│   └── vendor/                     # Browser bundle PptxGenJS + giấy phép MIT
-├── scripts/
-│   ├── sync-office-vendor.mjs      # Tự đồng bộ PptxGenJS browser bundle khi install/build
-│   ├── seed.mjs                    # Dữ liệu mẫu local (KHÔNG chạy trên production)
-│   ├── check-rls.mjs               # Kiểm thử RLS nhiều tài khoản trên Supabase thật
-│   └── check-auth-flows.cjs        # Kiểm thử offline các luồng Auth/OTP/OAuth/CAPTCHA
-├── src/
-│   ├── app/                        # Next.js App Router: (auth), (app), actions/, auth/callback, demo/, policies/
-│   ├── components/                 # UI components: studio/, posts/, messages/, videos/, notifications/, friends/, profile/, auth/, layout/
-│   └── lib/                        # supabase/, studio-*, auth-security.ts, media.ts, queries.ts, validation.ts
-├── supabase/migrations/            # 001_init.sql, 002_privacy.sql, 20261224000300_security_fixes.sql
-├── CONTRIBUTING.md                 # Quy trình làm việc nhóm, phân công ưu tiên & checklist PR
-├── PROJECT_STATUS.md               # Nhật ký chi tiết trạng thái & kết quả kiểm thử từng đợt
-└── netlify.toml                    # Cấu hình build Next.js 15 trên Netlify (Node 20)
-```
+## 5. Việc cần hoàn tất trước khi mở công khai / thu phí thương mại
+1. **Bật Cloudflare Turnstile:** Điền `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, đổi `AUTH_CAPTCHA_REQUIRED=true` trên Vercel và bật Turnstile trong **Supabase → Auth → Attack Protection**.
+2. **Bật 2FA đầy đủ:** Quét mã QR TOTP tại `/admin` cho tài khoản `@ngotien`, đồng thời bật 2FA cho GitHub, Vercel, Supabase và Gmail.
+3. **Custom SMTP (Resend / Gmail App Password):** Để email xác nhận & quên mật khẩu hiển thị tên người gửi **`saigondualuoi`** bằng tiếng Việt và gửi được tới mọi email ngoài thành viên project.
+4. **Sao lưu & Nâng cấp hạ tầng khi thương mại hóa:** Gói Supabase Free không auto-backup và tạm dừng sau 7 ngày không hoạt động (cần xuất backup định kỳ hoặc lên Pro); gói Vercel Hobby chỉ cho phi thương mại (lên Vercel Pro trước khi bán Slide Pro).
+5. **Pháp lý Việt Nam:** Tham vấn luật sư trước khi mở công khai rộng rãi về Nghị định 147/2024, Luật 91/2025 (xác thực SĐT, người dưới 16 tuổi, đồng ý xử lý dữ liệu và chuyển dữ liệu ra nước ngoài tại vùng `eu-west-1`).
 
 ---
 
-## 6. Tài liệu cần đọc tiếp trước khi code
-1. **[CONTRIBUTING.md](CONTRIBUTING.md)** — Quy tắc nhánh, checklist trước khi đẩy code và thứ tự ưu tiên việc cần làm tiếp.
-2. **[docs/PROJECT_ROADMAP_AND_QA.md](docs/PROJECT_ROADMAP_AND_QA.md)** — Bảng quản lý thiếu sót 5 cột (`CORE-001` → `LEGAL-001`) và chuẩn QA 6 nhóm.
-3. **[PROJECT_STATUS.md](PROJECT_STATUS.md)** — Nhật ký chi tiết phần nào đã kiểm thử thực tế, phần nào chưa chạy live.
-
----
-
-## 7. Hạn chế đã biết & Lưu ý trước khi mở công khai
-- **Upload trên Vercel / Netlify:** Đã chuyển toàn bộ ảnh/video bài viết, video ngắn, ảnh chat và avatar/ảnh bìa sang **tải thẳng từ trình duyệt lên Supabase Storage** (`src/lib/storage-upload.ts`), server action chỉ xác thực đường dẫn & lưu DB (không bị chặn bởi giới hạn ~4,5–6 MB của serverless function). Lưu ý: kiểm tra magic bytes thực hiện ở trình duyệt trước khi upload + Supabase Storage kiểm soát MIME/dung lượng bucket; nếu cần quét nội dung tệp phía server sẽ bổ sung bước xử lý sau tải lên ở Đợt 3.
-- **Tin nhắn:** Đã bảo vệ bằng RLS và signed URL nhưng **chưa có mã hóa đầu cuối (E2EE)**; giao diện đã công khai rõ điều này.
-- **Studio:** Lưu nháp cục bộ trình duyệt + JSON; chưa có lưu trữ đám mây đa thiết bị, cộng tác realtime hoặc nhập tệp `.pptx`/`.docx` có sẵn.
-- **Pháp lý Việt Nam:** Các trang `/policies/*` hiện là bản dự thảo; trước khi mở công khai cần rà soát pháp lý (Nghị định 147/2024, Luật Bảo vệ dữ liệu cá nhân, xác thực số điện thoại, lưu nhật ký đăng nhập và quy định người dưới 16 tuổi).
+## 6. Tài liệu liên quan
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) — Nhật ký chi tiết từng đợt triển khai & bằng chứng kiểm thử.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Quy trình làm việc nhóm, quy tắc git & checklist PR.
+- [docs/PROJECT_ROADMAP_AND_QA.md](docs/PROJECT_ROADMAP_AND_QA.md) — Bảng quản lý thiếu sót 5 cột & lộ trình 10 giai đoạn.
+- [docs/AUTH_PROVIDERS_SETUP.md](docs/AUTH_PROVIDERS_SETUP.md) & [docs/SECURITY_SETUP.md](docs/SECURITY_SETUP.md) — Hướng dẫn cấu hình Auth & bảo mật.

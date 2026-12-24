@@ -415,3 +415,8 @@ Cập nhật cuối checkpoint: typecheck PASS và lint PASS (0 lỗi/cảnh bá
     - **Chordify + FL Studio MIDI:** Dò BPM & hợp âm tự động (Chromagram DSP cục bộ từ file âm thanh/video cục bộ), 6 mẫu vòng hợp âm Producer, lưới ô nhịp phát sáng, **FL Studio Piano Roll** (chuẩn quãng 8 C5 + phím đàn tương tác + Web Audio Synth), xuất tệp **Standard MIDI (`.mid`)** kéo thả thẳng vào FL Studio Piano Roll + Chord Sheet `.txt`.
     - **Tách Vocal / Beat & Trích âm thanh Video cục bộ:** Tách 2 track Beat (giữ Sub-bass `< 150 Hz`) & Vocal (dải giọng 180 Hz–4.8 kHz) ngay trong trình duyệt, thanh trượt trộn trực tiếp + Pitch/Speed + dạng sóng, xuất `.wav` 16-bit PCM thật kéo vào FL Studio; có nút mở nhanh `vocalremover.org/vi/` cho nhu cầu tách AI ngoài.
     - **An toàn bản quyền:** Không nhúng `y2mate` / tải lậu YouTube để tránh vi phạm bản quyền & mã độc; hỗ trợ trích xuất âm thanh `.wav` từ file video `.mp4`/`.webm` hợp pháp trên máy người dùng.
+- **Nâng cấp Cực Quang Âm Nhạc 60fps & Kết nối FL Studio nâng cao (Lượt 9):**
+  - `src/components/producer/aurora-visualizer.tsx`, `src/app/motion.css`, `src/components/music-library.tsx`, `src/components/producer/producer-studio.tsx`:
+    - Tách tông màu riêng cho `/music` và `/producer` (**Cực Quang Lam Ngọc – Thiên Thanh – San Hô Hoàng Hôn – Ánh Trăng**), sóng cực quang 60fps phản ứng trực tiếp theo Web Audio `AnalyserNode` + đổi sắc đồng cảm theo từng hợp âm + vòng gợn sóng trên ô nhịp đang phát.
+    - Bổ sung xuất **FL Studio 21+ Piano Roll Script (`.pyscript`)**, **Nối Web MIDI Live** (qua `loopMIDI` → FL Studio) và hướng dẫn 3 cách đưa vào FL Studio ngay trong UI.
+    - Kiểm thử live trên `https://saigondualuoi.vercel.app/music` và `/producer` qua Chrome: **PASS, 0 lỗi console ứng dụng**.
