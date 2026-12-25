@@ -90,7 +90,7 @@ const HERO_ACTIONS = [
   },
   {
     href: "/learn/rooms/wifi1-01",
-    label: "Wi-Fi PRO · Airgorah",
+    label: "Wi-Fi PRO Lab",
     icon: Wifi,
     cls: "border-amber-600 bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-300 text-slate-950",
   },
