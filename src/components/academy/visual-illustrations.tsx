@@ -159,6 +159,15 @@ export function PathIllustration({
           <path d="M24 20H40M16 28V46H24M48 28V46H40" stroke="#4f46e5" strokeWidth="2.5" fill="none" strokeLinecap="round" />
         </svg>
       );
+    case "an-ninh-mang-khong-day-pro":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <path d="M32 5L55 14V31C55 45.5 45 55 32 59C19 55 9 45.5 9 31V14L32 5Z" fill="#06b6d4" fillOpacity="0.16" stroke="#0891b2" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M20 27C23.5 23.5 27.5 21.8 32 21.8C36.5 21.8 40.5 23.5 44 27" stroke="#22d3ee" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <path d="M24.5 33C26.7 30.8 29.2 29.7 32 29.7C34.8 29.7 37.3 30.8 39.5 33" stroke="#38bdf8" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <circle cx="32" cy="39.5" r="3.4" fill="#fbbf24" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -173,7 +182,7 @@ export function PathIllustration({
 export function RoomConceptVisual({
   roomId,
 }: {
-  roomId: "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01";
+  roomId: "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01" | "WIFI1-01";
 }) {
   if (roomId === "WEB1-01") {
     return (
@@ -299,6 +308,40 @@ export function RoomConceptVisual({
           <text x="356" y="48" textAnchor="middle" fill="#a7f3d0" fontSize="10.5" fontWeight="800">Test 15% độc lập</text>
           <text x="356" y="68" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="700">Precision · Recall</text>
           <text x="356" y="86" textAnchor="middle" fill="#ecfdf5" fontSize="10" fontWeight="800">F1 ≥ 0.85</text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (roomId === "WIFI1-01") {
+    return (
+      <div className="rounded-2xl border border-cyan-500/30 bg-slate-950 p-4 text-slate-100">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+          Kiến trúc Airgorah (Polkit) &amp; Lá chắn 802.11w PMF + WPA3-SAE
+        </p>
+        <svg viewBox="0 0 420 132" className="h-auto w-full" role="img" aria-label="Sơ đồ tách quyền GTK4 GUI và Polkit Helper Agent kiểm định thụ động AP phòng lab để bật 802.11w PMF và WPA3-SAE">
+          <rect x="8" y="22" width="102" height="86" rx="12" fill="#083344" fillOpacity="0.6" stroke="#22d3ee" strokeWidth="1.8" />
+          <text x="59" y="46" textAnchor="middle" fill="#cffafe" fontSize="10.5" fontWeight="800">GTK4 GUI</text>
+          <text x="59" y="64" textAnchor="middle" fill="#67e8f9" fontSize="9.5">Quyền thường</text>
+          <text x="59" y="82" textAnchor="middle" fill="#94a3b8" fontSize="9">Không chạy root</text>
+
+          <line x1="112" y1="65" x2="146" y2="65" stroke="#22d3ee" strokeWidth="2.2" />
+          <polygon points="148,65 140,60 140,70" fill="#22d3ee" />
+
+          <rect x="150" y="18" width="124" height="94" rx="12" fill="#1e1b4b" fillOpacity="0.65" stroke="#818cf8" strokeWidth="1.8" />
+          <text x="212" y="42" textAnchor="middle" fill="#e0e7ff" fontSize="10.5" fontWeight="800">Polkit Helper</text>
+          <text x="212" y="60" textAnchor="middle" fill="#a5b4fc" fontSize="9.5" fontFamily="monospace">wlan0mon Passive</text>
+          <text x="212" y="78" textAnchor="middle" fill="#fde68a" fontSize="9">Chỉ kiểm LAB-* Scope</text>
+          <text x="212" y="96" textAnchor="middle" fill="#fca5a5" fontSize="9">Loại Out-of-Scope</text>
+
+          <line x1="276" y1="65" x2="304" y2="65" stroke="#10b981" strokeWidth="2.2" />
+          <polygon points="306,65 298,60 298,70" fill="#10b981" />
+
+          <rect x="308" y="20" width="104" height="90" rx="12" fill="#064e3b" fillOpacity="0.55" stroke="#10b981" strokeWidth="1.8" />
+          <text x="360" y="44" textAnchor="middle" fill="#a7f3d0" fontSize="10.5" fontWeight="800">Gia cố PRO</text>
+          <text x="360" y="64" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="700">WPA3-SAE / 802.1X</text>
+          <text x="360" y="80" textAnchor="middle" fill="#ecfdf5" fontSize="9">802.11w PMF = ON</text>
+          <text x="360" y="96" textAnchor="middle" fill="#fde68a" fontSize="9">Tắt WEP/WPS + WIDS</text>
         </svg>
       </div>
     );

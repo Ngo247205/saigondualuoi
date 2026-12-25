@@ -56,15 +56,15 @@ function check(name, fn) {
   console.log(`PASS ${name}`);
 }
 
-check("16 learning paths and 49 planned courses exist with unique slugs and roadmap skills", () => {
-  assert.equal(curriculum.LEARNING_PATHS.length, 16);
-  assert.equal(curriculum.LEARNING_COURSES.length, 49);
+check("17 learning paths and 52 planned courses exist with unique slugs and roadmap skills", () => {
+  assert.equal(curriculum.LEARNING_PATHS.length, 17);
+  assert.equal(curriculum.LEARNING_COURSES.length, 52);
   const pathSlugs = new Set(curriculum.LEARNING_PATHS.map((p) => p.slug));
   const courseCodes = new Set(curriculum.LEARNING_COURSES.map((c) => c.code));
   const courseSlugs = new Set(curriculum.LEARNING_COURSES.map((c) => c.slug));
-  assert.equal(pathSlugs.size, 16);
-  assert.equal(courseCodes.size, 49);
-  assert.equal(courseSlugs.size, 49);
+  assert.equal(pathSlugs.size, 17);
+  assert.equal(courseCodes.size, 52);
+  assert.equal(courseSlugs.size, 52);
   assert.deepEqual(
     {
       "co-ban": curriculum.LEVEL_LABELS["co-ban"],
@@ -79,10 +79,10 @@ check("16 learning paths and 49 planned courses exist with unique slugs and road
   }
 });
 
-check("54 rooms preserve all 48 rooms.plan.json entries + 6 modern IT rooms & 36 SEC rooms", () => {
-  assert.equal(curriculum.ROOM_PLANS.length, 54);
+check("57 rooms preserve all 48 rooms.plan.json entries + 9 modern IT rooms & 36 SEC rooms", () => {
+  assert.equal(curriculum.ROOM_PLANS.length, 57);
   const roomIds = new Set(curriculum.ROOM_PLANS.map((r) => r.id));
-  assert.equal(roomIds.size, 54);
+  assert.equal(roomIds.size, 57);
   for (const baseRoom of roomsJson) {
     assert.ok(roomIds.has(baseRoom.id), `Missing baseline room ${baseRoom.id} from rooms.plan.json`);
   }
@@ -91,7 +91,7 @@ check("54 rooms preserve all 48 rooms.plan.json entries + 6 modern IT rooms & 36
   const openRooms = curriculum.ROOM_PLANS.filter((r) => r.status === "published");
   assert.deepEqual(
     Array.from(openRooms.map((r) => r.id)).sort(),
-    ["AI1-01", "JS1-01", "SEC1-01", "VAPT1-01", "WEB1-01"],
+    ["AI1-01", "JS1-01", "SEC1-01", "VAPT1-01", "WEB1-01", "WIFI1-01"],
   );
 });
 
@@ -100,8 +100,8 @@ check("prerequisite graph is acyclic with no broken references", () => {
   assert.equal(res.ok, true, res.errors.join("; "));
 });
 
-check("all 5 M1 rooms have complete pedagogy, 100-point steps, 3 hints & sources", () => {
-  for (const slug of ["web1-01", "js1-01", "sec1-01", "vapt1-01", "ai1-01"]) {
+check("all 6 M1 rooms have complete pedagogy, 100-point steps, 3 hints & sources", () => {
+  for (const slug of ["web1-01", "js1-01", "sec1-01", "vapt1-01", "ai1-01", "wifi1-01"]) {
     const room = m1.getM1RoomContent(slug);
     assert.ok(room, `Missing M1 room ${slug}`);
     const totalPoints = room.steps.reduce((s, st) => s + st.points, 0);
@@ -137,6 +137,13 @@ check("Vietnamese diacritic-insensitive search and security synonyms work", () =
   const aiSearch = curriculum.searchCatalog({ query: "train model" });
   assert.ok(aiSearch.courses.some((c) => c.code === "AI1"));
   assert.ok(aiSearch.rooms.some((r) => r.id === "AI1-01"));
+
+  const airgorahSearch = curriculum.searchCatalog({ query: "airgorah" });
+  assert.ok(airgorahSearch.courses.some((c) => c.code === "WIFI1"));
+  assert.ok(airgorahSearch.rooms.some((r) => r.id === "WIFI1-01"));
+
+  const wpa3Search = curriculum.searchCatalog({ query: "wpa3" });
+  assert.ok(wpa3Search.courses.some((c) => c.code === "WIFI1"));
 
   const empty = curriculum.searchCatalog({ query: "khong-ton-tai-xyz-999" });
   assert.equal(empty.rooms.length, 0);

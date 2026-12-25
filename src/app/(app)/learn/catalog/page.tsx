@@ -12,7 +12,7 @@ import type { CourseLevel } from "@/lib/academy/types";
 
 export const metadata: Metadata = {
   title: "Danh mục học tập",
-  description: "Tìm kiếm 16 lộ trình (Cơ bản → Nâng cao → PRO), 49 khóa học và 54 phòng thực hành CNTT.",
+  description: "Tìm kiếm 17 lộ trình (Cơ bản → Nâng cao → PRO PREMIUM), 52 khóa học và 57 phòng thực hành CNTT.",
 };
 
 type SearchParams = Promise<{
@@ -42,8 +42,9 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight">Tìm kiếm lộ trình, khóa &amp; phòng</h1>
         <p className="text-sm text-muted-foreground">
-          Hỗ trợ tìm kiếm có hoặc không dấu tiếng Việt, từ đồng nghĩa (ví dụ “test io”, “train model”,
-          “bao mat”, “JavaScript”) và mã phòng (WEB1-01, JS1-01, SEC1-01, VAPT1-01, AI1-01).
+          Hỗ trợ tìm kiếm có hoặc không dấu tiếng Việt, từ đồng nghĩa (ví dụ “airgorah”, “wifi”,
+          “test io”, “train model”, “bao mat”) và mã phòng (WEB1-01, JS1-01, SEC1-01, VAPT1-01,
+          AI1-01, WIFI1-01).
         </p>
       </header>
 
@@ -60,7 +61,7 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Ví dụ: test io, AI, bao mat, WEB1-01..."
+            placeholder="Ví dụ: airgorah, wifi, test io, AI, WIFI1-01..."
             className="w-full min-w-0 bg-transparent outline-none"
           />
         </label>

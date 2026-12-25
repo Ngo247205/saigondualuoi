@@ -21,6 +21,11 @@ export interface LocalRoomDraft {
   aiEpochs?: number;
   aiMetric?: string;
   aiNote?: string;
+  wifiPrivilege?: string;
+  wifiFlaggedAps?: string[];
+  wifiPmf?: string;
+  wifiCrypto?: string;
+  wifiReport?: string;
   lastScore?: number;
   lastPassed?: boolean;
   lastEvaluatedAt?: string;

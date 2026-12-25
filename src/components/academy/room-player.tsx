@@ -36,6 +36,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { HintPanel } from "@/components/academy/hint-panel";
 import { HtmlSafePreview } from "@/components/academy/html-safe-preview";
 import { RoomConceptVisual } from "@/components/academy/visual-illustrations";
+import { WifiAuditWorkbench } from "@/components/academy/wifi-audit-workbench";
 import {
   readLocalDraft,
   removeLocalDraft,
@@ -73,6 +74,12 @@ import {
   type AiScalerOrder,
   type AiSplitChoice,
 } from "@/lib/academy/evaluators/ai-simulator";
+import {
+  evaluateWifi101,
+  type WifiCryptoUpgrade,
+  type WifiPmfDefense,
+  type WifiPrivilegeMode,
+} from "@/lib/academy/evaluators/wifi-simulator";
 import type { EvaluationSummary, M1RoomContent } from "@/lib/academy/types";
 
 export function RoomPlayer({
@@ -120,6 +127,13 @@ export function RoomPlayer({
   const [aiMetric, setAiMetric] = React.useState<AiEvalMetric>("accuracy_only");
   const [aiNote, setAiNote] = React.useState("");
 
+  // WIFI1-01 (Airgorah-Inspired Wireless Security Audit PRO) state
+  const [wifiPrivilege, setWifiPrivilege] = React.useState<WifiPrivilegeMode>("");
+  const [wifiFlaggedAps, setWifiFlaggedAps] = React.useState<string[]>([]);
+  const [wifiPmf, setWifiPmf] = React.useState<WifiPmfDefense>("");
+  const [wifiCrypto, setWifiCrypto] = React.useState<WifiCryptoUpgrade>("");
+  const [wifiReport, setWifiReport] = React.useState("");
+
   const [evaluation, setEvaluation] = React.useState<EvaluationSummary | null>(null);
   const [jsOutput, setJsOutput] = React.useState<JsEvaluationOutput | null>(null);
   const [lastCheckedFingerprint, setLastCheckedFingerprint] = React.useState<string>("");
@@ -154,6 +168,11 @@ export function RoomPlayer({
         aiEpochs,
         aiMetric,
         aiNote,
+        wifiPrivilege,
+        wifiFlaggedAps,
+        wifiPmf,
+        wifiCrypto,
+        wifiReport,
       }),
     [
       code,
@@ -176,6 +195,11 @@ export function RoomPlayer({
       aiEpochs,
       aiMetric,
       aiNote,
+      wifiPrivilege,
+      wifiFlaggedAps,
+      wifiPmf,
+      wifiCrypto,
+      wifiReport,
     ],
   );
 
@@ -216,6 +240,11 @@ export function RoomPlayer({
       if (typeof d.aiEpochs === "number") setAiEpochs(d.aiEpochs as AiEpochs);
       if (typeof d.aiMetric === "string") setAiMetric(d.aiMetric as AiEvalMetric);
       if (typeof d.aiNote === "string") setAiNote(d.aiNote);
+      if (typeof d.wifiPrivilege === "string") setWifiPrivilege(d.wifiPrivilege as WifiPrivilegeMode);
+      if (Array.isArray(d.wifiFlaggedAps)) setWifiFlaggedAps(d.wifiFlaggedAps);
+      if (typeof d.wifiPmf === "string") setWifiPmf(d.wifiPmf as WifiPmfDefense);
+      if (typeof d.wifiCrypto === "string") setWifiCrypto(d.wifiCrypto as WifiCryptoUpgrade);
+      if (typeof d.wifiReport === "string") setWifiReport(d.wifiReport);
       setDraftStatus("Đã khôi phục bản nháp trên thiết bị này");
     };
 
@@ -256,6 +285,11 @@ export function RoomPlayer({
         aiEpochs,
         aiMetric,
         aiNote,
+        wifiPrivilege,
+        wifiFlaggedAps,
+        wifiPmf,
+        wifiCrypto,
+        wifiReport,
         lastScore: evaluation?.score,
         lastPassed: evaluation?.passed,
         lastEvaluatedAt: evaluation?.evaluatedAt,
@@ -292,6 +326,11 @@ export function RoomPlayer({
     aiEpochs,
     aiMetric,
     aiNote,
+    wifiPrivilege,
+    wifiFlaggedAps,
+    wifiPmf,
+    wifiCrypto,
+    wifiReport,
     evaluation,
   ]);
 
@@ -372,6 +411,19 @@ export function RoomPlayer({
       if (aiLiveSim.evaluation.passed) toast.success("Đạt mức luyện tập AI1-01!");
       else toast.info("Quan sát biểu đồ Loss và điều chỉnh lại pipeline huấn luyện.");
       setMobileTab("results");
+    } else if (room.exerciseKind === "wifi_audit") {
+      const res = evaluateWifi101({
+        privilegeMode: wifiPrivilege,
+        flaggedApIds: wifiFlaggedAps,
+        pmfDefense: wifiPmf,
+        cryptoUpgrade: wifiCrypto,
+        auditReportNote: wifiReport,
+      });
+      setEvaluation(res.evaluation);
+      setLastCheckedFingerprint(currentFingerprint);
+      if (res.evaluation.passed) toast.success("Đạt chuẩn phòng thủ Wi-Fi PRO (WIFI1-01)!");
+      else toast.info("Xem bảng phân tích từng tiêu chí kiểm định Wi-Fi bên dưới.");
+      setMobileTab("results");
     }
   };
 
@@ -396,6 +448,11 @@ export function RoomPlayer({
     setAiEpochs(80);
     setAiMetric("accuracy_only");
     setAiNote("");
+    setWifiPrivilege("");
+    setWifiFlaggedAps([]);
+    setWifiPmf("");
+    setWifiCrypto("");
+    setWifiReport("");
     setEvaluation(null);
     setJsOutput(null);
     setLastCheckedFingerprint("");
@@ -1394,6 +1451,22 @@ export function RoomPlayer({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {/* WIFI1-01 Airgorah-Inspired Wireless Security Audit & Defense PRO Lab */}
+      {room.exerciseKind === "wifi_audit" ? (
+        <WifiAuditWorkbench
+          privilegeMode={wifiPrivilege}
+          setPrivilegeMode={setWifiPrivilege}
+          flaggedApIds={wifiFlaggedAps}
+          setFlaggedApIds={setWifiFlaggedAps}
+          pmfDefense={wifiPmf}
+          setPmfDefense={setWifiPmf}
+          cryptoUpgrade={wifiCrypto}
+          setCryptoUpgrade={setWifiCrypto}
+          auditReportNote={wifiReport}
+          setAuditReportNote={setWifiReport}
+        />
       ) : null}
     </div>
   );

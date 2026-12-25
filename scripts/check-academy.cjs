@@ -43,6 +43,7 @@ const jsEval = loadTs("src/lib/academy/evaluators/js-evaluator.ts");
 const secSim = loadTs("src/lib/academy/evaluators/sec-simulator.ts");
 const vaptSim = loadTs("src/lib/academy/evaluators/vapt-simulator.ts");
 const aiSim = loadTs("src/lib/academy/evaluators/ai-simulator.ts");
+const wifiSim = loadTs("src/lib/academy/evaluators/wifi-simulator.ts");
 const m1 = loadTs("src/lib/academy/m1-rooms.ts");
 
 let passed = 0;
@@ -362,6 +363,39 @@ test("AI1-01 passes 100/100 on clean 70/15/15 split, fit_train_only, LR 0.01, 15
   assert.equal(optimal.curve.length, 10);
   assert.equal(optimal.evaluation.passed, true);
   assert.equal(optimal.evaluation.score, 100);
+});
+
+// --- M1 WIFI1-01 (Airgorah-Inspired Wireless Security Audit PRO) Tests ---
+test("WIFI1-01 blocks root GUI, Out-of-Scope neighbor AP, and fake Hide-SSID/WEP fixes", () => {
+  const outScope = wifiSim.evaluateWifi101({
+    privilegeMode: "run_gui_as_root",
+    flaggedApIds: ["ap-corp-5g", "ap-legacy-wep", "ap-iot-wpa2", "ap-neighbor-out"],
+    pmfDefense: "hide_ssid_only",
+    cryptoUpgrade: "keep_wep_rotate_key",
+    auditReportNote: "Kiểm tra lại bằng quét thụ động sau khi bật WPA3 và 802.11w PMF.",
+  });
+  assert.equal(outScope.outOfScopeViolated, true);
+  assert.equal(outScope.evaluation.passed, false);
+  assert.ok(outScope.evaluation.warnings.length >= 2);
+  assert.equal(outScope.evaluation.criteria.find((c) => c.id === "privilege-separation").passed, false);
+  assert.equal(outScope.evaluation.criteria.find((c) => c.id === "pmf-deauth-defense").passed, false);
+  assert.equal(outScope.evaluation.criteria.find((c) => c.id === "crypto-handshake-defense").passed, false);
+});
+
+test("WIFI1-01 passes 100/100 with 100% posture on Polkit + 3 IN-SCOPE APs + 802.11w PMF + WPA3-SAE", () => {
+  const res = wifiSim.evaluateWifi101({
+    privilegeMode: "polkit_minimal_helper",
+    flaggedApIds: ["ap-corp-5g", "ap-legacy-wep", "ap-iot-wpa2"],
+    pmfDefense: "enable_80211w_pmf_required",
+    cryptoUpgrade: "upgrade_wpa3_sae_8021x_disable_wps",
+    auditReportNote:
+      "Quét thụ động lại các AP nội bộ LAB-* xác nhận đã tắt WEP/WPS, bật WPA3-SAE và 802.11w PMF Required kèm cảnh báo WIDS.",
+  });
+  assert.equal(res.outOfScopeViolated, false);
+  assert.equal(res.posturePercent, 100);
+  assert.equal(res.evaluation.passed, true);
+  assert.equal(res.evaluation.score, 100);
+  assert.equal(res.evaluation.warnings.length, 0);
 });
 
 console.log(`${passed} academy M0/M1 contract tests passed.`);

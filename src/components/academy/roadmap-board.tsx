@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle2, Crown, Lock } from "lucide-react";
 import { PathIllustration } from "@/components/academy/visual-illustrations";
 import type { LearningPathSpec } from "@/lib/academy/types";
 
@@ -12,6 +12,7 @@ const OPEN_PATH_SLUGS = new Set([
   "an-toan-thong-tin",
   "kiem-thu-bao-mat-va-lo-hong",
   "ai-va-huan-luyen-model",
+  "an-ninh-mang-khong-day-pro",
 ]);
 
 const ROLE_SLUGS = new Set([
@@ -20,6 +21,7 @@ const ROLE_SLUGS = new Set([
   "backend-va-api",
   "an-toan-thong-tin",
   "kiem-thu-bao-mat-va-lo-hong",
+  "an-ninh-mang-khong-day-pro",
   "ai-va-huan-luyen-model",
   "phat-trien-di-dong",
   "cloud-va-devops",
@@ -32,6 +34,7 @@ const SPINE = [
   { code: "SEC1-01", label: "Phòng thủ MFA", href: "/learn/rooms/sec1-01", color: "bg-emerald-400 border-emerald-700 text-slate-950" },
   { code: "VAPT1-01", label: "Test IO / IDOR", href: "/learn/rooms/vapt1-01", color: "bg-blue-500 border-blue-800 text-white" },
   { code: "AI1-01", label: "Train Model AI", href: "/learn/rooms/ai1-01", color: "bg-violet-500 border-violet-800 text-white" },
+  { code: "WIFI1-01", label: "Wi-Fi PRO", href: "/learn/rooms/wifi1-01", color: "bg-gradient-to-r from-cyan-400 to-amber-300 border-amber-600 text-slate-950" },
 ] as const;
 
 /** Card width classes: 1 → 2 → 3 columns; incomplete last rows stay centered (symmetric). */
@@ -66,12 +69,17 @@ export function RoadmapBoard({
 
   const renderCard = (p: LearningPathSpec) => {
     const isOpen = OPEN_PATH_SLUGS.has(p.slug);
+    const isPro = Boolean(p.isPremiumPro);
     return (
       <Link
         key={p.id}
         href={`/learn/paths/${p.slug}`}
         className={`academy-glow-card group relative flex items-center gap-3.5 rounded-2xl border-2 bg-card p-3.5 transition-all hover:-translate-y-0.5 ${CARD_WIDTH} ${
-          isOpen ? "border-cyan-500/45" : "border-border"
+          isPro
+            ? "border-amber-400/60 shadow-[0_0_24px_-12px_rgba(251,191,36,0.4)]"
+            : isOpen
+              ? "border-cyan-500/45"
+              : "border-border"
         }`}
       >
         <div className="shrink-0 rounded-xl bg-muted/40 p-1.5 transition-transform group-hover:scale-105">
@@ -82,7 +90,12 @@ export function RoadmapBoard({
             <h3 className="text-sm font-extrabold leading-snug group-hover:text-cyan-700 dark:group-hover:text-cyan-300">
               {p.shortTitle}
             </h3>
-            {isOpen ? (
+            {isPro ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                <Crown className="h-3 w-3" aria-hidden="true" />
+                PRO
+              </span>
+            ) : isOpen ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 Mở ngay
@@ -125,17 +138,19 @@ export function RoadmapBoard({
           Bản đồ lộ trình
         </span>
         <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-          16 lộ trình CNTT · Cơ bản → Nâng cao → PRO
+          17 lộ trình CNTT · Cơ bản → Nâng cao → PRO
         </h2>
         <span className="academy-heading-bar" aria-hidden="true" />
         <span className="mt-1 text-xs text-muted-foreground">
-          {activeGoal === "explore" ? "16 lộ trình · 49 khóa · 5 phòng mở ngay" : "Đang lọc theo mục tiêu đã chọn"}
+          {activeGoal === "explore"
+            ? "17 lộ trình · 52 khóa · 6 phòng mở ngay (gồm Wi-Fi PRO)"
+            : "Đang lọc theo mục tiêu đã chọn"}
         </span>
       </div>
 
-      {/* Connected starting spine (5 playable labs) */}
+      {/* Connected starting spine (6 playable labs) */}
       <div className="overflow-x-auto pb-1">
-        <div className="mx-auto flex min-w-[640px] max-w-4xl items-center justify-between gap-2 rounded-2xl border border-dashed border-cyan-500/30 bg-muted/25 p-3">
+        <div className="mx-auto flex min-w-[740px] max-w-5xl items-center justify-between gap-2 rounded-2xl border border-dashed border-cyan-500/30 bg-muted/25 p-3">
           {SPINE.map((node, idx) => (
             <React.Fragment key={node.code}>
               <Link

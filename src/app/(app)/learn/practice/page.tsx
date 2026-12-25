@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BrainCircuit, Bug, Code2, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowRight, BrainCircuit, Bug, Code2, ShieldCheck, Terminal, Wifi } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ROOM_PLANS } from "@/lib/academy/curriculum";
 
@@ -36,7 +36,9 @@ export default function LearnPracticePage() {
                   ? Bug
                   : room.course === "AI1"
                     ? BrainCircuit
-                    : ShieldCheck;
+                    : room.course === "WIFI1"
+                      ? Wifi
+                      : ShieldCheck;
           return (
             <article key={room.id} className="flex flex-col justify-between rounded-2xl border bg-card p-5">
               <div className="space-y-2">

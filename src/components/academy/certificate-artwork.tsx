@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Award, ShieldCheck } from "lucide-react";
 
-export type CertificateTierStyle = "foundation" | "advanced" | "pro" | "cyber_ai";
+export type CertificateTierStyle = "foundation" | "advanced" | "pro" | "cyber_ai" | "wifi_pro";
 
 export interface CertificateSpecimenConfig {
   tier: CertificateTierStyle;
@@ -75,6 +75,17 @@ const TIER_THEMES: Record<
     badgeBg: "#047857",
     pillStroke: "#34d399",
     emblemLabel: "CYBER · AI PRO",
+  },
+  wifi_pro: {
+    bgStart: "#040d1e",
+    bgMid: "#0a1d3a",
+    bgEnd: "#051424",
+    accent1: "#22d3ee",
+    accent2: "#fbbf24",
+    foilText: "#cffafe",
+    badgeBg: "#0e7490",
+    pillStroke: "#22d3ee",
+    emblemLabel: "WI-FI PRO",
   },
 };
 
@@ -426,6 +437,18 @@ const SPECIMEN_GALLERY: readonly CertificateSpecimenConfig[] = [
     certificateId: "SGDL-PREVIEW-AISEC",
     isPreviewSpecimen: true,
   },
+  {
+    tier: "wifi_pro",
+    tierLabel: "Wi-Fi PRO",
+    editionName: "Cyber Radar Gold · Wireless Audit PRO",
+    courseCode: "WIFI3",
+    courseTitle: "An Ninh Mạng Không Dây & Kiểm Định Wi-Fi PRO",
+    recipientName: "Vũ Hoàng Minh Triết",
+    skills: ["Polkit Separation", "802.11w PMF Defense", "WPA3-SAE & 802.1X", "WIDS Rogue AP"],
+    issuedDate: "Mẫu xem trước",
+    certificateId: "SGDL-PREVIEW-WIFI",
+    isPreviewSpecimen: true,
+  },
 ];
 
 export function CertificateShowcase({
@@ -435,7 +458,7 @@ export function CertificateShowcase({
   defaultRecipientName?: string;
   compact?: boolean;
 }) {
-  const [selectedIdx, setSelectedIdx] = React.useState(3);
+  const [selectedIdx, setSelectedIdx] = React.useState(4);
   const [customName, setCustomName] = React.useState(defaultRecipientName ?? "");
 
   const current = SPECIMEN_GALLERY[selectedIdx] ?? SPECIMEN_GALLERY[0];
@@ -453,7 +476,7 @@ export function CertificateShowcase({
             Chứng nhận hoàn thành nội bộ · saigondualuoi
           </p>
           <h2 className="text-lg font-extrabold sm:text-xl">
-            Chứng nhận Cơ bản · Nâng cao · PRO · Cyber &amp; AI
+            Chứng nhận Cơ bản · Nâng cao · PRO · Cyber &amp; AI · Wi-Fi PRO
           </h2>
           <span className="academy-heading-bar" aria-hidden="true" />
         </div>

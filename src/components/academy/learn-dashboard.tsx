@@ -13,10 +13,11 @@ import {
   Code2,
   Compass,
   Cpu,
-  Map as MapIcon,
+  Crown,
   Play,
   ShieldCheck,
   Terminal,
+  Wifi,
 } from "lucide-react";
 import { CertificateShowcase } from "@/components/academy/certificate-artwork";
 import {
@@ -44,6 +45,7 @@ const ROOM_TO_PATH: Record<string, string> = {
   SEC1: "an-toan-thong-tin",
   VAPT1: "kiem-thu-bao-mat-va-lo-hong",
   AI1: "ai-va-huan-luyen-model",
+  WIFI1: "an-ninh-mang-khong-day-pro",
 };
 
 const SUB_NAV = [
@@ -87,10 +89,10 @@ const HERO_ACTIONS = [
     cls: "border-violet-800 bg-violet-500 text-white",
   },
   {
-    href: "/learn/catalog",
-    label: "Xem 16 lộ trình",
-    icon: MapIcon,
-    cls: "border-slate-500 bg-slate-800 text-cyan-100",
+    href: "/learn/rooms/wifi1-01",
+    label: "Wi-Fi PRO · Airgorah",
+    icon: Wifi,
+    cls: "border-amber-600 bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-300 text-slate-950",
   },
 ] as const;
 
@@ -231,7 +233,7 @@ export function LearnDashboard({
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                <span className="ml-2 font-mono text-[11px] text-slate-400">roadmap.sdl — 16 paths</span>
+                <span className="ml-2 font-mono text-[11px] text-slate-400">roadmap.sdl — 17 paths</span>
               </div>
               <div className="flex justify-center p-4">
                 <WindingRoadmapHeroSvg />
@@ -278,20 +280,31 @@ export function LearnDashboard({
         </section>
       ) : null}
 
-      {/* 5 playable labs — one symmetric row on desktop, centered wrap on smaller screens */}
+      {/* 6 playable labs — exact symmetric 3x2 grid on desktop */}
       <section className="space-y-5">
         <SectionHeading kicker="Bắt đầu ngay" title={`${m1Rooms.length} phòng thực hành tương tác`} />
 
-        <div className="flex flex-wrap justify-center gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {m1Rooms.map((room) => {
             const draft = recentDrafts.find((d) => d.roomSlug === room.slug);
             const score = typeof draft?.lastScore === "number" ? draft.lastScore : 0;
+            const isPro = Boolean(room.isPremiumPro);
             return (
               <Link
                 key={room.id}
                 href={`/learn/rooms/${room.slug}`}
-                className="academy-glow-card group flex w-full flex-col rounded-3xl border-2 bg-card p-5 text-center transition-all hover:-translate-y-1 sm:w-[calc((100%_-_1rem)/2)] lg:w-[calc((100%_-_2rem)/3)] xl:w-[calc((100%_-_4rem)/5)]"
+                className={`academy-glow-card group relative flex flex-col rounded-3xl border-2 bg-card p-5 text-center transition-all hover:-translate-y-1 ${
+                  isPro
+                    ? "border-amber-400/60 shadow-[0_0_28px_-12px_rgba(251,191,36,0.45)]"
+                    : "border-border"
+                }`}
               >
+                {isPro ? (
+                  <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-600 dark:text-amber-300">
+                    <Crown className="h-3 w-3" aria-hidden="true" />
+                    PRO PREMIUM
+                  </span>
+                ) : null}
                 <div className="flex flex-col items-center">
                   <PathIllustration
                     slug={ROOM_TO_PATH[room.course] ?? "lam-web"}
@@ -313,19 +326,31 @@ export function LearnDashboard({
                   <div className="space-y-1">
                     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all"
+                        className={`h-full rounded-full transition-all ${
+                          isPro
+                            ? "bg-gradient-to-r from-amber-400 via-cyan-400 to-blue-500"
+                            : "bg-gradient-to-r from-cyan-400 to-blue-500"
+                        }`}
                         style={{ width: `${Math.min(100, Math.max(score, 6))}%` }}
                       />
                     </div>
                     <p className="text-[11px] font-semibold text-muted-foreground">
                       {draft && typeof draft.lastScore === "number"
                         ? `Điểm luyện: ${draft.lastScore}/100`
-                        : "Sẵn sàng chơi & học ngay"}
+                        : isPro
+                          ? "Demo PRO · Mô phỏng GUI kiểu Airgorah"
+                          : "Sẵn sàng chơi & học ngay"}
                     </p>
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 rounded-2xl border-2 border-cyan-800 border-b-4 bg-cyan-600 py-2 text-xs font-extrabold text-white">
+                  <div
+                    className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 py-2 text-xs font-extrabold ${
+                      isPro
+                        ? "border-amber-600 bg-gradient-to-r from-cyan-500 to-blue-600 text-white"
+                        : "border-cyan-800 bg-cyan-600 text-white"
+                    }`}
+                  >
                     <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    Vào phòng
+                    {isPro ? "Vào Demo PRO ngay" : "Vào phòng"}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
                 </div>

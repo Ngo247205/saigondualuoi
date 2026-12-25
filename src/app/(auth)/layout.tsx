@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bug, Code2, Cpu, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowRight, Bug, Code2, Cpu, ShieldCheck, Terminal, Wifi } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PolicyLinks } from "@/components/layout/social-header";
@@ -12,6 +12,7 @@ const LAB_CHIPS = [
   { href: "/learn/rooms/sec1-01", code: "SEC1-01", label: "Bảo mật", icon: ShieldCheck, cls: "border-emerald-400/35 bg-emerald-500/10 text-emerald-100", ic: "text-emerald-300" },
   { href: "/learn/rooms/vapt1-01", code: "VAPT1-01", label: "Test IO", icon: Bug, cls: "border-blue-400/35 bg-blue-500/10 text-blue-100", ic: "text-blue-300" },
   { href: "/learn/rooms/ai1-01", code: "AI1-01", label: "Train AI", icon: Cpu, cls: "border-violet-400/35 bg-violet-500/10 text-violet-100", ic: "text-violet-300" },
+  { href: "/learn/rooms/wifi1-01", code: "WIFI1-01", label: "Wi-Fi PRO", icon: Wifi, cls: "border-amber-400/45 bg-amber-500/15 text-amber-100", ic: "text-amber-300" },
 ] as const;
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -46,7 +47,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 </span>
               </h1>
               <p className="font-mono text-xs text-slate-400">
-                <span className="text-cyan-300">$</span> 16 lộ trình · Cơ bản → Nâng cao → PRO
+                <span className="text-cyan-300">$</span> 17 lộ trình · Cơ bản → Nâng cao → PRO PREMIUM
               </p>
             </div>
 
@@ -55,14 +56,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                <span className="ml-2 font-mono text-[11px] text-slate-400">roadmap.sdl — 16 paths</span>
+                <span className="ml-2 font-mono text-[11px] text-slate-400">roadmap.sdl — 17 paths</span>
               </div>
               <div className="flex justify-center p-4">
                 <WindingRoadmapHeroSvg />
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 text-xs">
+            <div className="grid grid-cols-3 gap-2 text-xs">
               {LAB_CHIPS.map((chip) => (
                 <Link
                   key={chip.code}

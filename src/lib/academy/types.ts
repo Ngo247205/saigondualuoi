@@ -6,7 +6,8 @@ export type ExerciseKind =
   | "js_contract"
   | "sec_simulation"
   | "vapt_triage"
-  | "ai_training";
+  | "ai_training"
+  | "wifi_audit";
 export type LearnerGoalId = "web" | "code" | "security" | "ai" | "explore";
 
 export interface LearningPathSpec {
@@ -21,6 +22,7 @@ export interface LearningPathSpec {
   accent: "teal" | "sky" | "amber" | "indigo" | "emerald" | "rose";
   securityFocus?: boolean;
   aiFocus?: boolean;
+  isPremiumPro?: boolean;
 }
 
 export interface LearningCourseSpec {
@@ -41,6 +43,7 @@ export interface LearningCourseSpec {
   projectSummary?: string;
   examSummary?: string;
   certificateNote: string;
+  isPremiumPro?: boolean;
 }
 
 export interface RoomPlanSpec {
@@ -56,6 +59,7 @@ export interface RoomPlanSpec {
   milestone: RoomMilestone;
   status: ContentPublishStatus;
   exerciseKind?: ExerciseKind;
+  isPremiumPro?: boolean;
 }
 
 export interface RoomHint {
@@ -86,13 +90,13 @@ export interface LearningSourceRef {
   note: string;
 }
 
-export type M1RoomId = "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01";
-export type M1RoomSlug = "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01";
+export type M1RoomId = "WEB1-01" | "JS1-01" | "SEC1-01" | "VAPT1-01" | "AI1-01" | "WIFI1-01";
+export type M1RoomSlug = "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01" | "wifi1-01";
 
 export interface M1RoomContent {
   id: M1RoomId;
   slug: M1RoomSlug;
-  courseCode: "WEB1" | "JS1" | "SEC1" | "VAPT1" | "AI1";
+  courseCode: "WEB1" | "JS1" | "SEC1" | "VAPT1" | "AI1" | "WIFI1";
   pathSlug: string;
   title: string;
   module: string;

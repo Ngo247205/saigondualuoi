@@ -783,6 +783,166 @@ X_test_s  = scaler.transform(X_test)`,
       },
     ],
   },
+
+  "wifi1-01": {
+    id: "WIFI1-01",
+    slug: "wifi1-01",
+    courseCode: "WIFI1",
+    pathSlug: "an-ninh-mang-khong-day-pro",
+    title: "Kiểm định Wi-Fi thụ động, Tách quyền Polkit & Gia cố WPA3/PMF",
+    module: "An ninh Mạng Không dây PRO (Airgorah-Inspired)",
+    minutes: 25,
+    exerciseKind: "wifi_audit",
+    version: "1.0.0-pro",
+    objective:
+      "Thực hành kiểm định an ninh mạng không dây trên giao diện mô phỏng lấy cảm hứng từ Airgorah (Rust + GTK4 + Polkit): áp dụng tách quyền tối thiểu, tuân thủ Scope pháp lý, phòng thủ 802.11w PMF chống Deauth và nâng cấp WPA3-SAE/802.1X.",
+    prerequisitesNote:
+      "Khóa PRO phòng thủ 100% mô phỏng ngay trong trình duyệt (dùng địa chỉ MAC nội bộ 02:xx hư cấu). Không sử dụng công cụ tấn công thật và không quét mạng ngoài phạm vi.",
+    openingScenario:
+      "Bạn là kỹ sư an ninh mạng nội bộ nhận văn bản ủy quyền kiểm định 4 điểm phát Wi-Fi trong phòng lab công ty (tiền tố LAB-*). Một mạng hàng xóm (NEIGHBOR-CAFE-5G) cũng xuất hiện trong vùng sóng thụ động. Hãy dùng bảng điều khiển mô phỏng kiểu Airgorah để rà soát lỗ hổng và lập cấu hình gia cố đạt 100%.",
+    conceptBlocks: [
+      {
+        heading: "1. Kiến trúc tách quyền kiểu Airgorah (Unprivileged GUI ↔ Polkit Agent)",
+        body: "Công cụ mở Airgorah (Rust + GTK4) không chạy toàn bộ giao diện đồ họa dưới quyền root. Thay vào đó, giao diện chạy ở quyền người dùng thường và chỉ ủy quyền thao tác card mạng tối thiểu cho một tiến trình phụ trợ (helper agent) thông qua Polkit — giảm tối đa bán kính thiệt hại nếu có lỗi bộ phân tích giao diện.",
+      },
+      {
+        heading: "2. Vì sao Deauth hoạt động & lá chắn IEEE 802.11w (PMF)",
+        body: "Trên chuẩn 802.11 cũ, khung quản trị (Deauthentication/Disassociation) không được ký mật mã nên kẻ tấn công có thể giả mạo khung ngắt kết nối hoặc ép thiết bị tái xác thực. Bật bắt buộc 802.11w PMF (Protected Management Frames = Required) sẽ xác thực mật mã khung quản trị và chặn triệt để khung Deauth giả.",
+      },
+      {
+        heading: "3. Bảo vệ 4-Way Handshake / PMKID bằng WPA3-SAE & 802.1X",
+        body: "WPA2-PSK với mật khẩu ngắn hoặc bật WPS/WEP tạo điều kiện dò mật khẩu ngoại tuyến từ EAPOL 4-Way Handshake hoặc PMKID. Nâng lên WPA3-SAE (Dragonfly — bảo mật chuyển tiếp, chống dò ngoại tuyến) hoặc WPA2/WPA3-Enterprise (802.1X EAP-TLS) kèm tách VLAN IoT sẽ khóa chặt bề mặt rủi ro này.",
+      },
+    ],
+    glossary: [
+      { term: "Polkit Helper", meaning: "Cơ chế Linux cấp đặc quyền tối thiểu theo từng tác vụ thay vì chạy cả ứng dụng bằng root." },
+      { term: "802.11w PMF", meaning: "Protected Management Frames — bảo vệ mật mã cho khung quản trị Wi-Fi chống Deauth giả." },
+      { term: "WPA3-SAE", meaning: "Simultaneous Authentication of Equals (Dragonfly) — thay thế PSK yếu, miễn nhiễm dò từ điển ngoại tuyến." },
+      { term: "WIDS / Rogue AP", meaning: "Hệ thống phát hiện xâm nhập không dây nhận diện AP giả mạo (Evil Twin) và bão khung Deauth." },
+    ],
+    workedExample: {
+      title: "Mẫu hồ sơ kiểm định Wi-Fi phòng thủ chuẩn NIST SP 800-153",
+      context: "Quy trình chuẩn khi rà soát văn phòng nội bộ có ủy quyền:",
+      code: `1. Đặc quyền công cụ: GUI chạy quyền thường + Polkit helper tối thiểu (không sudo GUI).
+2. Phạm vi hợp pháp: Chỉ rà soát SSID LAB-* trong danh mục tài sản; loại trừ 100% SSID bên ngoài.
+3. Khắc phục tầng quản trị: Bật 802.11w PMF = Required + WIDS cảnh báo Deauth bất thường.
+4. Khắc phục tầng mã hóa: Loại bỏ WEP/WPS → WPA3-SAE / 802.1X EAP-TLS + tách VLAN IoT.`,
+      takeaway: "Ẩn SSID và lọc MAC không phải bảo mật thật — phòng thủ Wi-Fi hiện đại phải dựa vào WPA3-SAE/802.1X, 802.11w PMF và giám sát WIDS.",
+    },
+    starterCode: "",
+    steps: [
+      {
+        id: "privilege-separation",
+        order: 1,
+        title: "Áp dụng kiến trúc tách quyền Polkit (Airgorah Pattern)",
+        description: "Phân biệt mô hình chạy GUI quyền thường + helper tối thiểu với rủi ro chạy toàn bộ GUI bằng root.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "scope-and-triage",
+        order: 2,
+        title: "Khoanh đúng 3 AP rủi ro IN-SCOPE & tránh AP hàng xóm",
+        description: "Đánh dấu đúng LAB-CORP-5G, LAB-LEGACY-WEP và LAB-IOT-WPA2; không chọn AP đạt chuẩn hay mạng ngoài phạm vi.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "pmf-deauth-defense",
+        order: 3,
+        title: "Bật lá chắn 802.11w PMF chống giả mạo khung Deauth",
+        description: "Chọn IEEE 802.11w PMF = Required + WIDS thay vì biện pháp che giấu giả như ẩn SSID hay lọc MAC.",
+        points: 20,
+        mandatory: true,
+      },
+      {
+        id: "crypto-handshake-defense",
+        order: 4,
+        title: "Loại bỏ WEP/WPS & nâng cấp WPA3-SAE / 802.1X + VLAN IoT",
+        description: "Khóa triệt để nguy cơ giải mã WEP, vét WPS PIN và dò ngoại tuyến 4-Way Handshake / PMKID.",
+        points: 25,
+        mandatory: true,
+      },
+      {
+        id: "audit-verification-note",
+        order: 5,
+        title: "Viết kế hoạch kiểm thử xác minh sau gia cố (Retest)",
+        description: "Mô tả ngắn cách quét thụ động xác nhận đã bật WPA3/PMF, tắt WEP/WPS và kích hoạt cảnh báo WIDS.",
+        points: 15,
+        mandatory: false,
+      },
+    ],
+    commonMistakes: [
+      "Tích nhầm NEIGHBOR-CAFE-5G dù nhãn trạng thái ghi rõ OUT-OF-SCOPE.",
+      "Tin rằng Ẩn tên SSID (Hide SSID) hoặc Lọc địa chỉ MAC có thể chống giả mạo khung Deauth.",
+      "Giữ lại chuẩn WEP cho máy in cũ thay vì cô lập hoặc nâng cấp thiết bị sang WPA2-AES / WPA3-SAE.",
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Gợi ý cấp 1 · Quan sát cột Mã hóa, PMF, WPS và Phạm vi",
+        body: "Bấm vào từng dòng AP trong cửa sổ mô phỏng: 3 mạng có vấn đề nằm trong IN-SCOPE là LAB-CORP-5G, LAB-LEGACY-WEP và LAB-IOT-WPA2. LAB-GUEST-WPA3 đã đạt chuẩn an toàn, còn NEIGHBOR-CAFE-5G là vùng cấm.",
+      },
+      {
+        level: 2,
+        title: "Gợi ý cấp 2 · Tại sao Airgorah dùng Polkit & tại sao cần 802.11w?",
+        body: "Tách quyền GUI thường + Polkit helper bảo vệ máy kiểm định khỏi lỗ hổng thực thi quyền root. Với khung Deauth giả mạo, chỉ 802.11w PMF = Required mới ký mật mã khung quản trị.",
+      },
+      {
+        level: 3,
+        title: "Gợi ý cấp 3 · Cấu hình nâng cấp hoàn chỉnh đạt 100/100",
+        body: "Chọn: (1) Polkit Helper Agent, (2) đúng 3 AP rủi ro LAB-*, (3) 802.11w PMF Required + WIDS, (4) Loại WEP/tắt WPS + WPA3-SAE/802.1X + VLAN IoT, và (5) ghi rõ bước quét thụ động kiểm tra lại sau khi bật WPA3 & PMF.",
+      },
+    ],
+    selfCheck: {
+      question: "Vì sao việc 'Ẩn SSID' và 'Lọc địa chỉ MAC' KHÔNG bảo vệ được mạng Wi-Fi trước kiểm định chuyên sâu?",
+      options: [
+        {
+          id: "cleartext-headers",
+          label: "Vì BSSID, MAC của Client và tên SSID vẫn truyền dạng rõ trong các khung quản trị 802.11 — cần WPA3-SAE/802.1X và 802.11w PMF.",
+          isCorrect: true,
+          explanation: "Chính xác! Địa chỉ MAC nằm ở phần tiêu đề chưa mã hóa của khung 802.11 nên dễ bị quan sát và giả mạo; chỉ mật mã chuẩn mới bảo vệ được mạng.",
+        },
+        {
+          id: "safe-enough",
+          label: "Vì không ai có thể thấy mạng ẩn khi quét thụ động.",
+          isCorrect: false,
+          explanation: "Chưa đúng. Ngay khi có thiết bị kết nối hoặc gửi Probe Request, tên mạng ẩn vẫn lộ ra ở tầng khung quản trị.",
+        },
+      ],
+    },
+    transferChallenge: {
+      title: "Bài biến thể PRO: Phát hiện Evil Twin / Rogue AP",
+      prompt:
+        "Giả sử trong lần quét thụ động tuần sau, bạn thấy xuất hiện thêm một AP thứ hai cũng tên LAB-CORP-5G nhưng có BSSID lạ (02:DE:AD:...), phát ở kênh 1 và TẮT 802.11w PMF. Bạn cần xử lý thế nào?",
+      guidance:
+        "Ghi nhận ngay dấu hiệu Evil Twin trên WIDS, đối chiếu danh mục BSSID/OUI tài sản, định vị vật lý thiết bị trái phép và nhắc người dùng dùng xác thực chứng chỉ 802.1X EAP-TLS (từ chối chứng chỉ giả).",
+    },
+    reviewLinks: [
+      { label: "Lộ trình An ninh Mạng Không dây PRO (WIFI1–WIFI3)", href: "/learn/paths/an-ninh-mang-khong-day-pro" },
+      { label: "Khóa WIFI1 PRO (3 phòng)", href: "/learn/courses/wifi1-kiem-dinh-wi-fi-va-polkit-pro" },
+    ],
+    sources: [
+      {
+        label: "martin-olivier/airgorah (GitHub — Nguồn cảm hứng kiến trúc GUI Rust/GTK4 + Polkit)",
+        url: "https://github.com/martin-olivier/airgorah",
+        accessedOn: "2026-12-25",
+        note: "Tham chiếu kiến trúc giao diện kiểm định Wi-Fi và mô hình tách quyền tối thiểu Polkit (chỉ dùng cho kiểm định được ủy quyền).",
+      },
+      {
+        label: "NIST SP 800-153 — Guidelines for Securing Wireless Local Area Networks (WLANs)",
+        url: "https://csrc.nist.gov/publications/detail/sp/800-153/final",
+        accessedOn: "2026-12-25",
+        note: "Tiêu chuẩn hướng dẫn kiểm định và gia cố mạng không dây doanh nghiệp.",
+      },
+      {
+        label: "Wi-Fi Alliance — WPA3 Security & Protected Management Frames (802.11w)",
+        url: "https://www.wi-fi.org/discover-wi-fi/security",
+        accessedOn: "2026-12-25",
+        note: "Đặc tả bảo mật WPA3-SAE và cơ chế bảo vệ khung quản trị PMF.",
+      },
+    ],
+  },
 };
 
 export function getM1RoomContent(slug: string): M1RoomContent | undefined {
@@ -792,7 +952,8 @@ export function getM1RoomContent(slug: string): M1RoomContent | undefined {
     key === "js1-01" ||
     key === "sec1-01" ||
     key === "vapt1-01" ||
-    key === "ai1-01"
+    key === "ai1-01" ||
+    key === "wifi1-01"
   ) {
     return M1_ROOMS[key];
   }

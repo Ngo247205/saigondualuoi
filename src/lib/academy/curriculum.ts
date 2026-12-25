@@ -207,6 +207,20 @@ export const LEARNING_PATHS: readonly LearningPathSpec[] = [
     courseCodes: ["DE1", "DE2", "DE3"],
     accent: "indigo",
   },
+  {
+    id: "path-17",
+    order: 17,
+    slug: "an-ninh-mang-khong-day-pro",
+    title: "17 · An ninh Mạng Không dây & Kiểm định Wi-Fi PRO (Airgorah-Inspired)",
+    shortTitle: "An ninh Wi-Fi PRO",
+    summary:
+      "Khóa học chuyên sâu PREMIUM: kiểm định Wi-Fi thụ động trên mô phỏng GUI kiểu Airgorah (Rust/GTK4/Polkit), phòng thủ 802.11w PMF chống Deauth, bảo vệ 4-Way Handshake/PMKID bằng WPA3-SAE & phát hiện Rogue AP.",
+    goalTags: ["security", "explore"],
+    courseCodes: ["WIFI1", "WIFI2", "WIFI3"],
+    accent: "sky",
+    securityFocus: true,
+    isPremiumPro: true,
+  },
 ] as const;
 
 export const LEARNING_COURSES: readonly LearningCourseSpec[] = [
@@ -1129,6 +1143,92 @@ export const LEARNING_COURSES: readonly LearningCourseSpec[] = [
     estimatedMinutes: 300,
     certificateNote: "Chứng nhận hoàn thành khóa học nội bộ saigondualuoi (mở ở M5).",
   },
+
+  // 17 An ninh Mạng Không dây & Kiểm định Wi-Fi PRO (PREMIUM · Airgorah-Inspired)
+  {
+    code: "WIFI1",
+    slug: "wifi1-kiem-dinh-wi-fi-va-polkit-pro",
+    pathSlug: "an-ninh-mang-khong-day-pro",
+    title: "WIFI1 · PRO: Kiểm định Wi-Fi thụ động, Kiến trúc Polkit & Gia cố 802.11",
+    level: "trung-cap",
+    summary:
+      "Lấy cảm hứng từ kiến trúc công cụ mở Airgorah (Rust + GTK4 + tách quyền Polkit): quan sát thụ động AP & Client trong phòng lab giả lập, tuân thủ phạm vi pháp lý, bật 802.11w PMF chống Deauth và nâng cấp WPA3-SAE.",
+    deliverable:
+      "Hoàn thành báo cáo kiểm định & gia cố 5 AP phòng lab giả lập đạt 100/100 điểm phòng thủ không vi phạm Out-of-Scope.",
+    skills: [
+      "Kiến trúc Tách quyền Polkit (Airgorah)",
+      "Quét thụ động 802.11 & BSSID/RSSI",
+      "Phạm vi kiểm định hợp pháp (RoE)",
+      "Phòng thủ 802.11w PMF chống Deauth",
+      "WPA3-SAE & Tắt WEP/WPS",
+      "Cách ly VLAN IoT & Client Isolation",
+    ],
+    prerequisiteSkillIds: ["sec-basics"],
+    prerequisiteCourseCodes: ["SEC1"],
+    publishStatus: "published",
+    openRoomsCount: 1,
+    plannedRoomsCount: 3,
+    estimatedMinutes: 140,
+    projectSummary:
+      "Đánh giá an ninh mạng không dây cho văn phòng giả lập 5 AP: kiểm kê mã hóa, tách quyền công cụ kiểm định, xây kế hoạch chuyển đổi sang WPA3-SAE/802.1X và xác minh hồi quy.",
+    examSummary:
+      "Phân tích ảnh chụp telemetry AP/Client mới có lẫn AP hàng xóm Out-of-Scope và 1 Rogue AP; lập kế hoạch gia cố đạt chuẩn NIST SP 800-153.",
+    certificateNote:
+      "Chứng nhận chuyên sâu Wi-Fi Security PRO nội bộ saigondualuoi (mở cấp chính thức ở mốc M3–M4).",
+    isPremiumPro: true,
+  },
+  {
+    code: "WIFI2",
+    slug: "wifi2-phong-thu-handshake-pmkid-wpa3",
+    pathSlug: "an-ninh-mang-khong-day-pro",
+    title: "WIFI2 · PRO: Bảo vệ EAPOL 4-Way Handshake, PMKID & Triển khai 802.1X",
+    level: "chuyen-sau",
+    summary:
+      "Giải phẫu chu trình EAPOL M1–M4 và RSN PMKID dưới góc độ phòng thủ, phân tích độ mạnh khóa, triển khai WPA3-SAE Dragonfly và hạ tầng chứng chỉ EAP-TLS RADIUS.",
+    deliverable:
+      "Nộp kiến trúc chuyển đổi từ WPA2-PSK sang WPA3-Enterprise 802.1X kèm kiểm thử PMF.",
+    skills: [
+      "EAPOL 4-Way Handshake Anatomy",
+      "PMKID & RSN IE Defense",
+      "WPA3-SAE (Dragonfly) Forward Secrecy",
+      "802.1X / EAP-TLS & RADIUS",
+      "Passphrase Entropy Policy",
+    ],
+    prerequisiteSkillIds: ["wifi-audit-core"],
+    prerequisiteCourseCodes: ["WIFI1"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 240,
+    certificateNote: "Chứng nhận chuyên sâu Wi-Fi Security PRO nội bộ saigondualuoi (mở ở M4).",
+    isPremiumPro: true,
+  },
+  {
+    code: "WIFI3",
+    slug: "wifi3-wids-rogue-ap-va-ung-cuu-khong-day",
+    pathSlug: "an-ninh-mang-khong-day-pro",
+    title: "WIFI3 · PRO Mastery: WIDS Phát hiện Rogue AP / Evil Twin & Ứng cứu Sự cố",
+    level: "chuyen-sau",
+    summary:
+      "Xây luật giám sát WIDS phát hiện bất thường khung Deauth, BSSID giả mạo (Evil Twin), quy trình cô lập thiết bị và lập báo cáo điều hành chuẩn NIST SP 800-153.",
+    deliverable:
+      "Nộp playbook phát hiện & cô lập sự cố Evil Twin trên tập log 802.11 giả lập.",
+    skills: [
+      "WIDS / WIPS Alert Engineering",
+      "Evil Twin & Rogue AP Detection",
+      "Deauth Flood Anomaly Thresholds",
+      "NIST SP 800-153 Wireless Audit",
+      "Incident Containment & Recovery",
+    ],
+    prerequisiteSkillIds: ["wifi-wpa3-enterprise"],
+    prerequisiteCourseCodes: ["WIFI2"],
+    publishStatus: "planned",
+    openRoomsCount: 0,
+    plannedRoomsCount: 0,
+    estimatedMinutes: 280,
+    certificateNote: "Chứng nhận chuyên sâu Wi-Fi Security PRO nội bộ saigondualuoi (mở ở M4).",
+    isPremiumPro: true,
+  },
 ] as const;
 
 const EXTRA_MODERN_ROOM_PLANS: readonly RoomPlanSpec[] = [
@@ -1212,6 +1312,51 @@ const EXTRA_MODERN_ROOM_PLANS: readonly RoomPlanSpec[] = [
     milestone: "M5",
     status: "planned",
   },
+  {
+    id: "WIFI1-01",
+    slug: "wifi1-01",
+    course: "WIFI1",
+    module: "An ninh Mạng Không dây PRO (Airgorah-Inspired)",
+    minutes: 25,
+    title: "Kiểm định Wi-Fi thụ động, Tách quyền Polkit & Gia cố WPA3/PMF",
+    input:
+      "Bảng điều khiển mô phỏng GUI kiểu Airgorah (Rust/GTK4/Polkit) với 5 AP giả lập (02:xx MAC), danh sách Client và trạng thái 802.11w PMF/WPS",
+    task: "Chọn kiến trúc tách quyền Polkit, khoanh đúng 3 AP rủi ro IN-SCOPE (bỏ qua mạng hàng xóm), bật 802.11w PMF chống Deauth và nâng cấp WPA3-SAE/tắt WPS",
+    acceptance:
+      "Không chạy GUI quyền root, không chạm AP Out-of-Scope, bác bỏ biện pháp giả (ẩn SSID/lọc MAC/giữ WEP) và đạt điểm phòng thủ ≥ 80/100",
+    milestone: "M1",
+    status: "published",
+    exerciseKind: "wifi_audit",
+    isPremiumPro: true,
+  },
+  {
+    id: "WIFI1-02",
+    slug: "wifi1-02",
+    course: "WIFI1",
+    module: "An ninh Mạng Không dây PRO (Airgorah-Inspired)",
+    minutes: 30,
+    title: "Giải phẫu EAPOL 4-Way Handshake & PMKID dưới góc độ phòng thủ",
+    input: "Nhật ký trao đổi khung EAPOL M1–M4 giả lập giữa 2 AP (WPA2-PSK yếu vs WPA3-SAE)",
+    task: "So sánh bề mặt lộ mật khẩu ngoại tuyến và chứng minh cơ chế bảo vệ Forward Secrecy của WPA3-SAE",
+    acceptance: "Chỉ rõ lý do tắt PMKID caching / nâng cấp SAE ngăn chặn dò từ điển ngoại tuyến",
+    milestone: "M4",
+    status: "planned",
+    isPremiumPro: true,
+  },
+  {
+    id: "WIFI1-03",
+    slug: "wifi1-03",
+    course: "WIFI1",
+    module: "An ninh Mạng Không dây PRO (Airgorah-Inspired)",
+    minutes: 35,
+    title: "Phát hiện Rogue AP / Evil Twin & cấu hình cảnh báo WIDS",
+    input: "Bảng telemetry 802.11 giả lập có 1 AP trùng ESSID nhưng lệch BSSID, kênh và thiếu PMF",
+    task: "Đối chiếu BSSID/OUI/kênh để xác định Evil Twin và viết quy tắc cảnh báo WIDS + cô lập",
+    acceptance: "Phân biệt đúng AP hợp lệ với Rogue AP và đề xuất bước ứng cứu không gây gián đoạn diện rộng",
+    milestone: "M4",
+    status: "planned",
+    isPremiumPro: true,
+  },
 ];
 
 export const ROOM_PLANS: readonly RoomPlanSpec[] = [
@@ -1266,10 +1411,21 @@ export function normalizeVietnamese(input: string): string {
 }
 
 const SEARCH_SYNONYMS: Record<string, string[]> = {
-  "bao mat": ["an toan thong tin", "sec", "vapt", "phong thu", "mfa", "rls", "owasp", "lo hong"],
-  "an toan": ["bao mat", "sec", "vapt", "phong thu"],
-  security: ["an toan thong tin", "bao mat", "sec", "vapt"],
-  cyber: ["an toan thong tin", "bao mat", "sec", "vapt"],
+  "bao mat": ["an toan thong tin", "sec", "vapt", "wifi", "phong thu", "mfa", "rls", "owasp", "lo hong", "pmf", "wpa3"],
+  "an toan": ["bao mat", "sec", "vapt", "wifi", "phong thu"],
+  "an ninh mang": ["bao mat", "an toan thong tin", "wifi", "vapt", "sec", "airgorah", "wpa3", "pmf"],
+  security: ["an toan thong tin", "bao mat", "sec", "vapt", "wifi"],
+  cyber: ["an toan thong tin", "bao mat", "sec", "vapt", "wifi", "airgorah"],
+  airgorah: ["wifi1", "wifi2", "wifi3", "an ninh mang khong day", "polkit", "pmf", "wpa3"],
+  wifi: ["wifi1", "wifi2", "wifi3", "airgorah", "802.11", "wpa3", "pmf", "khong day"],
+  "wi-fi": ["wifi1", "wifi2", "wifi3", "airgorah", "wpa3", "pmf"],
+  "khong day": ["wifi1", "wifi2", "wifi3", "airgorah", "wpa3", "pmf"],
+  wpa3: ["wifi1", "wifi2", "wifi3", "pmf", "sae"],
+  pmf: ["wifi1", "wifi2", "802.11w", "deauth"],
+  deauth: ["wifi1", "wifi3", "pmf", "wids"],
+  handshake: ["wifi1", "wifi2", "pmkid", "eapol", "wpa3"],
+  pmkid: ["wifi1", "wifi2", "handshake", "wpa3"],
+  polkit: ["wifi1", "airgorah"],
   "test io": ["vapt", "qa", "kiem thu", "lo hong", "bug report", "idor", "owasp"],
   "lo hong": ["vapt", "owasp", "idor", "bao mat", "kiem thu"],
   "bug bounty": ["vapt", "owasp", "scope", "lo hong"],
@@ -1472,13 +1628,13 @@ export const GOAL_CARDS: readonly {
   title: string;
   description: string;
   recommendedPathSlug: string;
-  firstRoomSlug: "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01";
+  firstRoomSlug: "web1-01" | "js1-01" | "sec1-01" | "vapt1-01" | "ai1-01" | "wifi1-01";
   firstRoomLabel: string;
 }[] = [
   {
     id: "explore",
-    title: "Tất cả (16 lộ trình)",
-    description: "Xem toàn bộ 16 lộ trình CNTT từ Cơ bản → Nâng cao → PRO.",
+    title: "Tất cả (17 lộ trình)",
+    description: "Xem toàn bộ 17 lộ trình CNTT từ Cơ bản → Nâng cao → PRO & PREMIUM.",
     recommendedPathSlug: "lam-web",
     firstRoomSlug: "web1-01",
     firstRoomLabel: "Thử ngay WEB1-01",
@@ -1501,11 +1657,11 @@ export const GOAL_CARDS: readonly {
   },
   {
     id: "security",
-    title: "Bảo mật & Test IO",
-    description: "Phòng thủ MFA/SOC (36 phòng) & Kiểm thử lỗ hổng chuẩn Test IO/OWASP.",
-    recommendedPathSlug: "kiem-thu-bao-mat-va-lo-hong",
-    firstRoomSlug: "vapt1-01",
-    firstRoomLabel: "Mở VAPT1-01",
+    title: "Bảo mật · Test IO · Wi-Fi PRO",
+    description: "Phòng thủ MFA/SOC (36 phòng), Test IO/OWASP & An ninh Wi-Fi PRO (Airgorah-inspired).",
+    recommendedPathSlug: "an-ninh-mang-khong-day-pro",
+    firstRoomSlug: "wifi1-01",
+    firstRoomLabel: "Mở WIFI1-01 PRO",
   },
   {
     id: "ai",
