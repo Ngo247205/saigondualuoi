@@ -78,7 +78,7 @@ export function SocialHeader({
             <Link
               href={DEFAULT_APP_HOME}
               aria-label="saigondualuoi — Học tập"
-              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
             >
               <Brand />
             </Link>
@@ -121,11 +121,11 @@ export function SocialHeader({
           </nav>
 
           {profile ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <ThemeToggle />
               <button
                 type="button"
-                className="relative flex items-center gap-2 rounded-full border bg-background p-1 pr-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="relative flex items-center gap-2 rounded-full border bg-background p-1 pr-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
                 aria-label="Mở menu tài khoản"
                 onClick={() => setOpen(true)}
               >
@@ -136,7 +136,7 @@ export function SocialHeader({
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <ThemeToggle />
               {supabaseConfigured ? (
                 <>
@@ -153,7 +153,7 @@ export function SocialHeader({
                       variant: "default",
                       size: "sm",
                       className:
-                        "hidden bg-teal-600 text-white hover:bg-teal-700 sm:inline-flex",
+                        "hidden bg-gradient-to-r from-cyan-500 to-blue-600 font-bold text-white shadow-[0_0_20px_-6px_rgba(34,211,238,0.65)] hover:from-cyan-400 hover:to-blue-500 sm:inline-flex",
                     })}
                   >
                     Đăng ký
@@ -190,7 +190,7 @@ export function SocialHeader({
                 <strong className="flex items-center gap-2 truncate text-sm">
                   <span className="truncate">{profile.display_name}</span>
                   {planBadge ? (
-                    <span className="shrink-0 rounded-full bg-teal-500/15 px-2 py-0.5 text-[11px] font-semibold text-teal-700 dark:text-teal-300">
+                    <span className="shrink-0 rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
                       {planBadge}
                     </span>
                   ) : null}

@@ -345,10 +345,10 @@ export function WindingRoadmapHeroSvg() {
     >
       <defs>
         <linearGradient id="roadGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#14b8a6" />
-          <stop offset="45%" stopColor="#f59e0b" />
-          <stop offset="75%" stopColor="#10b981" />
-          <stop offset="100%" stopColor="#fb7185" />
+          <stop offset="0%" stopColor="#22d3ee" />
+          <stop offset="40%" stopColor="#3b82f6" />
+          <stop offset="72%" stopColor="#8b5cf6" />
+          <stop offset="100%" stopColor="#fbbf24" />
         </linearGradient>
       </defs>
 
@@ -356,37 +356,37 @@ export function WindingRoadmapHeroSvg() {
         d="M72 44 C185 44, 278 52, 278 104 C278 152, 86 144, 86 196 C86 234, 190 244, 274 232"
         fill="none"
         stroke="url(#roadGrad)"
-        strokeWidth="8"
+        strokeWidth="7"
         strokeLinecap="round"
-        strokeDasharray="1 14"
-        opacity="0.9"
+        strokeDasharray="2 13"
+        opacity="0.95"
       />
 
-      <g transform="translate(24, 16)">
-        <rect width="128" height="52" rx="15" fill="#0f766e" />
-        <rect width="128" height="46" rx="15" fill="#14b8a6" />
-        <text x="64" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">CƠ BẢN · WEB/JS</text>
-        <text x="64" y="36" textAnchor="middle" fill="#ccfbf1" fontSize="9.5">WEB1-01 · JS1-01</text>
+      <g transform="translate(20, 16)">
+        <rect width="134" height="52" rx="15" fill="#0e7490" />
+        <rect width="134" height="46" rx="15" fill="#06b6d4" />
+        <text x="67" y="21" textAnchor="middle" fill="#020617" fontSize="11.5" fontWeight="900">CƠ BẢN · WEB/JS</text>
+        <text x="67" y="36" textAnchor="middle" fill="#083344" fontSize="9.5" fontWeight="700">WEB1-01 · JS1-01</text>
       </g>
 
       <g transform="translate(194, 80)">
-        <rect width="144" height="52" rx="15" fill="#047857" />
-        <rect width="144" height="46" rx="15" fill="#10b981" />
-        <text x="72" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">NÂNG CAO · TEST IO</text>
-        <text x="72" y="36" textAnchor="middle" fill="#d1fae5" fontSize="9.5">SEC1-01 · VAPT1-01</text>
+        <rect width="146" height="52" rx="15" fill="#1d4ed8" />
+        <rect width="146" height="46" rx="15" fill="#3b82f6" />
+        <text x="73" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">NÂNG CAO · TEST IO</text>
+        <text x="73" y="36" textAnchor="middle" fill="#dbeafe" fontSize="9.5">SEC1-01 · VAPT1-01</text>
       </g>
 
       <g transform="translate(20, 166)">
-        <rect width="150" height="52" rx="15" fill="#be123c" />
-        <rect width="150" height="46" rx="15" fill="#f43f5e" />
+        <rect width="150" height="52" rx="15" fill="#5b21b6" />
+        <rect width="150" height="46" rx="15" fill="#8b5cf6" />
         <text x="75" y="21" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="800">AI · TRAIN MODEL</text>
-        <text x="75" y="36" textAnchor="middle" fill="#ffe4e6" fontSize="9.5">AI1-01 · Loss &amp; F1</text>
+        <text x="75" y="36" textAnchor="middle" fill="#ede9fe" fontSize="9.5">AI1-01 · Loss &amp; F1</text>
       </g>
 
-      <g transform="translate(216, 204)">
-        <rect width="126" height="48" rx="14" fill="#1e170c" stroke="#fbbf24" strokeWidth="2" />
-        <text x="63" y="21" textAnchor="middle" fill="#fde68a" fontSize="11" fontWeight="900">PRO MASTERY</text>
-        <text x="63" y="36" textAnchor="middle" fill="#fcd34d" fontSize="9">Chứng nhận nội bộ</text>
+      <g transform="translate(212, 204)">
+        <rect width="130" height="48" rx="14" fill="#131a2a" stroke="#fbbf24" strokeWidth="2" />
+        <text x="65" y="21" textAnchor="middle" fill="#fde68a" fontSize="11" fontWeight="900">PRO MASTERY</text>
+        <text x="65" y="36" textAnchor="middle" fill="#fcd34d" fontSize="9">Chứng nhận nội bộ</text>
       </g>
     </svg>
   );

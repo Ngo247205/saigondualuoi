@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock } from "lucide-react";
 import { PathIllustration } from "@/components/academy/visual-illustrations";
 import type { LearningPathSpec } from "@/lib/academy/types";
 
@@ -14,9 +14,45 @@ const OPEN_PATH_SLUGS = new Set([
   "ai-va-huan-luyen-model",
 ]);
 
+const ROLE_SLUGS = new Set([
+  "lam-web",
+  "frontend",
+  "backend-va-api",
+  "an-toan-thong-tin",
+  "kiem-thu-bao-mat-va-lo-hong",
+  "ai-va-huan-luyen-model",
+  "phat-trien-di-dong",
+  "cloud-va-devops",
+  "kiem-thu-phan-mem",
+]);
+
+const SPINE = [
+  { code: "WEB1-01", label: "HTML Web", href: "/learn/rooms/web1-01", color: "bg-cyan-400 border-cyan-700 text-slate-950" },
+  { code: "JS1-01", label: "JavaScript", href: "/learn/rooms/js1-01", color: "bg-amber-400 border-amber-600 text-slate-950" },
+  { code: "SEC1-01", label: "Phòng thủ MFA", href: "/learn/rooms/sec1-01", color: "bg-emerald-400 border-emerald-700 text-slate-950" },
+  { code: "VAPT1-01", label: "Test IO / IDOR", href: "/learn/rooms/vapt1-01", color: "bg-blue-500 border-blue-800 text-white" },
+  { code: "AI1-01", label: "Train Model AI", href: "/learn/rooms/ai1-01", color: "bg-violet-500 border-violet-800 text-white" },
+] as const;
+
+/** Card width classes: 1 → 2 → 3 columns; incomplete last rows stay centered (symmetric). */
+const CARD_WIDTH =
+  "w-full sm:w-[calc((100%_-_0.75rem)/2)] xl:w-[calc((100%_-_1.5rem)/3)]";
+
+function GroupDivider({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-cyan-500/40" />
+      <span className="rounded-full border border-cyan-500/30 bg-background px-3 py-0.5 text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-cyan-500/40" />
+    </div>
+  );
+}
+
 /**
- * roadmap.sh-inspired visual flowchart & track grid for all 16 modern IT paths.
- * Displays Cơ bản → Nâng cao → PRO progression clearly with custom SVG icons.
+ * roadmap.sh-inspired visual track grid for all 16 modern IT paths.
+ * Displays Cơ bản → Nâng cao → PRO progression with custom SVG icons.
  */
 export function RoadmapBoard({
   paths,
@@ -25,20 +61,8 @@ export function RoadmapBoard({
   paths: readonly LearningPathSpec[];
   activeGoal: string;
 }) {
-  const roleSlugs = new Set([
-    "lam-web",
-    "frontend",
-    "backend-va-api",
-    "an-toan-thong-tin",
-    "kiem-thu-bao-mat-va-lo-hong",
-    "ai-va-huan-luyen-model",
-    "phat-trien-di-dong",
-    "cloud-va-devops",
-    "kiem-thu-phan-mem",
-  ]);
-
-  const rolePaths = paths.filter((p) => roleSlugs.has(p.slug));
-  const skillPaths = paths.filter((p) => !roleSlugs.has(p.slug));
+  const rolePaths = paths.filter((p) => ROLE_SLUGS.has(p.slug));
+  const skillPaths = paths.filter((p) => !ROLE_SLUGS.has(p.slug));
 
   const renderCard = (p: LearningPathSpec) => {
     const isOpen = OPEN_PATH_SLUGS.has(p.slug);
@@ -46,18 +70,16 @@ export function RoadmapBoard({
       <Link
         key={p.id}
         href={`/learn/paths/${p.slug}`}
-        className={`group relative flex items-center gap-3.5 rounded-2xl border-2 bg-card p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md ${
-          isOpen
-            ? "border-teal-500/45 shadow-sm hover:border-teal-500"
-            : "border-border hover:border-teal-500/35"
+        className={`academy-glow-card group relative flex items-center gap-3.5 rounded-2xl border-2 bg-card p-3.5 transition-all hover:-translate-y-0.5 ${CARD_WIDTH} ${
+          isOpen ? "border-cyan-500/45" : "border-border"
         }`}
       >
         <div className="shrink-0 rounded-xl bg-muted/40 p-1.5 transition-transform group-hover:scale-105">
           <PathIllustration slug={p.slug} className="h-11 w-11" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate text-sm font-extrabold group-hover:text-teal-700 dark:group-hover:text-teal-300">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-extrabold leading-snug group-hover:text-cyan-700 dark:group-hover:text-cyan-300">
               {p.shortTitle}
             </h3>
             {isOpen ? (
@@ -79,19 +101,17 @@ export function RoadmapBoard({
                   {code}
                 </span>
                 {idx < p.courseCodes.length - 1 ? (
-                  <span className="text-[10px] text-muted-foreground" aria-hidden="true">
+                  <span className="text-[10px] text-cyan-600 dark:text-cyan-400" aria-hidden="true">
                     →
                   </span>
                 ) : null}
               </React.Fragment>
             ))}
           </div>
-          <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
-            Cơ bản → Nâng cao → PRO
-          </p>
+          <p className="mt-1 text-[10px] font-semibold text-muted-foreground">Cơ bản → Nâng cao → PRO</p>
         </div>
         <ArrowRight
-          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-teal-600"
+          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-cyan-500"
           aria-hidden="true"
         />
       </Link>
@@ -99,78 +119,53 @@ export function RoadmapBoard({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl border bg-card p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
-            <h2 className="text-base font-extrabold">
-              Bản đồ 16 lộ trình CNTT chuẩn (Cơ bản → Nâng cao → PRO)
-            </h2>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            {activeGoal === "explore" ? "16 lộ trình · 49 khóa · 5 phòng mở ngay" : "Đang lọc theo mục tiêu"}
-          </span>
-        </div>
-
-        {/* Visual Connected Starting Spine (5 playable M1 labs) */}
-        <div className="mb-5 overflow-x-auto pb-1">
-          <div className="flex min-w-[620px] items-center justify-between gap-2 rounded-2xl border border-dashed bg-muted/25 p-3">
-            {[
-              { code: "WEB1-01", label: "HTML Web", href: "/learn/rooms/web1-01", color: "bg-teal-500 border-teal-700 text-white" },
-              { code: "JS1-01", label: "JavaScript", href: "/learn/rooms/js1-01", color: "bg-amber-400 border-amber-600 text-slate-950" },
-              { code: "SEC1-01", label: "Phòng thủ MFA", href: "/learn/rooms/sec1-01", color: "bg-emerald-500 border-emerald-700 text-white" },
-              { code: "VAPT1-01", label: "Test IO / IDOR", href: "/learn/rooms/vapt1-01", color: "bg-sky-500 border-sky-700 text-white" },
-              { code: "AI1-01", label: "Train Model AI", href: "/learn/rooms/ai1-01", color: "bg-rose-500 border-rose-700 text-white" },
-            ].map((node, idx, arr) => (
-              <React.Fragment key={node.code}>
-                <Link
-                  href={node.href}
-                  className={`flex flex-col items-center rounded-xl border-2 border-b-4 px-3 py-2 text-center transition-transform hover:-translate-y-0.5 active:translate-y-0 ${node.color}`}
-                >
-                  <span className="font-mono text-xs font-extrabold">{node.code}</span>
-                  <span className="text-[10px] font-semibold opacity-95">{node.label}</span>
-                </Link>
-                {idx < arr.length - 1 ? (
-                  <span className="text-xs font-bold text-muted-foreground" aria-hidden="true">
-                    ──▶
-                  </span>
-                ) : null}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-
-        {rolePaths.length > 0 ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="h-px flex-1 bg-border" />
-              <span className="rounded-full border bg-background px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Lộ trình theo nghề nghiệp (Web · AI · Bảo mật · Test IO · Mobile · DevOps)
-              </span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {rolePaths.map(renderCard)}
-            </div>
-          </div>
-        ) : null}
-
-        {skillPaths.length > 0 ? (
-          <div className="mt-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="h-px flex-1 bg-border" />
-              <span className="rounded-full border bg-background px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Lộ trình nền tảng, dữ liệu &amp; System Design PRO
-              </span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {skillPaths.map(renderCard)}
-            </div>
-          </div>
-        ) : null}
+    <section className="academy-glass-panel space-y-6 rounded-3xl border p-5 sm:p-6">
+      <div className="flex flex-col items-center gap-1 text-center">
+        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">
+          Bản đồ lộ trình
+        </span>
+        <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+          16 lộ trình CNTT · Cơ bản → Nâng cao → PRO
+        </h2>
+        <span className="academy-heading-bar" aria-hidden="true" />
+        <span className="mt-1 text-xs text-muted-foreground">
+          {activeGoal === "explore" ? "16 lộ trình · 49 khóa · 5 phòng mở ngay" : "Đang lọc theo mục tiêu đã chọn"}
+        </span>
       </div>
-    </div>
+
+      {/* Connected starting spine (5 playable labs) */}
+      <div className="overflow-x-auto pb-1">
+        <div className="mx-auto flex min-w-[640px] max-w-4xl items-center justify-between gap-2 rounded-2xl border border-dashed border-cyan-500/30 bg-muted/25 p-3">
+          {SPINE.map((node, idx) => (
+            <React.Fragment key={node.code}>
+              <Link
+                href={node.href}
+                className={`flex min-w-[104px] flex-col items-center rounded-xl border-2 border-b-4 px-3 py-2 text-center transition-transform hover:-translate-y-0.5 active:translate-y-0 ${node.color}`}
+              >
+                <span className="font-mono text-xs font-extrabold">{node.code}</span>
+                <span className="text-[10px] font-semibold opacity-95">{node.label}</span>
+              </Link>
+              {idx < SPINE.length - 1 ? (
+                <span className="academy-spine-link flex-1" aria-hidden="true" />
+              ) : null}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+
+      {rolePaths.length > 0 ? (
+        <div className="space-y-3">
+          <GroupDivider label="Lộ trình nghề nghiệp · Web · AI · Bảo mật · Test IO · Mobile · DevOps" />
+          <div className="flex flex-wrap justify-center gap-3">{rolePaths.map(renderCard)}</div>
+        </div>
+      ) : null}
+
+      {skillPaths.length > 0 ? (
+        <div className="space-y-3">
+          <GroupDivider label="Nền tảng · Dữ liệu · System Design PRO" />
+          <div className="flex flex-wrap justify-center gap-3">{skillPaths.map(renderCard)}</div>
+        </div>
+      ) : null}
+    </section>
   );
 }

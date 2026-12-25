@@ -12,9 +12,10 @@
 - **Local:** `http://127.0.0.1:3000/learn` · `http://127.0.0.1:3000/register`
 
 1. **Trang chủ Học tập (`/` → `/learn`) & Màn hình Đăng ký (`/register`):**
-   - Thanh điều hướng đúng **4 mục chính** theo thứ tự: **Học tập** (`/learn`) · **Slide & Word** (`/studio`) · **Nhạc** (`/music`) · **Game** (`/games`).
-   - Giao diện trực quan kết hợp **roadmap.sh** (bản đồ lộ trình 16 nhánh, phân tầng **Cơ bản → Nâng cao → PRO**, chip kỹ năng chi tiết cho cả 49 khóa) + **Duolingo** (đường bước chân 3D, nút ấn nổi, minh họa SVG tự vẽ không dùng ảnh AI, giảm chữ dài gây nản).
-   - Trưng bày sẵn **5 phòng lab mở thử ngay** (`WEB1-01`, `JS1-01`, `SEC1-01`, `VAPT1-01`, `AI1-01`) ngay trên `/register`, `/learn` và `/learn/practice`.
+   - Thanh điều hướng đúng **4 mục chính** căn giữa đối xứng (lưới 3 cột `1fr auto 1fr` trên desktop): **Học tập** (`/learn`) · **Slide & Word** (`/studio`) · **Nhạc** (`/music`) · **Game** (`/games`); logo thương hiệu cập nhật **saigondualuoi · IT ACADEMY · TECH LAB** tông **Cyber Cyan → Electric Blue → Indigo**.
+   - Nền công nghệ (lưới blueprint + mạch điện SVG cố định, thẻ kính mờ `academy-glass-panel`, đường nối dữ liệu chuyển động và khung terminal hero đối xứng 50/50) hoạt động mượt cả sáng & tối.
+   - Bố cục hoàn toàn cân đối giữa màn hình (gỡ cột trái lệch, căn giữa thanh điều hướng phụ, 4 thẻ số liệu đều nhau, 5 thẻ phòng lab cùng 1 hàng trên màn lớn, các hàng thẻ lộ trình 16 nhánh tự căn giữa đối xứng không bị cắt dấu `...`).
+   - Trưng bày sẵn **5 phòng lab mở thử ngay** (`WEB1-01`, `JS1-01`, `SEC1-01`, `VAPT1-01`, `AI1-01`) ngay trên `/register`, `/learn` và `/learn/practice`, và mở xem trước bộ **4 mẫu chứng chỉ vector SVG** cho cả khách chưa đăng nhập tại `/learn/certificates`.
 2. **Danh mục & Tìm kiếm (`/learn/catalog`):**
    - Tìm có/không dấu tiếng Việt & từ đồng nghĩa chuẩn ranh giới từ (`test io`, `train model`, `bao mat`, `JavaScript`, `WEB1-01`, `VAPT1-01`, `AI1-01`), lọc theo **16 lộ trình**, cấp độ (**Cơ bản / Nâng cao / PRO**) và *Chỉ bài đã mở*, đồng bộ URL + nút *Xóa lọc*.
 3. **Lộ trình & Khóa học (`/learn/paths/[slug]`, `/learn/courses/[slug]`):**

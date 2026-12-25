@@ -445,19 +445,20 @@ export function CertificateShowcase({
   };
 
   return (
-    <section className="space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+    <section className="academy-glass-panel space-y-5 rounded-3xl border p-5 sm:p-6">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div className="flex flex-col items-center gap-1">
+          <p className="flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-700 dark:text-cyan-300">
             <Award className="h-4 w-4" aria-hidden="true" />
-            Bộ 4 mẫu Chứng nhận hoàn thành thiết kế riêng · saigondualuoi
+            Chứng nhận hoàn thành nội bộ · saigondualuoi
           </p>
           <h2 className="text-lg font-extrabold sm:text-xl">
             Chứng nhận Cơ bản · Nâng cao · PRO · Cyber &amp; AI
           </h2>
+          <span className="academy-heading-bar" aria-hidden="true" />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap justify-center gap-1.5">
           {SPECIMEN_GALLERY.map((item, idx) => (
             <button
               key={item.tier}
@@ -466,7 +467,7 @@ export function CertificateShowcase({
               onClick={() => setSelectedIdx(idx)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                 selectedIdx === idx
-                  ? "border-teal-600 bg-teal-600 text-white"
+                  ? "border-cyan-600 bg-cyan-600 text-white"
                   : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
@@ -477,7 +478,7 @@ export function CertificateShowcase({
       </div>
 
       {!compact ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-muted/30 p-3 text-xs">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3 rounded-2xl border bg-muted/30 p-3 text-xs">
           <label htmlFor="cert-preview-name" className="font-semibold">
             Thử hiển thị tên tiếng Việt của bạn trên mẫu xem trước:
           </label>
@@ -488,7 +489,7 @@ export function CertificateShowcase({
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
             placeholder="Ví dụ: Đặng Nguyễn Hữu Đức"
-            className="min-w-[220px] flex-1 rounded-xl border bg-background px-3 py-1.5 text-sm outline-none focus:border-teal-500"
+            className="min-w-[220px] flex-1 rounded-xl border bg-background px-3 py-1.5 text-sm outline-none focus:border-cyan-500"
           />
         </div>
       ) : null}
@@ -497,8 +498,8 @@ export function CertificateShowcase({
         <CertificateSvgArtwork config={activeConfig} />
       </div>
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" aria-hidden="true" />
+      <p className="mx-auto flex max-w-4xl items-start gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
         <span>
           Đây là <strong>mẫu thiết kế xem trước</strong> (có dấu chìm chưa cấp chính thức). Chứng
           nhận thật chỉ được hệ thống cấp sau khi hoàn thành 100% phòng bắt buộc, dự án độc lập (≥

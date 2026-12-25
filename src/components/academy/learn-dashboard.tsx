@@ -13,6 +13,7 @@ import {
   Code2,
   Compass,
   Cpu,
+  Map as MapIcon,
   Play,
   ShieldCheck,
   Terminal,
@@ -44,6 +45,66 @@ const ROOM_TO_PATH: Record<string, string> = {
   VAPT1: "kiem-thu-bao-mat-va-lo-hong",
   AI1: "ai-va-huan-luyen-model",
 };
+
+const SUB_NAV = [
+  { href: "/learn", label: "Bản đồ lộ trình", icon: Compass },
+  { href: "/learn/catalog", label: "Tìm kiếm khóa", icon: BookOpen },
+  { href: "/learn/practice", label: "Luyện tập nhanh", icon: Code2 },
+  { href: "/learn/me", label: "Tiến độ của tôi", icon: CheckCircle2 },
+  { href: "/learn/certificates", label: "Chứng nhận", icon: Award },
+] as const;
+
+/** Six equal-width hero quick actions (5 playable labs + full roadmap) → perfect 3×2 / 2×3 grid. */
+const HERO_ACTIONS = [
+  {
+    href: "/learn/rooms/web1-01",
+    label: "Làm Web",
+    icon: Code2,
+    cls: "border-cyan-700 bg-cyan-400 text-slate-950",
+  },
+  {
+    href: "/learn/rooms/js1-01",
+    label: "Code JS",
+    icon: Terminal,
+    cls: "border-amber-600 bg-amber-400 text-slate-950",
+  },
+  {
+    href: "/learn/rooms/sec1-01",
+    label: "Bảo mật MFA",
+    icon: ShieldCheck,
+    cls: "border-emerald-700 bg-emerald-400 text-slate-950",
+  },
+  {
+    href: "/learn/rooms/vapt1-01",
+    label: "Test IO / Lỗ hổng",
+    icon: Bug,
+    cls: "border-blue-800 bg-blue-500 text-white",
+  },
+  {
+    href: "/learn/rooms/ai1-01",
+    label: "Train Model AI",
+    icon: Cpu,
+    cls: "border-violet-800 bg-violet-500 text-white",
+  },
+  {
+    href: "/learn/catalog",
+    label: "Xem 16 lộ trình",
+    icon: MapIcon,
+    cls: "border-slate-500 bg-slate-800 text-cyan-100",
+  },
+] as const;
+
+function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
+  return (
+    <div className="flex flex-col items-center gap-1 text-center">
+      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">
+        {kicker}
+      </span>
+      <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">{title}</h2>
+      <span className="academy-heading-bar" aria-hidden="true" />
+    </div>
+  );
+}
 
 export function LearnDashboard({
   userId,
@@ -85,272 +146,251 @@ export function LearnDashboard({
     writeLearnerGoal(userId, goal, minutes);
   };
 
+  const statTiles = [
+    { value: stats.totalPaths, label: "Lộ trình CNTT", tone: "text-cyan-600 dark:text-cyan-300" },
+    { value: stats.plannedCourses, label: "Khóa học", tone: "text-blue-600 dark:text-blue-300" },
+    { value: stats.totalPlannedRooms, label: "Phòng thực hành", tone: "text-violet-600 dark:text-violet-300" },
+    { value: stats.openRoomsCount, label: "Mở chơi ngay", tone: "text-emerald-600 dark:text-emerald-300" },
+  ];
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
-      {/* Compact Left Rail */}
-      <aside aria-label="Điều hướng Học tập" className="hidden space-y-4 lg:block">
-        <div className="rounded-2xl border bg-card p-3.5">
-          <nav className="space-y-1 text-sm">
-            {[
-              { href: "/learn", label: "Bản đồ lộ trình", icon: Compass },
-              { href: "/learn/catalog", label: "Tìm kiếm khóa", icon: BookOpen },
-              { href: "/learn/practice", label: "Luyện tập nhanh", icon: Code2 },
-              { href: "/learn/me", label: "Tiến độ của tôi", icon: CheckCircle2 },
-              { href: "/learn/certificates", label: "Chứng nhận", icon: Award },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <item.icon className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
+    <div className="mx-auto w-full max-w-[1240px] space-y-8">
+      {/* Centered symmetric sub-navigation */}
+      <nav aria-label="Điều hướng Học tập" className="flex justify-center">
+        <div className="academy-glass-panel inline-flex max-w-full flex-wrap justify-center gap-1 rounded-2xl border p-1.5">
+          {SUB_NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.href === "/learn" ? "page" : undefined}
+              className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:bg-cyan-500/15 aria-[current=page]:text-cyan-700 dark:aria-[current=page]:text-cyan-300 sm:text-sm"
+            >
+              <item.icon className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          ))}
         </div>
+      </nav>
 
-        <div className="rounded-2xl border bg-card p-4 text-xs">
-          <p className="font-bold text-foreground">Học liệu hiện tại</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-teal-500/10 p-2">
-              <p className="font-mono text-lg font-extrabold text-teal-700 dark:text-teal-300">
-                {stats.openRoomsCount}
-              </p>
-              <p className="text-[10px] text-muted-foreground">Mở thử M1</p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-2">
-              <p className="font-mono text-lg font-extrabold">{stats.totalPlannedRooms}</p>
-              <p className="text-[10px] text-muted-foreground">Phòng dự kiến</p>
-            </div>
-            <div className="rounded-xl bg-emerald-500/10 p-2">
-              <p className="font-mono text-lg font-extrabold text-emerald-700 dark:text-emerald-300">
-                {stats.securityPlannedRooms}
-              </p>
-              <p className="text-[10px] text-muted-foreground">Phòng SEC</p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-2">
-              <p className="font-mono text-lg font-extrabold">{stats.totalPaths}</p>
-              <p className="text-[10px] text-muted-foreground">Lộ trình</p>
-            </div>
-          </div>
+      {!supabaseConfigured ? (
+        <div
+          role="status"
+          className="mx-auto flex max-w-3xl items-center justify-center gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-center text-xs text-amber-900 dark:text-amber-200"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Chế độ luyện thử cục bộ — mở ngay {m1Rooms.length} phòng M1 không cần kết nối DB.</span>
         </div>
-      </aside>
+      ) : null}
 
-      {/* Main Visual Content */}
-      <div className="min-w-0 space-y-6">
-        {!supabaseConfigured ? (
-          <div
-            role="status"
-            className="flex items-center gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Chế độ luyện thử cục bộ — mở ngay 3 phòng M1 không cần kết nối DB.
+      {/* Tech Hero — two perfectly balanced halves */}
+      <section className="academy-hero-tech relative overflow-hidden rounded-3xl border p-6 text-slate-100 sm:p-8">
+        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-2">
+          <div className="flex flex-col items-center space-y-5 text-center lg:items-start lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-500/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" aria-hidden="true" />
+              saigondualuoi Academy · IT Lab
             </span>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-[2.6rem]">
+              {displayName ? (
+                <>
+                  Chào {displayName},
+                  <br />
+                  hôm nay bạn muốn xây gì?
+                </>
+              ) : (
+                <>
+                  Hôm nay bạn muốn
+                  <br />
+                  <span className="bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-transparent">
+                    xây gì với code?
+                  </span>
+                </>
+              )}
+            </h1>
+            <p className="font-mono text-xs text-slate-400">
+              <span className="text-cyan-300">$</span> learn --path=it --level=&quot;Cơ bản → Nâng cao → PRO&quot;
+            </p>
+            <div className="grid w-full max-w-[520px] grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {HERO_ACTIONS.map((a) => (
+                <Link
+                  key={a.href}
+                  href={a.href}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-3 py-2.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5 active:translate-y-0 ${a.cls}`}
+                >
+                  <a.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{a.label}</span>
+                </Link>
+              ))}
+            </div>
           </div>
-        ) : null}
 
-        {/* Duolingo x roadmap.sh Visual Hero */}
-        <section className="relative overflow-hidden rounded-3xl border bg-slate-950 p-6 text-slate-100 sm:p-7">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_18%,rgba(20,184,166,0.26),transparent_54%),radial-gradient(ellipse_at_88%_82%,rgba(245,158,11,0.16),transparent_55%)]"
-          />
-          <div className="relative z-10 grid items-center gap-6 md:grid-cols-[1.15fr_0.85fr]">
-            <div className="space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/35 bg-teal-500/15 px-3 py-1 text-xs font-bold text-teal-200">
-                Học thực hành từng bước · Ít chữ, làm ngay
-              </span>
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                {displayName ? `Chào ${displayName}, hôm nay bạn muốn xây gì?` : "Hôm nay bạn muốn xây gì?"}
-              </h1>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Link
-                  href="/learn/rooms/web1-01"
-                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-teal-700 border-b-4 bg-teal-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <Code2 className="h-4 w-4" aria-hidden="true" />
-                  Làm Web
-                </Link>
-                <Link
-                  href="/learn/rooms/js1-01"
-                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-amber-600 border-b-4 bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <Terminal className="h-4 w-4" aria-hidden="true" />
-                  Code JS
-                </Link>
-                <Link
-                  href="/learn/rooms/vapt1-01"
-                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-sky-700 border-b-4 bg-sky-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <Bug className="h-4 w-4" aria-hidden="true" />
-                  Test IO / Lỗ hổng
-                </Link>
-                <Link
-                  href="/learn/rooms/ai1-01"
-                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-rose-700 border-b-4 bg-rose-500 px-3.5 py-2 text-xs font-extrabold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <Cpu className="h-4 w-4" aria-hidden="true" />
-                  Train Model AI
-                </Link>
-                <Link
-                  href="/learn/rooms/sec1-01"
-                  className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-emerald-700 border-b-4 bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  Bảo mật MFA
-                </Link>
+          {/* Terminal-window framed roadmap illustration */}
+          <div className="flex justify-center">
+            <div className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-cyan-400/25 bg-slate-950/70 shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
+              <div className="flex items-center gap-1.5 border-b border-cyan-400/15 bg-slate-900/80 px-3 py-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-400" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className="ml-2 font-mono text-[11px] text-slate-400">roadmap.sdl — 16 paths</span>
+              </div>
+              <div className="flex justify-center p-4">
+                <WindingRoadmapHeroSvg />
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="flex justify-center">
-              <WindingRoadmapHeroSvg />
+      {/* 4 equal stat tiles */}
+      <section aria-label="Thống kê học liệu" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {statTiles.map((tile) => (
+          <div key={tile.label} className="academy-glass-panel rounded-2xl border p-4 text-center">
+            <p className={`font-mono text-3xl font-extrabold ${tile.tone}`}>{tile.value}</p>
+            <p className="mt-1 text-xs font-semibold text-muted-foreground">{tile.label}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Continue Learning Strip */}
+      {activeDraftRoom && activeDraft ? (
+        <section className="academy-glass-panel mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border-2 border-cyan-500/40 px-5 py-4 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-3.5">
+            <PathIllustration
+              slug={ROOM_TO_PATH[activeDraftRoom.course] ?? "lam-web"}
+              className="h-11 w-11 shrink-0"
+            />
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                Tiếp tục bài đang dở
+              </p>
+              <h2 className="text-base font-extrabold">
+                {activeDraftRoom.id} · {activeDraftRoom.title}
+              </h2>
             </div>
           </div>
+          <Link
+            href={`/learn/rooms/${activeDraftRoom.slug}`}
+            className="inline-flex items-center gap-2 rounded-2xl border-2 border-cyan-800 border-b-4 bg-cyan-600 px-4 py-2 text-sm font-extrabold text-white transition-transform hover:-translate-y-0.5"
+          >
+            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+            Học tiếp
+          </Link>
         </section>
+      ) : null}
 
-        {/* Continue Learning Strip */}
-        {activeDraftRoom && activeDraft ? (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-teal-500/40 bg-teal-500/5 px-5 py-4">
-            <div className="flex items-center gap-3.5">
-              <PathIllustration
-                slug={ROOM_TO_PATH[activeDraftRoom.course] ?? "lam-web"}
-                className="h-11 w-11 shrink-0"
-              />
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  Tiếp tục bài đang dở
-                </p>
-                <h2 className="text-base font-extrabold">
-                  {activeDraftRoom.id} · {activeDraftRoom.title}
-                </h2>
-              </div>
-            </div>
-            <Link
-              href={`/learn/rooms/${activeDraftRoom.slug}`}
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-teal-700 border-b-4 bg-teal-600 px-4 py-2 text-sm font-extrabold text-white transition-transform hover:-translate-y-0.5"
-            >
-              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              Học tiếp
-            </Link>
-          </section>
-        ) : null}
+      {/* 5 playable labs — one symmetric row on desktop, centered wrap on smaller screens */}
+      <section className="space-y-5">
+        <SectionHeading kicker="Bắt đầu ngay" title={`${m1Rooms.length} phòng thực hành tương tác`} />
 
-        {/* 5 Visual M1 Stepping-Stone Cards */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">Bắt đầu ngay · {m1Rooms.length} phòng thực hành tương tác</h2>
-            <Link
-              href="/learn/catalog?open=1"
-              className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-            >
-              Xem tất cả →
-            </Link>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {m1Rooms.map((room) => {
-              const draft = recentDrafts.find((d) => d.roomSlug === room.slug);
-              const score = typeof draft?.lastScore === "number" ? draft.lastScore : 0;
-              return (
-                <Link
-                  key={room.id}
-                  href={`/learn/rooms/${room.slug}`}
-                  className="group flex flex-col justify-between rounded-3xl border-2 bg-card p-5 transition-all hover:-translate-y-1 hover:border-teal-500 hover:shadow-md"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <PathIllustration
-                        slug={ROOM_TO_PATH[room.course] ?? "lam-web"}
-                        className="h-14 w-14 transition-transform group-hover:scale-105"
-                      />
-                      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-bold">
-                        <Clock className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
-                        {room.minutes}p
-                      </span>
-                    </div>
-                    <p className="mt-3 font-mono text-xs font-extrabold text-teal-700 dark:text-teal-300">
+        <div className="flex flex-wrap justify-center gap-4">
+          {m1Rooms.map((room) => {
+            const draft = recentDrafts.find((d) => d.roomSlug === room.slug);
+            const score = typeof draft?.lastScore === "number" ? draft.lastScore : 0;
+            return (
+              <Link
+                key={room.id}
+                href={`/learn/rooms/${room.slug}`}
+                className="academy-glow-card group flex w-full flex-col rounded-3xl border-2 bg-card p-5 text-center transition-all hover:-translate-y-1 sm:w-[calc((100%_-_1rem)/2)] lg:w-[calc((100%_-_2rem)/3)] xl:w-[calc((100%_-_4rem)/5)]"
+              >
+                <div className="flex flex-col items-center">
+                  <PathIllustration
+                    slug={ROOM_TO_PATH[room.course] ?? "lam-web"}
+                    className="h-14 w-14 transition-transform group-hover:scale-105"
+                  />
+                  <div className="mt-3 flex items-center justify-center gap-2">
+                    <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] font-extrabold text-cyan-700 dark:text-cyan-300">
                       {room.id}
-                    </p>
-                    <h3 className="mt-0.5 text-base font-extrabold">{room.title}</h3>
-
-                    {/* Compact Visual Progress Bar */}
-                    <div className="mt-3 space-y-1">
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-teal-500 transition-all"
-                          style={{ width: `${Math.min(100, Math.max(score, 6))}%` }}
-                        />
-                      </div>
-                      <p className="text-[11px] font-semibold text-muted-foreground">
-                        {draft && typeof draft.lastScore === "number"
-                          ? `Điểm luyện: ${draft.lastScore}/100`
-                          : "Sẵn sàng chơi & học ngay"}
-                      </p>
-                    </div>
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-bold">
+                      <Clock className="h-3 w-3 text-cyan-600" aria-hidden="true" />
+                      {room.minutes}p
+                    </span>
                   </div>
+                  <h3 className="mt-2 text-[15px] font-extrabold leading-snug">{room.title}</h3>
+                </div>
 
-                  <div className="mt-4 flex items-center justify-center gap-1.5 rounded-2xl border-2 border-teal-700 border-b-4 bg-teal-600 py-2 text-xs font-extrabold text-white">
+                <div className="mt-auto space-y-3 pt-4">
+                  <div className="space-y-1">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all"
+                        style={{ width: `${Math.min(100, Math.max(score, 6))}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      {draft && typeof draft.lastScore === "number"
+                        ? `Điểm luyện: ${draft.lastScore}/100`
+                        : "Sẵn sàng chơi & học ngay"}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-1.5 rounded-2xl border-2 border-cyan-800 border-b-4 bg-cyan-600 py-2 text-xs font-extrabold text-white">
                     <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    Vào phòng ngay
+                    Vào phòng
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
 
-        {/* Compact Goal & Daily Pace Pills */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {GOAL_CARDS.map((goal) => {
-              const active = selectedGoal === goal.id;
-              return (
-                <button
-                  key={goal.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => chooseGoal(goal.id)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                    active
-                      ? "border-teal-600 bg-teal-600 text-white"
-                      : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                >
-                  {goal.title}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-muted-foreground">Nhịp học:</span>
-            {[15, 30, 60].map((min) => (
+        <div className="flex justify-center">
+          <Link
+            href="/learn/catalog?open=1"
+            className="text-xs font-bold text-cyan-700 hover:underline dark:text-cyan-300"
+          >
+            Xem toàn bộ phòng đang mở →
+          </Link>
+        </div>
+      </section>
+
+      {/* Centered goal & daily pace selector */}
+      <section className="academy-glass-panel flex flex-col items-center gap-3 rounded-2xl border p-4">
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {GOAL_CARDS.map((goal) => {
+            const active = selectedGoal === goal.id;
+            return (
               <button
-                key={min}
+                key={goal.id}
                 type="button"
-                aria-pressed={dailyMinutes === min}
-                onClick={() => chooseGoal(selectedGoal, min)}
-                className={`rounded-lg border px-2 py-1 font-bold ${
-                  dailyMinutes === min
-                    ? "border-teal-600 bg-teal-500/15 text-teal-700 dark:text-teal-300"
-                    : "text-muted-foreground hover:bg-accent"
+                aria-pressed={active}
+                onClick={() => chooseGoal(goal.id)}
+                className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? "border-cyan-600 bg-cyan-600 text-white"
+                    : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
-                {min}p/ngày
+                {goal.title}
               </button>
-            ))}
-          </div>
-        </section>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+          <span className="text-muted-foreground">Nhịp học:</span>
+          {[15, 30, 60].map((min) => (
+            <button
+              key={min}
+              type="button"
+              aria-pressed={dailyMinutes === min}
+              onClick={() => chooseGoal(selectedGoal, min)}
+              className={`rounded-lg border px-2.5 py-1 font-bold ${
+                dailyMinutes === min
+                  ? "border-cyan-600 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                  : "text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              {min}p/ngày
+            </button>
+          ))}
+        </div>
+      </section>
 
-        {/* roadmap.sh-Style Interactive Visual Skill Tree & Tracks */}
-        <RoadmapBoard paths={filteredPaths} activeGoal={selectedGoal} />
+      {/* roadmap.sh-style skill tree */}
+      <RoadmapBoard paths={filteredPaths} activeGoal={selectedGoal} />
 
-        {/* Bespoke 4-Tier SVG Certificate Gallery */}
-        <CertificateShowcase defaultRecipientName={displayName ?? undefined} />
-      </div>
+      {/* 4-tier SVG certificate gallery */}
+      <CertificateShowcase defaultRecipientName={displayName ?? undefined} />
     </div>
   );
 }
-
