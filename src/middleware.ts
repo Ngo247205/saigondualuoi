@@ -11,7 +11,6 @@ const PROTECTED_PREFIXES = [
   "/admin",
   "/verify-2fa",
   "/learn/me",
-  "/learn/certificates",
   "/learn/exams",
 ];
 
