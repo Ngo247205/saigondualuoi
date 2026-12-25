@@ -12,7 +12,7 @@ import type { CourseLevel } from "@/lib/academy/types";
 
 export const metadata: Metadata = {
   title: "Danh mục học tập",
-  description: "Tìm kiếm 17 lộ trình (Cơ bản → Nâng cao → PRO PREMIUM), 52 khóa học và 57 phòng thực hành CNTT.",
+  description: "Tìm kiếm 40 lộ trình, bao gồm 23 chuyên đề thực hành song ngữ.",
 };
 
 type SearchParams = Promise<{

@@ -1,0 +1,218 @@
+[
+  [
+    "Architecture",
+    "type-architecture.md"
+  ],
+  [
+    "Architecture delta",
+    "type-architecture-delta.md"
+  ],
+  [
+    "IT current-state",
+    "type-it-state.md"
+  ],
+  [
+    "Flowchart",
+    "type-flowchart.md"
+  ],
+  [
+    "Sequence",
+    "type-sequence.md"
+  ],
+  [
+    "State machine",
+    "type-state.md"
+  ],
+  [
+    "ER / data model",
+    "type-er.md"
+  ],
+  [
+    "Steps",
+    "type-steps.md"
+  ],
+  [
+    "Timeline",
+    "type-timeline.md"
+  ],
+  [
+    "Git graph",
+    "type-git-graph.md"
+  ],
+  [
+    "Swimlane",
+    "type-swimlane.md"
+  ],
+  [
+    "Quadrant",
+    "type-quadrant.md"
+  ],
+  [
+    "Radar / Spider",
+    "type-radar.md"
+  ],
+  [
+    "Polar chart",
+    "type-polar.md"
+  ],
+  [
+    "Loop",
+    "type-loop.md"
+  ],
+  [
+    "Nested",
+    "type-nested.md"
+  ],
+  [
+    "Tree",
+    "type-tree.md"
+  ],
+  [
+    "Org chart",
+    "type-org-chart.md"
+  ],
+  [
+    "Layer stack",
+    "type-layers.md"
+  ],
+  [
+    "Exploded axonometric",
+    "type-exploded.md"
+  ],
+  [
+    "Axonometric plan",
+    "type-axonometric-plan.md"
+  ],
+  [
+    "Venn",
+    "type-venn.md"
+  ],
+  [
+    "Pyramid / funnel",
+    "type-pyramid.md"
+  ],
+  [
+    "Bar chart",
+    "type-bar.md"
+  ],
+  [
+    "Waterfall",
+    "type-waterfall.md"
+  ],
+  [
+    "Treemap",
+    "type-treemap.md"
+  ],
+  [
+    "Heatmap",
+    "type-heatmap.md"
+  ],
+  [
+    "Line chart",
+    "type-line.md"
+  ],
+  [
+    "Gantt",
+    "type-gantt.md"
+  ],
+  [
+    "Scatter plot",
+    "type-scatter.md"
+  ],
+  [
+    "High-Level",
+    "type-high-level.md"
+  ],
+  [
+    "Process",
+    "type-process.md"
+  ],
+  [
+    "Medallion",
+    "type-medallion.md"
+  ],
+  [
+    "Data flow",
+    "type-data-flow.md"
+  ],
+  [
+    "DP integration",
+    "type-dp-integration.md"
+  ],
+  [
+    "DP security matrix",
+    "type-dp-security-matrix.md"
+  ],
+  [
+    "Sankey",
+    "type-sankey.md"
+  ],
+  [
+    "Fishbone",
+    "type-fishbone.md"
+  ],
+  [
+    "Wardley map",
+    "type-wardley.md"
+  ],
+  [
+    "Kanban",
+    "type-kanban.md"
+  ],
+  [
+    "User journey",
+    "type-journey.md"
+  ],
+  [
+    "Service blueprint",
+    "type-service-blueprint.md"
+  ],
+  [
+    "Deployment",
+    "type-deployment.md"
+  ],
+  [
+    "Dependency graph",
+    "type-dependency.md"
+  ],
+  [
+    "UML class",
+    "type-uml-class.md"
+  ],
+  [
+    "Story map",
+    "type-story-map.md"
+  ],
+  [
+    "Database schema",
+    "type-db-schema.md"
+  ],
+  [
+    "SBGN",
+    "type-sbgn.md"
+  ],
+  [
+    "Requirement traceability",
+    "type-requirement-traceability.md"
+  ],
+  [
+    "Event modeling",
+    "type-event-modeling.md"
+  ],
+  [
+    "Unit Grid",
+    "type-unit-grid.md"
+  ],
+  [
+    "Schedule network",
+    "type-schedule-network.md"
+  ],
+  [
+    "Packet structure",
+    "type-packet-structure.md"
+  ],
+  [
+    "Procedure chart",
+    "type-procedure-chart.md"
+  ]
+]

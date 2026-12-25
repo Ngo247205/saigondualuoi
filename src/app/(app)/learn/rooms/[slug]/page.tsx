@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,6 +33,7 @@ export default async function LearningRoomPage({ params }: { params: Params }) {
   const { slug } = await params;
   const plan = getRoomPlanBySlug(slug);
   if (!plan) notFound();
+  if (plan.course.startsWith("LAB")) redirect("/learn/pro/"+getCourseByCode(plan.course)!.slug);
 
   const course = getCourseByCode(plan.course);
   const m1Content = getM1RoomContent(plan.slug);

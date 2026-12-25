@@ -1,3 +1,4 @@
+import { proPaths,proCourses,proRooms } from "./pro";
 import roomsPlanRaw from "../../../docs/academy/rooms.plan.json";
 import type {
   CourseLevel,
@@ -221,6 +222,7 @@ export const LEARNING_PATHS: readonly LearningPathSpec[] = [
     securityFocus: true,
     isPremiumPro: true,
   },
+  ...proPaths,
 ] as const;
 
 export const LEARNING_COURSES: readonly LearningCourseSpec[] = [
@@ -1229,6 +1231,7 @@ export const LEARNING_COURSES: readonly LearningCourseSpec[] = [
     certificateNote: "Chứng nhận chuyên sâu Wi-Fi Security PRO nội bộ saigondualuoi (mở ở M4).",
     isPremiumPro: true,
   },
+  ...proCourses,
 ] as const;
 
 const EXTRA_MODERN_ROOM_PLANS: readonly RoomPlanSpec[] = [
@@ -1399,6 +1402,7 @@ export const ROOM_PLANS: readonly RoomPlanSpec[] = [
     };
   }),
   ...EXTRA_MODERN_ROOM_PLANS,
+  ...proRooms,
 ];
 
 export function normalizeVietnamese(input: string): string {
@@ -1633,8 +1637,8 @@ export const GOAL_CARDS: readonly {
 }[] = [
   {
     id: "explore",
-    title: "Tất cả (17 lộ trình)",
-    description: "Xem toàn bộ 17 lộ trình CNTT từ Cơ bản → Nâng cao → PRO & PREMIUM.",
+    title: "Tất cả (40 lộ trình)",
+    description: "Xem toàn bộ 40 lộ trình CNTT từ Cơ bản → Nâng cao → PRO & PREMIUM.",
     recommendedPathSlug: "lam-web",
     firstRoomSlug: "web1-01",
     firstRoomLabel: "Thử ngay WEB1-01",

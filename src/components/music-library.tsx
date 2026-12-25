@@ -108,6 +108,7 @@ export function MusicLibrary() {
               </p>
             </div>
 
+            <Link href="/music/voice" className="rounded-xl bg-cyan-200 px-4 py-3 text-sm font-bold text-slate-950">VoiceStudio →</Link>
             <Link
               href="/producer"
               className={buttonVariants({

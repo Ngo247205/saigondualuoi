@@ -1,0 +1,1359 @@
+[
+  {
+    "slug": "web-defense",
+    "vi": "Ứng phó sự cố web",
+    "en": "Web incident response",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html",
+    "trace": "Gateway • 403 × 48 → API • 200 × 1 → DB • 0 rows",
+    "context": "Cổng web từ chối 48 yêu cầu. Một yêu cầu khác trả 200 nhưng không có bản ghi. Có lộ dữ liệu không?",
+    "scenario": "The gateway denied 48 requests. A separate 200 returned zero rows. Were records exposed?",
+    "steps": [
+      [
+        "Đối chiếu ID và số byte trả về",
+        "Xem mọi mã 200 là rò rỉ",
+        "HTTP 200 chỉ nói yêu cầu đã được xử lý. Kiểm nội dung và chủ thể trước khi kết luận.",
+        "Correlate IDs and response bytes",
+        "Treat every 200 as exposure",
+        "HTTP success alone cannot prove disclosure. Check the response and principal."
+      ],
+      [
+        "Áp quyền theo tài nguyên tại API",
+        "Chỉ khóa nút trên giao diện",
+        "API quyết định ai được xem từng bản ghi, kể cả khi giao diện không hiển thị nút.",
+        "Enforce resource permissions at the API",
+        "Hide the UI button only",
+        "The API must authorize access to each record independently of the UI."
+      ],
+      [
+        "So kết quả chủ sở hữu và khách",
+        "Chỉ thử bằng quản trị viên",
+        "Chủ thấy đúng dữ liệu, khách không thấy bản ghi riêng. Giữ cả hai ca làm kiểm thử hồi quy.",
+        "Compare owner and guest outcomes",
+        "Test only as admin",
+        "Keep both regression cases. Owners see their own records, guests see none."
+      ]
+    ],
+    "project": [
+      "Lập bảng kiểm cho 3 vai trò. Ghi mã phản hồi, số bản ghi dự kiến và kết quả thực cho từng vai trò.",
+      "Build a three-role test matrix with status, expected row count and actual count for each role."
+    ],
+    "audit": [
+      "Chỉ chủ bài được nhận dữ liệu riêng.",
+      "Only owners may receive private records.",
+      "owner • 200 • 1 row",
+      "guest • 403 • 0 rows",
+      "guest • 200 • 2 rows",
+      "tutor • 200 • 1 row",
+      "23"
+    ],
+    "calculation": {
+      "value": 5,
+      "questions": [
+        "Trong 200 phản hồi thành công, 190 có ID đối chiếu. Bao nhiêu phần trăm chưa thể liên kết với nhật ký quyền?",
+        "Of 200 successful responses, 190 have matching IDs. What percentage lacks an authorization log match?"
+      ],
+      "solutions": [
+        "10 / 200 × 100 = 5%. Tách 10 phản hồi để đối soát. Thiếu dấu vết chưa chứng minh có rò rỉ.",
+        "10 / 200 × 100 = 5%. Reconcile those ten responses. Missing telemetry alone does not establish exposure."
+      ]
+    }
+  },
+  {
+    "slug": "server-recovery",
+    "vi": "Máy chủ Linux và phục hồi",
+    "en": "Linux server recovery",
+    "url": "https://sre.google/workbook/canarying-releases/",
+    "trace": "v8 • 0.2% → v9 • 12% → disk • 96%",
+    "context": "Sau bản v9, lỗi tăng và ổ đĩa gần đầy. Mục tiêu lỗi dưới 1%.",
+    "scenario": "Errors jumped after v9 and disk space is low. Keep errors below 1%.",
+    "steps": [
+      [
+        "So lỗi theo phiên bản và dung lượng",
+        "Quy ngay cho ổ cứng",
+        "Đối chiếu các máy v8 và v9 cùng thời điểm giúp tách ảnh hưởng bản mới khỏi tải chung.",
+        "Compare release cohorts and disk usage",
+        "Blame the disk immediately",
+        "Compare v8 and v9 over the same interval to separate release impact from shared load."
+      ],
+      [
+        "Dừng mở rộng v9, giữ nhật ký",
+        "Xóa hết nhật ký để có chỗ trống",
+        "Giữ bằng chứng, hạn chế ảnh hưởng và kiểm tính tương thích trước khi quay về v8.",
+        "Pause rollout and retain logs",
+        "Erase every log to free space",
+        "Preserve evidence. Check compatibility before restoring v8."
+      ],
+      [
+        "Đo lại lỗi và tốc độ đầy đĩa",
+        "Đóng khi dịch vụ khởi động",
+        "Quá trình chạy chưa chứng minh yêu cầu thành công. Cần tỷ lệ lỗi ổn định và đủ dung lượng.",
+        "Recheck errors and disk growth",
+        "Close when the service starts",
+        "A running process does not ensure successful requests or adequate capacity."
+      ]
+    ],
+    "project": [
+      "Lập kế hoạch quay lui v9. Nêu ngưỡng dừng, chủ trì và hai chỉ số cần ổn định trong 15 phút.",
+      "Draft a v9 rollback plan with a stop threshold, an owner and two metrics to watch for 15 minutes."
+    ],
+    "audit": [
+      "Tạm dừng nhóm có lỗi ≥1% hoặc đĩa ≥95%.",
+      "Pause cohorts with errors ≥1% or disk usage ≥95%.",
+      "A • 0.2% • 96%",
+      "B • 1.0% • 82%",
+      "C • 0.9% • 94%",
+      "D • 0.3% • 70%",
+      "01"
+    ],
+    "calculation": {
+      "value": 19,
+      "questions": [
+        "Sau khi quay lui, 2.000 yêu cầu phải có dưới 1% lỗi. Tối đa bao nhiêu lỗi 5xx vẫn đạt?",
+        "After rollback, 2,000 requests must have strictly under 1% errors. How many 5xx responses are allowed at most?"
+      ],
+      "solutions": [
+        "20 là đúng 1%. Chỉ chấp nhận 0–19. Theo dõi thêm từng phút để phát hiện đỉnh ngắn.",
+        "20 is exactly 1%. Accept 0–19. Also inspect minute windows for short spikes."
+      ]
+    }
+  },
+  {
+    "slug": "identity-review",
+    "vi": "Kiểm soát đặc quyền",
+    "en": "Privileged access review",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+    "trace": "Tutor A → Class 1 • 24h → Class 2 • denied",
+    "context": "Trợ giảng A nhận xét bài lớp 1 trong một ngày. Hãy thiết kế quyền tạm thời.",
+    "scenario": "Tutor A reviews Class 1 for one day. Design temporary access.",
+    "steps": [
+      [
+        "Xác định lớp, thao tác và thời hạn",
+        "Chỉ ghi vai trò trợ giảng",
+        "Vai trò chung không mô tả lớp được giao hoặc ngày hết hạn.",
+        "Record class, action and expiry",
+        "Record only the tutor role",
+        "A generic role says nothing about assignment or expiry."
+      ],
+      [
+        "Cho đọc và nhận xét lớp 1",
+        "Cho sửa điểm cả trường",
+        "Giới hạn quyền trong nhiệm vụ, không trao quyền thay đổi điểm.",
+        "Allow reading and feedback in Class 1",
+        "Grant school-wide grade edits",
+        "Feedback does not require changing grades."
+      ],
+      [
+        "Kiểm lớp 2 và sau 24 giờ",
+        "Chỉ kiểm lúc vừa cấp",
+        "Hai biên cần từ chối là sai lớp và hết thời hạn.",
+        "Test Class 2 and after 24 hours",
+        "Test only at grant time",
+        "Test both scope and expiry boundaries."
+      ]
+    ],
+    "project": [
+      "Lập ma trận hai lớp × hai thời điểm. Đánh dấu quyền đọc, nhận xét, sửa điểm và ghi hạn thu hồi.",
+      "Map two classes at two points in time. Mark read, feedback and grade permissions and expiry."
+    ],
+    "audit": [
+      "Chỉ được đọc và nhận xét lớp 1 trước 17:00.",
+      "Allow reading and comments in Class 1 before 17:00.",
+      "16:59 • 1 • Read",
+      "16:00 • 2 • Read",
+      "17:00 • 1 • Comment",
+      "15:00 • 1 • Grade",
+      "123"
+    ],
+    "calculation": {
+      "value": 2,
+      "questions": [
+        "Hai lớp × hai thời điểm (trong và sau hạn) × ba quyền đọc, nhận xét, sửa điểm. Có bao nhiêu ô cho phép nếu chỉ được đọc và nhận xét lớp 1 trong hạn?",
+        "Two classes × two windows (active and expired) × three actions (read, comment, grade). Count allowed cells for read and comment on class 1 during the grant only."
+      ],
+      "solutions": [
+        "2 ô cho phép, 10 ô từ chối. Kiểm cả sau khi hết hạn để phát hiện quyền lưu đệm.",
+        "Two allows, ten denials. Check after expiry to catch cached permissions."
+      ]
+    }
+  },
+  {
+    "slug": "session-review",
+    "vi": "Vòng đời phiên",
+    "en": "Session lifecycle",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    "trace": "09:00 • sign-in → 09:10 • elevated → 09:25 • sign-out",
+    "context": "Sau khi nâng quyền, ứng dụng giữ nguyên mã phiên. Hãy chọn chính sách phiên.",
+    "scenario": "An app keeps the session ID after elevation. Choose a session policy.",
+    "steps": [
+      [
+        "Đánh dấu thời điểm đổi quyền",
+        "Ghi nguyên cookie vào log",
+        "Mốc đổi quyền cần truy vết nhưng cookie là bí mật.",
+        "Record when privileges change",
+        "Log raw session cookies",
+        "Trace privilege changes without logging session secrets."
+      ],
+      [
+        "Đổi định danh phiên khi nâng quyền",
+        "Chỉ thay màu huy hiệu",
+        "Định danh cũ không nên tiếp tục đại diện cho đặc quyền mới.",
+        "Renew the ID after elevation",
+        "Only change the role badge",
+        "An old ID should not inherit elevated privileges."
+      ],
+      [
+        "Kiểm vô hiệu hóa ở máy chủ",
+        "Chỉ xem nút đăng xuất biến mất",
+        "Kiểm trạng thái phiên thực và thời hạn token còn lại sau đăng xuất.",
+        "Check server-side invalidation",
+        "Check only the sign-out button",
+        "Verify session state and remaining token lifetime after logout."
+      ]
+    ],
+    "project": [
+      "Vẽ vòng đời phiên. Ghi mốc xác minh lại, hết hạn tuyệt đối, thời gian chờ và cách xác nhận đăng xuất.",
+      "Map reauthentication, absolute expiry, idle timeout and logout checks."
+    ],
+    "audit": [
+      "Phiên hết hạn sau 15 phút không hoạt động hoặc khi đã đăng xuất.",
+      "Sessions expire after 15 idle minutes or logout.",
+      "idle 14m • OK",
+      "idle 15m • OK",
+      "logout • OK",
+      "idle 18m • denied",
+      "12"
+    ],
+    "calculation": {
+      "value": 45,
+      "questions": [
+        "Phiên mở 09:00, hạn tuyệt đối 60 phút. Lần cuối 09:30, hạn chờ 15 phút. Phiên hết hạn bao nhiêu phút sau khi mở nếu không có hoạt động mới?",
+        "Session starts 09:00 with a 60-minute absolute limit. Last action 09:30, idle limit 15 minutes. How many minutes from start to expiration with no new activity?"
+      ],
+      "solutions": [
+        "Chọn mốc sớm hơn giữa 09:45 và 10:00. Kiểm tra thời gian trên máy chủ.",
+        "Take the earlier of 09:45 and 10:00. Enforce the deadline on the server."
+      ]
+    }
+  },
+  {
+    "slug": "file-review",
+    "vi": "Tiếp nhận tệp an toàn",
+    "en": "Secure file intake",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+    "trace": "essay.pdf → 4 MB • unverified → private",
+    "context": "Một tệp mang đuôi PDF đang chờ duyệt. Thiết kế đường đi tới người chấm.",
+    "scenario": "A file named essay.pdf awaits review. Design the handoff.",
+    "steps": [
+      [
+        "Đối chiếu loại thực và giới hạn",
+        "Tin phần mở rộng",
+        "Tên và Content-Type do bên gửi cung cấp. Cần xác thực nhiều lớp.",
+        "Check format and limits",
+        "Trust the extension",
+        "File names and declared types require independent validation."
+      ],
+      [
+        "Cách ly tệp chưa kiểm",
+        "Phát URL công khai ngay",
+        "Tệp chỉ chuyển sang sẵn sàng sau khi qua các kiểm tra bắt buộc.",
+        "Quarantine pending files",
+        "Issue a public link immediately",
+        "Release a file only after mandatory checks pass."
+      ],
+      [
+        "Kiểm quyền người chấm được giao",
+        "Cho mọi trợ giảng tải",
+        "Quyền xem phụ thuộc phân công cho đúng bài và hiệu lực liên kết.",
+        "Check the assigned reviewer",
+        "Allow all tutors to download",
+        "Access depends on assignment and link validity."
+      ]
+    ],
+    "project": [
+      "Vẽ ba trạng thái tệp. Viết tiêu chí chuyển từ cách ly sang chấp nhận hoặc từ chối và thời hạn xóa.",
+      "Draw three file states. Specify release, rejection and retention criteria."
+    ],
+    "audit": [
+      "Chỉ nhận PDF đã xác thực tối đa 5 MB. Dòng nào phải cách ly?",
+      "Accept verified PDFs up to 5 MB. Which need quarantine?",
+      "PDF • 4 MB • pending",
+      "PDF • 5 MB • verified",
+      "ZIP • 2 MB • verified",
+      "PDF • 6 MB • verified",
+      "023"
+    ],
+    "calculation": {
+      "value": 13,
+      "questions": [
+        "80 tệp, 62 đã duyệt, 5 bị từ chối. Còn bao nhiêu tệp cần giữ cách ly?",
+        "80 files, 62 accepted, 5 rejected. How many are still in quarantine?"
+      ],
+      "solutions": [
+        "80 − 62 − 5 = 13. Tệp chưa có kết quả vẫn phải được cách ly, kể cả khi bộ kiểm tra quá hạn.",
+        "80 − 62 − 5 = 13. Keep unresolved files isolated, including on scanner timeout."
+      ]
+    }
+  },
+  {
+    "slug": "headers",
+    "vi": "Chính sách trình duyệt",
+    "en": "Browser policy engineering",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "trace": "App → CDN • approved → Reports • 12",
+    "context": "Ứng dụng dùng CDN đã duyệt. Chính sách thử ghi 12 vi phạm.",
+    "scenario": "An approved CDN serves scripts. A trial policy logged 12 violations.",
+    "steps": [
+      [
+        "Nhóm báo cáo theo nguồn và trang",
+        "Coi mỗi báo cáo là sự cố xác nhận",
+        "Tiện ích trình duyệt cũng có thể gây nhiễu. Xác minh nguồn trước.",
+        "Group reports by page and origin",
+        "Call each report a confirmed incident",
+        "Browser extensions can add noise. Validate the source."
+      ],
+      [
+        "Giới hạn theo nguồn cần thiết",
+        "Cho phép mọi nguồn để hết cảnh báo",
+        "Triển khai theo từng nhóm và chỉ mở những nguồn cần cho tính năng.",
+        "Restrict to required origins",
+        "Allow every origin to silence alerts",
+        "Roll out in stages and limit the allowed sources."
+      ],
+      [
+        "Đo cả vi phạm và lỗi tải hợp lệ",
+        "Chỉ đếm cảnh báo còn lại",
+        "Không có cảnh báo cũng có thể do kênh báo cáo hỏng. Thử lại tính năng chính.",
+        "Measure violations and valid page loads",
+        "Count remaining alerts only",
+        "A broken reporting channel can look quiet. Retest core features."
+      ]
+    ],
+    "project": [
+      "Lập bảng nguồn cần cho script, ảnh và phông. Định nghĩa một lỗi buộc dừng triển khai.",
+      "Inventory script, image and font origins. Define one release blocker."
+    ],
+    "audit": [
+      "Chỉ cho script từ app và CDN1, không cho inline.",
+      "Allow scripts from app and CDN1 only, no inline.",
+      "app • allowed",
+      "CDN2 • allowed",
+      "inline • allowed",
+      "CDN1 • allowed",
+      "12"
+    ],
+    "calculation": {
+      "value": 3,
+      "questions": [
+        "12 báo cáo CSP gồm 7 lượt cùng lỗi A, 4 lượt cùng lỗi B và một lỗi C. Cần điều tra bao nhiêu nhóm nếu gộp theo loại lỗi?",
+        "12 CSP reports contain 7 instances of A, 4 of B and 1 of C. How many groups remain after grouping by error type?"
+      ],
+      "solutions": [
+        "3 nhóm. Giữ tần suất của từng nhóm để đánh giá ảnh hưởng trước khi áp dụng chính sách.",
+        "Three groups. Retain counts to estimate impact before enforcement."
+      ]
+    }
+  },
+  {
+    "slug": "log-quality",
+    "vi": "Nhật ký và dữ liệu riêng",
+    "en": "Privacy-aware logging",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+    "trace": "GET • 08:01 → trace 17 → token • present",
+    "context": "Một mẫu log chứa token và thiếu ID kết quả. Chuẩn hóa bản ghi.",
+    "scenario": "A log includes a token and lacks an outcome ID. Normalize the record.",
+    "steps": [
+      [
+        "Khoanh vùng log có dữ liệu nhạy cảm",
+        "Chép log thô vào phiếu công khai",
+        "Hạn chế người xem và xử lý token có thể đã lộ theo quy trình.",
+        "Restrict access to affected logs",
+        "Paste raw logs into a public ticket",
+        "Limit exposure and handle possibly exposed tokens through the incident process."
+      ],
+      [
+        "Chỉ lưu trường cần và mã tương quan",
+        "Lưu toàn bộ nội dung yêu cầu",
+        "Dùng danh sách trường cho phép giúp vừa điều tra vừa giảm dữ liệu nhạy cảm.",
+        "Allow required fields and correlation ID",
+        "Capture full request bodies",
+        "An allowlist preserves useful context while limiting sensitive data."
+      ],
+      [
+        "Thử với giá trị giả và kiểm đầu ra",
+        "Chỉ đọc cấu hình",
+        "Kiểm bản ghi thực ở từng nơi nhận, kể cả bản lỗi và bản sao lưu.",
+        "Test synthetic values at every sink",
+        "Read configuration only",
+        "Inspect actual outputs, including errors and archived logs."
+      ]
+    ],
+    "project": [
+      "Thiết kế một bản ghi tối thiểu có thời gian UTC, mã yêu cầu và kết quả. Liệt kê ba trường phải loại.",
+      "Design a minimal UTC event with request ID and outcome. List three excluded fields."
+    ],
+    "audit": [
+      "Loại các trường chứa bí mật khỏi log hỗ trợ.",
+      "Exclude secret fields from support logs.",
+      "trace_id",
+      "access_token",
+      "result_code",
+      "session_cookie",
+      "13"
+    ],
+    "calculation": {
+      "value": 82,
+      "questions": [
+        "100 bản ghi, 10 thiếu ID, 12 thiếu kết quả, 4 thiếu cả hai. Bao nhiêu bản ghi đủ hai trường?",
+        "100 records, 10 missing IDs, 12 missing outcomes, 4 missing both. How many have both fields?"
+      ],
+      "solutions": [
+        "100 − (10 + 12 − 4) = 82. Loại phần đếm trùng trước khi báo cáo chất lượng.",
+        "100 − (10 + 12 − 4) = 82. Deduplicate overlapping failures before reporting quality."
+      ]
+    }
+  },
+  {
+    "slug": "secrets",
+    "vi": "Quản lý bí mật dịch vụ",
+    "en": "Secrets lifecycle",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+    "trace": "Build → token • exposed → 3 services",
+    "context": "Khóa dùng chung xuất hiện trong log bản dựng. Ba dịch vụ phụ thuộc khóa.",
+    "scenario": "A shared key appears in a build log. Three services depend on it.",
+    "steps": [
+      [
+        "Lập danh sách dịch vụ và chủ sở hữu",
+        "Chỉ đổi tên biến",
+        "Phải biết nơi tiêu thụ để phối hợp thu hồi và kiểm ảnh hưởng.",
+        "Map consumers and owners",
+        "Rename the variable only",
+        "Identify consumers to coordinate revocation and assess impact."
+      ],
+      [
+        "Thu hồi và cấp riêng theo dịch vụ",
+        "Tiếp tục dùng khóa đã lộ",
+        "Vô hiệu khóa lộ theo quy trình. Quyền riêng từng dịch vụ giới hạn phạm vi ảnh hưởng.",
+        "Revoke and issue service-specific keys",
+        "Keep the exposed key active",
+        "Revoke through the incident process. Separate credentials reduce shared impact."
+      ],
+      [
+        "Xác nhận khóa cũ hết hiệu lực và dịch vụ khỏe",
+        "Chỉ xác nhận có khóa mới",
+        "Kiểm cả chuyển đổi thành công lẫn việc chấm dứt quyền cũ.",
+        "Verify old key retirement and service health",
+        "Check only that a new key exists",
+        "Verify both continuity and retirement of the old privilege."
+      ]
+    ],
+    "project": [
+      "Lập bảng xoay khóa cho ba dịch vụ. Ghi người chịu trách nhiệm, thứ tự và bằng chứng ngừng khóa cũ.",
+      "Plan rotation across three services. Include owners, sequence and proof of retirement."
+    ],
+    "audit": [
+      "Sau xoay khóa, v1 phải hết hiệu lực và v2 phải hoạt động.",
+      "After rotation v1 must fail and v2 must work.",
+      "A • v1 • denied",
+      "B • v1 • OK",
+      "C • v2 • denied",
+      "D • v2 • OK",
+      "12"
+    ],
+    "calculation": {
+      "value": 7,
+      "questions": [
+        "Từ 10:00, ba dịch vụ thay khóa song song mất 2, 4, 6 phút. Xác nhận chung thêm 1 phút. Bao nhiêu phút tới khi xác nhận xong?",
+        "At 10:00 three parallel key migrations take 2, 4 and 6 minutes. Joint verification adds a minute. How many minutes to finish verification?"
+      ],
+      "solutions": [
+        "max(2,4,6) + 1 = 7. Tính riêng thời điểm vô hiệu hóa khóa lộ và xác nhận khóa mới.",
+        "max(2,4,6) + 1 = 7. Track compromised-key revocation separately from new-key verification."
+      ]
+    }
+  },
+  {
+    "slug": "db-roles",
+    "vi": "Tách quyền cơ sở dữ liệu",
+    "en": "Database role isolation",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html",
+    "trace": "Reports → reader • UPDATE → Grades",
+    "context": "Tài khoản báo cáo có thể sửa điểm. Yêu cầu chỉ đọc tổng hợp.",
+    "scenario": "A reporting account can update grades. Only aggregates are needed.",
+    "steps": [
+      [
+        "Liệt kê quyền hiệu lực và kế thừa",
+        "Chỉ đọc tên vai trò",
+        "Quyền có thể đến từ vai trò cha.",
+        "List effective and inherited grants",
+        "Trust the role name",
+        "Parent roles may add privileges."
+      ],
+      [
+        "Chỉ cấp đọc trên view tổng hợp",
+        "Cho ghi mọi bảng khi chạy báo cáo",
+        "Giới hạn cả cột và thao tác cho mục đích báo cáo.",
+        "Grant read access to an aggregate view",
+        "Grant writes to every table",
+        "Limit columns and operations to reporting needs."
+      ],
+      [
+        "Kiểm đọc báo cáo và từ chối ghi",
+        "Chỉ kiểm truy vấn thành công",
+        "Kiểm thử phải giữ tính năng hợp lệ và loại quyền thừa.",
+        "Test reports and denied writes",
+        "Only verify successful queries",
+        "Check both functionality and denial."
+      ]
+    ],
+    "project": [
+      "Viết bốn ca kiểm thử quyền của tài khoản báo cáo. Có ít nhất một ca đọc hợp lệ và hai ca từ chối.",
+      "Specify four report-account checks including one permitted read and two denied operations."
+    ],
+    "audit": [
+      "Chỉ cho đọc view tổng hợp.",
+      "Permit reads only on the summary view.",
+      "SELECT • summary",
+      "UPDATE • summary",
+      "SELECT • raw",
+      "DELETE • raw",
+      "123"
+    ],
+    "calculation": {
+      "value": 5,
+      "questions": [
+        "Hai đối tượng (bảng gốc và view tổng hợp) × ba thao tác SELECT, UPDATE, DELETE. Chỉ đọc view được phép. Bao nhiêu ca phải bị từ chối?",
+        "Two objects (raw table and aggregate view) × SELECT, UPDATE, DELETE. Only reading the view is allowed. How many tests should be denied?"
+      ],
+      "solutions": [
+        "6 − 1 = 5. Kiểm tra cả quyền gián tiếp qua vai trò kế thừa.",
+        "6 − 1 = 5. Account for permissions inherited from other roles."
+      ]
+    }
+  },
+  {
+    "slug": "capacity",
+    "vi": "Kiểm soát quá tải",
+    "en": "Overload control",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html",
+    "trace": "90 jobs/min → 60 jobs/min → backlog",
+    "context": "Có 90 tác vụ đến mỗi phút, chỉ xử lý được 60.",
+    "scenario": "90 jobs arrive per minute. Workers handle 60.",
+    "steps": [
+      [
+        "Hàng đợi tăng 30 mỗi phút",
+        "Hàng đợi không đổi",
+        "Tốc độ tích lũy bằng đầu vào trừ số xử lý khi không hủy tác vụ.",
+        "Queue grows by 30 per minute",
+        "Queue stays flat",
+        "Subtract completions from arrivals when nothing is discarded."
+      ],
+      [
+        "Giới hạn hàng chờ và chia hạn mức",
+        "Cho thử lại tức thì vô hạn",
+        "Giãn thời gian thử lại và hạn mức theo tài khoản giúp giảm tải dây chuyền.",
+        "Bound queues and allocate quotas",
+        "Retry immediately forever",
+        "Backoff and per-account quotas limit cascading load."
+      ],
+      [
+        "Đo tuổi tác vụ lâu nhất và tỷ lệ lỗi",
+        "Chỉ đo CPU trung bình",
+        "CPU thấp vẫn có thể đi cùng hàng chờ rất lâu.",
+        "Measure oldest job age and errors",
+        "Measure average CPU alone",
+        "Low CPU can coexist with a long wait."
+      ]
+    ],
+    "project": [
+      "Tính số tác vụ tồn sau 5 phút. Khi đầu vào giảm còn 30 mỗi phút, tính thời gian dọn hết.",
+      "Compute the five-minute backlog and time to drain it if arrivals fall to 30 per minute."
+    ],
+    "audit": [
+      "Đánh dấu nhóm có hàng đợi tăng. So đầu vào với năng lực xử lý mỗi phút.",
+      "Flag growing queues. Compare arrivals and service capacity per minute.",
+      "A • 90 / 60",
+      "B • 25 / 25",
+      "C • 20 / 45",
+      "D • 42 / 40",
+      "03"
+    ],
+    "calculation": {
+      "value": 5,
+      "questions": [
+        "Từ hàng đợi rỗng, nhận 90 và xử lý 60 mỗi phút trong 5 phút. Sau đó nhận 30, vẫn xử lý 60. Mất thêm mấy phút để hết hàng đợi?",
+        "An empty queue takes 90 jobs/min and serves 60 for five minutes. Arrivals then drop to 30 and service stays at 60. How many additional minutes to drain?"
+      ],
+      "solutions": [
+        "Tồn 150, giảm ròng 30/phút. 150 ÷ 30 = 5. Nếu đầu vào bằng năng lực thì hàng đợi không giảm.",
+        "150 jobs pending, net drain 30/min. 150 ÷ 30 = 5. At capacity the backlog would persist."
+      ]
+    }
+  },
+  {
+    "slug": "containers",
+    "vi": "Cô lập tác vụ",
+    "en": "Container isolation",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+    "trace": "PDF worker → root • writable → 512 MB",
+    "context": "Tác vụ PDF chỉ đọc mẫu và ghi tệp tạm.",
+    "scenario": "A PDF worker needs a template and temporary storage.",
+    "steps": [
+      [
+        "Tách dữ liệu đọc và ghi",
+        "Gắn toàn bộ thư mục chủ",
+        "Chỉ cung cấp dữ liệu cần cho một lần chạy.",
+        "Separate read and write paths",
+        "Mount the host home directory",
+        "Expose only inputs required for one job."
+      ],
+      [
+        "Dùng quyền thấp và bộ nhớ giới hạn",
+        "Chạy đặc quyền không giới hạn",
+        "Giảm quyền, tách vùng tạm và giới hạn tài nguyên là các lớp độc lập.",
+        "Use low privileges and memory limits",
+        "Run privileged without limits",
+        "Privileges, storage and quotas are independent layers."
+      ],
+      [
+        "Thử hai tác vụ với dữ liệu giả riêng",
+        "Mở được một PDF là đủ",
+        "Tác vụ sau không được thấy tệp tạm của tác vụ trước.",
+        "Check isolation across two jobs",
+        "Accept one valid PDF",
+        "A later job must not see previous temporary files."
+      ]
+    ],
+    "project": [
+      "Vẽ ranh giới giữa máy chủ, vùng tạm và tác vụ. Chỉ ra quyền ghi và cách xác nhận dọn sạch.",
+      "Map host, scratch space and worker boundaries. Identify write rights and cleanup evidence."
+    ],
+    "audit": [
+      "Giới hạn 512 MB, cấm chạy quyền root.",
+      "Limit memory to 512 MB and prohibit root.",
+      "root • 128 MB",
+      "app • 512 MB",
+      "app • 768 MB",
+      "worker • 256 MB",
+      "02"
+    ],
+    "calculation": {
+      "value": 192,
+      "questions": [
+        "Sáu tác vụ đồng thời, mỗi tác vụ cần tối đa 32 MiB tạm riêng. Đỉnh dữ liệu tạm tính theo MiB, chưa cộng dự phòng?",
+        "Six concurrent jobs each need up to 32 MiB private scratch space. Peak scratch use in MiB before headroom?"
+      ],
+      "solutions": [
+        "6 × 32 = 192 MiB. Giới hạn riêng từng tác vụ và kiểm tra dọn tệp khi tác vụ dừng sớm.",
+        "6 × 32 = 192 MiB. Bound each workspace and verify cleanup on early termination."
+      ]
+    }
+  },
+  {
+    "slug": "cluster",
+    "vi": "Quyền Kubernetes",
+    "en": "Kubernetes RBAC",
+    "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+    "trace": "Collector → namespace A → Pods • list",
+    "context": "Bộ thu thập chỉ cần liệt kê Pod trong vùng A.",
+    "scenario": "A collector only needs to list pods in namespace A.",
+    "steps": [
+      [
+        "Ghi rõ tài nguyên và động từ list",
+        "Cấp mọi động từ đọc ghi",
+        "Đừng mở rộng quyền khi chức năng chỉ cần một thao tác.",
+        "Specify pods and list",
+        "Allow every verb",
+        "Match the exact operation."
+      ],
+      [
+        "Gắn RoleBinding trong A",
+        "Gắn toàn cụm",
+        "Phạm vi của ràng buộc phải khớp nơi hoạt động.",
+        "Bind within A",
+        "Bind across the cluster",
+        "Match the binding scope to the workload."
+      ],
+      [
+        "Kiểm từ chối ngoài A và với Secret",
+        "Chỉ kiểm Pod của A",
+        "Quyền sai vùng và sai loại tài nguyên đều cần ca từ chối.",
+        "Check denial outside A and for Secrets",
+        "Only test pods in A",
+        "Both scope and resource type need negative cases."
+      ]
+    ],
+    "project": [
+      "Lập bảng phạm vi A và B cho thao tác list Pod và đọc Secret. Đặt kết quả kỳ vọng cho từng ô.",
+      "Build a two-namespace matrix for listing pods and reading secrets. State every expected outcome."
+    ],
+    "audit": [
+      "Chỉ cho phép list Pod trong vùng A.",
+      "Allow only listing pods in namespace A.",
+      "B • pods • list",
+      "A • secrets • list",
+      "A • pods • list",
+      "A • pods • delete",
+      "013"
+    ],
+    "calculation": {
+      "value": 3,
+      "questions": [
+        "Xét list Pod và get Secret tại hai namespace A, B. Chỉ được list Pod tại A. Có mấy trường hợp phải từ chối?",
+        "Consider listing Pods and getting Secrets in namespaces A and B. Only listing Pods in A is permitted. Count expected denials."
+      ],
+      "solutions": [
+        "2 × 2 − 1 = 3. Kiểm từng namespace vì quyền cụm có thể mở rộng phạm vi.",
+        "2 × 2 − 1 = 3. Check both namespaces because cluster grants can expand scope."
+      ]
+    }
+  },
+  {
+    "slug": "pipeline",
+    "vi": "Bảo vệ GitHub Actions",
+    "en": "GitHub Actions security",
+    "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+    "trace": "Pull request → Test • read → Release • write",
+    "context": "Bài kiểm tra đóng góp và phát hành đang dùng chung quyền ghi.",
+    "scenario": "Tests for contributions share write access with releases.",
+    "steps": [
+      [
+        "Tách kiểm tra khỏi phát hành",
+        "Giữ cùng phạm vi ghi",
+        "Mã thay đổi chưa duyệt không cần thông tin xác thực phát hành.",
+        "Separate tests and releases",
+        "Keep shared write scope",
+        "Unreviewed changes do not need release credentials."
+      ],
+      [
+        "Giới hạn token theo từng job",
+        "Cấp ghi mặc định toàn bộ",
+        "Đặt quyền mặc định thấp và mở từng quyền theo nhu cầu.",
+        "Limit the token per job",
+        "Always grant full write",
+        "Use narrow defaults and explicit exceptions."
+      ],
+      [
+        "Ghim phiên bản action theo commit đã duyệt",
+        "Tin nhãn di động vĩnh viễn",
+        "Định danh bất biến giúp tái lập phiên bản được duyệt.",
+        "Pin actions to reviewed commits",
+        "Rely on mutable tags forever",
+        "Immutable references improve reproducibility."
+      ]
+    ],
+    "project": [
+      "Vẽ chuỗi kiểm thử, phê duyệt và phát hành. Ghi quyền tối thiểu mỗi bước và điều kiện hủy.",
+      "Map test, approval and release. Record minimum permissions and cancellation conditions."
+    ],
+    "audit": [
+      "Chỉ release được ghi, sau khi duyệt.",
+      "Only approved release jobs may write.",
+      "test • read",
+      "test • write",
+      "release • pending • write",
+      "release • approved • write",
+      "12"
+    ],
+    "calculation": {
+      "value": 2,
+      "questions": [
+        "8 bản dựng, 5 qua kiểm thử, trong đó 3 được duyệt. Bao nhiêu bản đã qua kiểm thử nhưng chưa được phép phát hành?",
+        "Of 8 builds, 5 passed tests. Of those, 3 had approval. How many passed tests but lack release approval?"
+      ],
+      "solutions": [
+        "5 − 3 = 2. Gắn phê duyệt với đúng hiện vật đã kiểm thử.",
+        "5 − 3 = 2. Tie approval to the exact tested artifact."
+      ]
+    }
+  },
+  {
+    "slug": "supply-chain",
+    "vi": "Nguồn gốc bản dựng",
+    "en": "Build provenance",
+    "url": "https://slsa.dev/spec/v1.0/provenance",
+    "trace": "Commit C7 → Builder B → Artifact D9",
+    "context": "Hồ sơ phát hành nói D9 đến từ C7. Chính sách chỉ nhận bộ dựng B.",
+    "scenario": "D9 claims to originate from C7. Policy only trusts builder B.",
+    "steps": [
+      [
+        "Đối chiếu đúng hiện vật và hồ sơ",
+        "Chấp nhận vì cùng tên tệp",
+        "Tên tệp không xác định nội dung của hiện vật.",
+        "Match the artifact to its record",
+        "Match filenames alone",
+        "Filenames do not identify artifact content."
+      ],
+      [
+        "Kiểm danh tính bộ dựng và đầu vào",
+        "Chỉ xem ngày tạo",
+        "Chính sách phải xét cả nguồn lẫn môi trường tạo bản phát hành.",
+        "Check builder identity and inputs",
+        "Check creation date only",
+        "Trust depends on source and builder."
+      ],
+      [
+        "Giữ bản chưa đủ bằng chứng để xét duyệt",
+        "Tự phát hành khi thiếu hồ sơ",
+        "Thiếu căn cứ thì chưa đạt điều kiện phát hành.",
+        "Hold incomplete evidence for review",
+        "Auto-release if records are missing",
+        "Missing evidence fails the release gate."
+      ]
+    ],
+    "project": [
+      "Ghi hồ sơ quyết định phát hành gồm nguồn, bộ dựng, hiện vật và quy tắc khi thiếu bằng chứng.",
+      "Record a release decision including source, builder, artifact and missing-evidence policy."
+    ],
+    "audit": [
+      "Hồ sơ phát hành phải khớp cả ba trường C7, B và D9.",
+      "Release records must match C7, B and D9.",
+      "C7 • B • D9",
+      "C7 • B • D8",
+      "C6 • B • D9",
+      "C7 • X • D9",
+      "123"
+    ],
+    "calculation": {
+      "value": 6,
+      "questions": [
+        "10 gói, 3 thiếu hồ sơ nguồn, 2 sai bộ dựng, 1 mắc cả hai. Bao nhiêu gói đạt cả hai tiêu chí?",
+        "10 packages, 3 missing provenance, 2 with unexpected builders, 1 in both sets. How many pass both checks?"
+      ],
+      "solutions": [
+        "10 − (3 + 2 − 1) = 6. Hai điều kiện này chưa bao quát toàn bộ việc xét phát hành.",
+        "10 − (3 + 2 − 1) = 6. These two checks cover only part of release review."
+      ]
+    }
+  },
+  {
+    "slug": "telemetry",
+    "vi": "Truy vết phân tán",
+    "en": "Distributed tracing",
+    "url": "https://opentelemetry.io/docs/concepts/signals/logs/",
+    "trace": "Edge • T9 → API • T9 → Worker • T8",
+    "context": "Hai dịch vụ ghi T9. Worker ghi T8 cùng giây.",
+    "scenario": "Two services log T9. A worker logs T8 in the same second.",
+    "steps": [
+      [
+        "Ghép theo TraceId T9",
+        "Ghép mọi dòng cùng giây",
+        "Các yêu cầu đồng thời có thể không liên quan.",
+        "Correlate by trace T9",
+        "Merge all simultaneous entries",
+        "Concurrent requests can be unrelated."
+      ],
+      [
+        "Đánh dấu T8 chưa đủ bằng chứng",
+        "Gán T8 là nguyên nhân",
+        "Cần liên kết bổ sung khi tác vụ chạy qua hàng đợi.",
+        "Mark T8 as unconfirmed",
+        "Blame T8 immediately",
+        "Queued work needs supporting linkage."
+      ],
+      [
+        "Kiểm truyền ngữ cảnh với tác vụ mẫu",
+        "Chỉ tăng số dòng log",
+        "Kiểm ID từ nơi tạo tác vụ tới nơi xử lý.",
+        "Test propagation with a sample job",
+        "Only log more lines",
+        "Check context across producer and consumer."
+      ]
+    ],
+    "project": [
+      "Vẽ timeline hai vệt T8 và T9. Chú thích một liên kết đã xác nhận và một liên kết còn thiếu.",
+      "Draw two trace lanes for T8 and T9. Mark one verified edge and one missing link."
+    ],
+    "audit": [
+      "Đánh dấu dòng chưa thể ghép với TraceId T9.",
+      "Flag entries that cannot be linked to trace T9.",
+      "Edge • T9",
+      "API • T9",
+      "Worker • T8",
+      "DB • missing",
+      "23"
+    ],
+    "calculation": {
+      "value": 170,
+      "questions": [
+        "Vệt T9 mất 250 ms, gồm hai bước tuần tự 90 và 80 ms, còn lại là chờ. Bao nhiêu ms đã giải thích được bằng hai bước?",
+        "T9 took 250 ms with sequential spans of 90 and 80 ms and the rest waiting. How many ms do the two spans explain?"
+      ],
+      "solutions": [
+        "90 + 80 = 170 ms. Còn 80 ms chờ. Không cộng thẳng nếu hai đoạn chồng thời gian.",
+        "90 + 80 = 170 ms, leaving 80 ms waiting. Overlapping spans would require a union of intervals."
+      ]
+    }
+  },
+  {
+    "slug": "soc-triage",
+    "vi": "Phân loại cảnh báo SOC",
+    "en": "SOC alert triage",
+    "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+    "trace": "p50 • 80ms → p99 • 5s → errors • 7%",
+    "context": "Độ trễ trung vị bình thường nhưng người học gặp lỗi.",
+    "scenario": "Median latency looks normal but students report failures.",
+    "steps": [
+      [
+        "Đánh giá đuôi phân bố và lỗi",
+        "Chỉ dùng trung vị",
+        "p99 phản ánh nhóm chậm mà trung vị che khuất.",
+        "Review tail latency and errors",
+        "Use the median alone",
+        "The tail reveals delays hidden by the median."
+      ],
+      [
+        "Tách theo vùng và phiên bản",
+        "Gộp mọi máy thành một số",
+        "So sánh từng nhóm để tìm phạm vi ảnh hưởng.",
+        "Split by region and release",
+        "Collapse all machines into one mean",
+        "Cohorts help locate impact."
+      ],
+      [
+        "Đặt cảnh báo kèm hành động rõ",
+        "Gửi mọi thay đổi nhỏ cho trực ca",
+        "Cảnh báo trực ca cần dẫn đến quyết định cụ thể.",
+        "Alert on actionable symptoms",
+        "Page on every fluctuation",
+        "A page should trigger a specific decision."
+      ]
+    ],
+    "project": [
+      "Soạn phiếu trực ca. Ghi phạm vi, hai chỉ báo, mốc đánh giá lại và điều kiện chuyển cấp.",
+      "Draft an on-call ticket with scope, two signals, review time and escalation criteria."
+    ],
+    "audit": [
+      "Báo nếu p99 trên 2 giây hoặc tỷ lệ lỗi trên 1%.",
+      "Alert when p99 exceeds 2 seconds or error rate exceeds 1%.",
+      "A • 1s • 0.2%",
+      "B • 2s • 1%",
+      "C • 3s • 0%",
+      "D • 1s • 2%",
+      "23"
+    ],
+    "calculation": {
+      "value": 900,
+      "questions": [
+        "100 lượt đã sắp tăng. 94 lượt đầu mất 100 ms, 6 lượt cuối mất 900 ms. P95 theo hạng gần trên (ceil) là bao nhiêu ms?",
+        "100 sorted samples. First 94 take 100 ms and last 6 take 900 ms. What is nearest-rank P95 in ms?"
+      ],
+      "solutions": [
+        "Hạng 95 nằm trong nhóm 900 ms dù trung vị chỉ 100 ms. So thêm tỷ lệ lỗi.",
+        "Rank 95 is in the 900 ms group even though the median is 100 ms. Compare error rates too."
+      ]
+    }
+  },
+  {
+    "slug": "response",
+    "vi": "Điều phối ứng phó",
+    "en": "Incident command",
+    "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "trace": "Exam • 230 → Queue • 70 → Submitted • 160",
+    "context": "Có 230 lượt thi. 160 đã ghi nhận, 70 đang chờ.",
+    "scenario": "230 attempts. 160 recorded and 70 queued.",
+    "steps": [
+      [
+        "Đối chiếu ID trước khi kết luận mất bài",
+        "Báo đã mất 70 bài",
+        "Số lượng khớp chưa chứng minh từng ID có mặt một lần.",
+        "Reconcile IDs before declaring loss",
+        "Report 70 lost attempts",
+        "Counts can match despite duplicates."
+      ],
+      [
+        "Giữ hàng đợi và tạm ngừng nhận lượt mới",
+        "Xóa hàng đợi để chạy lại",
+        "Ưu tiên bảo toàn bài nộp và tránh thêm áp lực.",
+        "Preserve the queue and pause intake",
+        "Clear pending work",
+        "Protect submissions and limit additional load."
+      ],
+      [
+        "Đối chiếu đủ 230 ID duy nhất",
+        "Chỉ kiểm hàng đợi trống",
+        "Cần kiểm cả tính đầy đủ và duy nhất.",
+        "Verify all 230 unique IDs",
+        "Check only for an empty queue",
+        "Check completeness and uniqueness."
+      ]
+    ],
+    "project": [
+      "Viết hai cập nhật cho người thi và kỹ thuật. Phân biệt đang chờ với đã mất, kèm mốc cập nhật.",
+      "Write one student and one engineering update. Distinguish queued from lost and set an update time."
+    ],
+    "audit": [
+      "Mỗi ID phải xuất hiện đúng một lần. Chọn ID có số lần sai.",
+      "Each ID must occur exactly once. Flag incorrect counts.",
+      "A • 1",
+      "B • 0",
+      "C • 2",
+      "D • 1",
+      "12"
+    ],
+    "calculation": {
+      "value": 20,
+      "questions": [
+        "70 bài chờ. Xác nhận thêm 53 lượt, 3 lượt là ghi trùng trong chính lô này. Bao nhiêu bài vẫn chờ?",
+        "70 submissions pending. Another batch has 53 confirmations including 3 duplicates within the batch. How many remain pending?"
+      ],
+      "solutions": [
+        "70 − (53 − 3) = 20. Đối soát theo mã bài duy nhất trước khi thông báo.",
+        "70 − (53 − 3) = 20. Reconcile unique submission IDs before communicating."
+      ]
+    }
+  },
+  {
+    "slug": "backup-drill",
+    "vi": "Diễn tập phục hồi",
+    "en": "Recovery drill",
+    "url": "https://csrc.nist.gov/glossary/term/recovery_point_objective",
+    "trace": "14:00 • outage → RPO 15m → RTO 45m",
+    "context": "Sự cố lúc 14 giờ. Bản 13:50 đã kiểm, bản 13:59 chưa kiểm.",
+    "scenario": "Outage at 14:00. The 13:50 copy is verified. The 13:59 one is not.",
+    "steps": [
+      [
+        "Chọn 13:50 đã kiểm",
+        "Chọn bản 13:00",
+        "Mất 10 phút dữ liệu nằm trong giới hạn 15 phút.",
+        "Use verified 13:50",
+        "Use 13:00",
+        "Ten minutes of loss fits the fifteen-minute target."
+      ],
+      [
+        "Khôi phục thử ở vùng tách biệt",
+        "Ghi đè ngay bản duy nhất",
+        "Tách biệt giúp kiểm toàn vẹn mà vẫn giữ phương án quay lại.",
+        "Restore in isolation",
+        "Overwrite the only copy",
+        "Isolation preserves rollback options."
+      ],
+      [
+        "Hoàn tất trước hoặc đúng 14:45",
+        "Đợi tới 15:00",
+        "Thời gian gián đoạn tối đa bằng 45 phút từ mốc sự cố.",
+        "Finish by 14:45",
+        "Wait until 15:00",
+        "The recovery time budget starts at the outage."
+      ]
+    ],
+    "project": [
+      "Lập biên bản phục hồi. Tính số phút mất, ghi hạn chót và hai cách kiểm tính toàn vẹn.",
+      "Report lost minutes, recovery deadline and two integrity checks."
+    ],
+    "audit": [
+      "Mất tối đa 15 phút dữ liệu, phục hồi tối đa 45 phút. Cột đầu là số phút mất.",
+      "Maximum loss 15 min, restore time 45 min. Loss is shown first.",
+      "A • 15 / 45",
+      "B • 10 / 46",
+      "C • 16 / 40",
+      "D • 8 / 30",
+      "12"
+    ],
+    "calculation": {
+      "value": 8,
+      "questions": [
+        "Sự cố 14:00, mục tiêu khôi phục 45 phút, dịch vụ đã xác minh lúc 14:37. Còn bao nhiêu phút dự phòng?",
+        "Incident at 14:00, recovery time objective 45 minutes. Service verified at 14:37. How many minutes remain in budget?"
+      ],
+      "solutions": [
+        "45 − 37 = 8 phút. Độ tuổi bản sao tại thời điểm sự cố là chỉ số khác.",
+        "45 − 37 = 8 minutes. Backup age at incident time is a separate metric."
+      ]
+    }
+  },
+  {
+    "slug": "postmortem",
+    "vi": "Phân tích sau sự cố",
+    "en": "Blameless postmortems",
+    "url": "https://sre.google/sre-book/postmortem-culture/",
+    "trace": "09:15 • start → 09:33 • detect → 10:00 • restored",
+    "context": "Lỗi bắt đầu trước khi đội trực nhận cảnh báo.",
+    "scenario": "Failures began before the on-call team was notified.",
+    "steps": [
+      [
+        "Ghi trễ phát hiện 18 phút",
+        "Ghi 45 phút để phát hiện",
+        "45 phút là tổng thời gian ảnh hưởng. Phát hiện diễn ra sau 18 phút.",
+        "Record 18 minutes to detection",
+        "Record 45 minutes to detection",
+        "Impact lasted 45 minutes. Detection took 18."
+      ],
+      [
+        "Tìm điều kiện khiến cảnh báo trễ",
+        "Chỉ nêu tên người trực",
+        "Phân tích quy trình và tín hiệu để phòng tái diễn.",
+        "Investigate alert delays",
+        "Name only the responder",
+        "Study the system and signals to reduce recurrence."
+      ],
+      [
+        "Giao người phụ trách và thử lại có hạn",
+        "Chỉ ghi cần cẩn thận",
+        "Một hành động tốt cần chủ sở hữu, hạn và bằng chứng kiểm lại.",
+        "Assign an owner and retest date",
+        "Only say be careful",
+        "Actions need ownership, deadlines and verification."
+      ]
+    ],
+    "project": [
+      "Đề xuất hai thay đổi có người phụ trách, thời hạn và thước đo giảm thời gian phát hiện.",
+      "Propose two changes with owners, due dates and a measure of detection delay."
+    ],
+    "audit": [
+      "Mỗi việc khắc phục cần người phụ trách và hạn chót.",
+      "Each corrective action needs an owner and a deadline.",
+      "A • Mai • 12 May",
+      "B • — • 14 May",
+      "C • Linh • —",
+      "D • Sam • 09 May",
+      "12"
+    ],
+    "calculation": {
+      "value": 60,
+      "questions": [
+        "Thời gian phát hiện trung bình giảm từ 15 xuống 6 phút. Giảm bao nhiêu phần trăm?",
+        "Mean detection time fell from 15 to 6 minutes. What was the percentage decrease?"
+      ],
+      "solutions": [
+        "(15 − 6) / 15 × 100 = 60%. So các tập sự cố có độ nghiêm trọng tương đương.",
+        "(15 − 6) / 15 × 100 = 60%. Compare cohorts with similar severity."
+      ]
+    }
+  },
+  {
+    "slug": "risk-board",
+    "vi": "Quản trị rủi ro",
+    "en": "Security risk governance",
+    "url": "https://www.nist.gov/cyberframework",
+    "trace": "Class portal → 1 provider → No fallback",
+    "context": "Cổng học phụ thuộc một nhà cung cấp đăng nhập.",
+    "scenario": "The learning portal relies on one sign-in provider.",
+    "steps": [
+      [
+        "Ghi phụ thuộc và ảnh hưởng khi gián đoạn",
+        "Chỉ đếm số máy chủ",
+        "Rủi ro liên quan cả chức năng học bị dừng.",
+        "Map dependencies and downtime impact",
+        "Count only servers",
+        "Consider the interruption to learning."
+      ],
+      [
+        "Lập phương án duy trì truy cập có kiểm soát",
+        "Tắt xác thực khi gián đoạn",
+        "Tính liên tục không được đánh đổi bằng truy cập vô điều kiện.",
+        "Design a controlled continuity plan",
+        "Disable authentication during outages",
+        "Continuity still requires access control."
+      ],
+      [
+        "Diễn tập và ghi nhận rủi ro còn lại",
+        "Coi có tài liệu là hết rủi ro",
+        "Kiểm thực tế và phân công người chấp nhận rủi ro còn lại.",
+        "Rehearse and record residual risk",
+        "Assume documentation removes risk",
+        "Test the plan and assign residual risk ownership."
+      ]
+    ],
+    "project": [
+      "Lập hồ sơ rủi ro với tác động, phương án dự phòng, người phê duyệt và ngày diễn tập.",
+      "Document impact, continuity plan, approver and exercise date."
+    ],
+    "audit": [
+      "Dịch vụ thiết yếu cần người quản lý và phương án dự phòng.",
+      "Critical services need an owner and a fallback.",
+      "A • Linh • ready",
+      "B • Sam • none",
+      "C • — • ready",
+      "D • — • none",
+      "123"
+    ],
+    "calculation": {
+      "value": 15,
+      "questions": [
+        "Trong buổi diễn tập, 300 trong số 2.000 học viên không đăng nhập được. Tỷ lệ ảnh hưởng theo phần trăm?",
+        "In a drill, 300 of 2,000 learners could not sign in. What percentage were affected?"
+      ],
+      "solutions": [
+        "300 / 2.000 × 100 = 15%. Đây là phạm vi ảnh hưởng trong diễn tập, chưa phải xác suất xảy ra.",
+        "300 / 2,000 × 100 = 15%. This is impact in a drill, not the probability of an incident."
+      ]
+    }
+  },
+  {
+    "slug": "technical-english",
+    "vi": "Tiếng Anh kỹ thuật",
+    "en": "English for IT",
+    "url": "https://developers.google.com/tech-writing/one",
+    "trace": "09:00 • release → 09:04 • timeout → 09:20 • recovery",
+    "context": "Viết cập nhật sự cố tiếng Anh. Có lỗi sau phát hành, chưa rõ nguyên nhân.",
+    "scenario": "Write an incident update. Errors followed a release but the cause is unknown.",
+    "steps": [
+      [
+        "Timeouts began at 09:04.",
+        "The release definitely caused it.",
+        "Dùng dữ kiện có thời gian thay cho khẳng định nguyên nhân.",
+        "Timeouts began at 09:04.",
+        "The release definitely caused it.",
+        "Report a timestamped fact, not an unproven cause."
+      ],
+      [
+        "The team restored access at 09:20.",
+        "It was handled somehow.",
+        "Câu chủ động nêu rõ ai làm gì và khi nào.",
+        "The team restored access at 09:20.",
+        "It was handled somehow.",
+        "Active voice names the actor, action and time."
+      ],
+      [
+        "We will post an update at 10:00.",
+        "More later, maybe.",
+        "Nêu mốc cho lần cập nhật tiếp theo.",
+        "We will post an update at 10:00.",
+        "More later, maybe.",
+        "Give readers a concrete follow-up time."
+      ]
+    ],
+    "project": [
+      "Viết 3 câu tiếng Anh trong 50 từ. Nêu thời gian, ảnh hưởng đã xác minh và bước tiếp theo.",
+      "Write three English sentences in 50 words. Include time, verified impact and next action."
+    ],
+    "audit": [
+      "Chọn các câu khẳng định nguyên nhân khi chưa đủ bằng chứng.",
+      "Flag unsupported claims of causation.",
+      "Timeouts began at 09:04.",
+      "The deploy caused it.",
+      "Access returned at 09:20.",
+      "The database is definitely at fault.",
+      "13"
+    ],
+    "calculation": {
+      "value": 16,
+      "questions": [
+        "Timeout đầu tiên lúc 09:04, phục hồi lúc 09:20. Điền số phút vào “We observed timeouts for ___ minutes.”",
+        "First timeout at 09:04, recovery at 09:20. Complete “We observed timeouts for ___ minutes.”"
+      ],
+      "solutions": [
+        "16 phút. Dùng “observed” để nói điều đã thấy. Tránh khẳng định bản phát hành gây lỗi nếu chưa xác minh.",
+        "16 minutes. Use “observed” for measured facts. Avoid causal claims about the release until verified."
+      ]
+    }
+  },
+  {
+    "slug": "game-development",
+    "vi": "Lập trình game 2D",
+    "en": "2D game development",
+    "url": "https://developer.mozilla.org/en-US/docs/Games/Techniques/2D_collision_detection",
+    "trace": "Player • 120 px/s → Δt • 0.25 s → Gate • x=30",
+    "context": "Làm nhân vật đi ngang từ x=0 tới cổng. Kiểm va chạm và tốc độ.",
+    "scenario": "Move a character from x=0 to the gate. Check collisions and speed.",
+    "steps": [
+      [
+        "Dịch 30 px",
+        "Dịch 120 px mỗi khung",
+        "Quãng đường bằng tốc độ nhân thời gian. 120 × 0,25 = 30.",
+        "Move 30 px",
+        "Move 120 px per frame",
+        "Distance equals speed times elapsed seconds. 120 × 0.25 = 30."
+      ],
+      [
+        "Kiểm giao nhau trên cả hai trục",
+        "Chỉ so tọa độ x",
+        "Hai hình chữ nhật thẳng trục còn phải chồng nhau theo chiều dọc.",
+        "Check overlap on both axes",
+        "Compare only x positions",
+        "Axis-aligned rectangles need vertical overlap too."
+      ],
+      [
+        "So vị trí sau 1 giây ở 30 và 60 FPS",
+        "Chỉ kiểm một khung",
+        "Nhân vận tốc với thời gian giúp chuyển động ít phụ thuộc tốc độ khung hình.",
+        "Compare positions after one second at 30 and 60 FPS",
+        "Test one frame only",
+        "Elapsed time keeps movement consistent across frame rates."
+      ]
+    ],
+    "project": [
+      "Tạo cảnh Godot gồm nhân vật, cổng và vùng va chạm. Ghi vị trí sau một giây ở 30 và 60 FPS. Thử thêm trường hợp lệch trục dọc.",
+      "Build a Godot scene with player, gate and collision area. Record positions after one second at 30 and 60 FPS. Test a vertical miss."
+    ],
+    "audit": [
+      "Hai hộp 8×8 va chạm khi chồng diện tích. Hộp đầu ở (0,0). Chọn vị trí hộp thứ hai không va chạm.",
+      "Two 8×8 boxes must overlap in area. First at (0,0). Flag non-colliding positions.",
+      "(4,4)",
+      "(8,0)",
+      "(1,9)",
+      "(0,7)",
+      "12"
+    ],
+    "calculation": {
+      "value": 2,
+      "questions": [
+        "Ở tốc độ 120 px/s và 60 khung/giây, nhân vật đi bao nhiêu px mỗi khung nếu thời gian khung đều?",
+        "At 120 px/s and 60 frames per second, how many pixels does the character move per evenly timed frame?"
+      ],
+      "solutions": [
+        "120 / 60 = 2. Tại 30 FPS bước nhảy là 4. Dùng delta để tốc độ không đổi.",
+        "120 / 60 = 2. At 30 FPS the step is 4. Use delta to keep speed constant."
+      ]
+    }
+  },
+  {
+    "slug": "ads-performance",
+    "vi": "Chạy quảng cáo và đo lường",
+    "en": "Ads and measurement",
+    "url": "https://support.google.com/google-ads/answer/2615875",
+    "trace": "10,000 views → 250 clicks → 10 sales",
+    "context": "Quảng cáo tìm kiếm giả lập, chi 500 nghìn, doanh thu 2 triệu. Mỗi nhấp là một tương tác.",
+    "scenario": "Simulated search ads. Spend 500k, revenue 2M. Each click is one interaction.",
+    "steps": [
+      [
+        "CTR = 2,5%",
+        "CTR = 4%",
+        "Chia lượt nhấp cho lượt hiển thị. 250 trên 10.000 là 2,5%.",
+        "CTR = 2.5%",
+        "CTR = 4%",
+        "Divide clicks by impressions. 250 of 10,000 is 2.5%."
+      ],
+      [
+        "Tỷ lệ chuyển đổi = 4%",
+        "Tỷ lệ chuyển đổi = 0,1%",
+        "10 đơn trên 250 nhấp. Kiểm sự kiện mua không đếm trùng.",
+        "Conversion rate = 4%",
+        "Conversion rate = 0.1%",
+        "10 orders per 250 clicks. Check for duplicate purchase events."
+      ],
+      [
+        "ROAS 4 lần, chưa biết lợi nhuận",
+        "Lợi nhuận chắc chắn gấp 4",
+        "Doanh thu chia chi phí quảng cáo là 4. Còn thiếu giá vốn và chi phí khác.",
+        "4× ROAS, profit unknown",
+        "Guaranteed fourfold profit",
+        "Revenue divided by ad spend is four. Costs of goods and other expenses remain."
+      ]
+    ],
+    "project": [
+      "Viết kế hoạch chiến dịch gồm mục tiêu, nhóm từ khóa, hai mẫu quảng cáo, giới hạn chi và quy tắc dừng dựa trên CPA. Dùng số liệu giả.",
+      "Plan an objective, keyword group, two creatives, spending limit and CPA stop rule with synthetic data."
+    ],
+    "audit": [
+      "Chi phí mỗi đơn tối đa 60 nghìn. Chọn nhóm vượt ngưỡng (chi nghìn / số đơn).",
+      "Maximum cost per order 60k. Flag overspending groups (spend in thousands / orders).",
+      "A • 500 / 10",
+      "B • 360 / 5",
+      "C • 600 / 10",
+      "D • 310 / 5",
+      "13"
+    ],
+    "calculation": {
+      "value": 60,
+      "questions": [
+        "Mỗi đơn thu 200 nghìn và còn 30% sau chi phí biến đổi trước quảng cáo. CPA hòa vốn theo nghìn đồng là bao nhiêu?",
+        "Each order earns 200k₫ in revenue with a 30% contribution margin before ads. What is break-even CPA in thousands of VND?"
+      ],
+      "solutions": [
+        "200 × 0,30 = 60. CPA mẫu 50 còn dư 10 nghìn mỗi đơn trước chi phí cố định.",
+        "200 × 0.30 = 60. A sample CPA of 50 leaves 10k per order before fixed costs."
+      ]
+    }
+  }
+]

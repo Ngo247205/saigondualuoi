@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,6 +26,7 @@ export default async function LearningCoursePage({ params }: { params: Params })
   const { slug } = await params;
   const course = getCourseBySlug(slug);
   if (!course) notFound();
+  if (course.code.startsWith("LAB")) redirect("/learn/pro/"+course.slug);
 
   const path = getPathBySlug(course.pathSlug);
   const rooms = getRoomsForCourse(course.code);

@@ -1,3 +1,4 @@
+import { ProLinks } from "@/components/academy/pro-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BrainCircuit, Bug, Code2, ShieldCheck, Terminal, Wifi } from "lucide-react";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function LearnPracticePage() {
-  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published");
+  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published" && !r.course.startsWith("LAB"));
 
   return (
     <div className="space-y-6">
@@ -25,6 +26,7 @@ export default function LearnPracticePage() {
         </p>
         <Link href="/learn/cyber" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-3 font-bold text-white"><ShieldCheck size={18}/> Phòng thủ mạng · 10 thử thách <ArrowRight size={18}/></Link>
       </header>
+      <ProLinks />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {m1Rooms.map((room) => {

@@ -943,6 +943,7 @@ export function DocumentStudio({
         <div className="studio-top-banner">
           <h1><LayoutTemplate size={23} aria-hidden /> Slide & Word</h1>
           <div className="studio-top-actions">
+            <Link href="/studio/diagram" className={buttonVariants({ variant: "outline", size: "sm" })}>Diagram Design</Link>
             {hasTierSystem && (
               <Button
                 type="button"

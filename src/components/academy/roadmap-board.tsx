@@ -68,7 +68,7 @@ export function RoadmapBoard({
   const skillPaths = paths.filter((p) => !ROLE_SLUGS.has(p.slug));
 
   const renderCard = (p: LearningPathSpec) => {
-    const isOpen = OPEN_PATH_SLUGS.has(p.slug);
+    const isOpen = p.order >= 18 || OPEN_PATH_SLUGS.has(p.slug);
     const isPro = Boolean(p.isPremiumPro);
     return (
       <Link
@@ -121,7 +121,7 @@ export function RoadmapBoard({
               </React.Fragment>
             ))}
           </div>
-          <p className="mt-1 text-[10px] font-semibold text-muted-foreground">Cơ bản → Nâng cao → PRO</p>
+          <p className="mt-1 text-[10px] font-semibold text-muted-foreground">{p.order >= 18 ? "VI / EN · Thực hành" : "Cơ bản → Nâng cao → PRO"}</p>
         </div>
         <ArrowRight
           className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-cyan-500"
@@ -138,12 +138,12 @@ export function RoadmapBoard({
           Bản đồ lộ trình
         </span>
         <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-          17 lộ trình CNTT · Cơ bản → Nâng cao → PRO
+          {paths.length} lộ trình · Cơ bản → Nâng cao → PRO
         </h2>
         <span className="academy-heading-bar" aria-hidden="true" />
         <span className="mt-1 text-xs text-muted-foreground">
           {activeGoal === "explore"
-            ? "17 lộ trình · 52 khóa · 6 phòng mở ngay (gồm Wi-Fi PRO)"
+            ? "6 phòng cơ bản và 23 chuyên đề song ngữ"
             : "Đang lọc theo mục tiêu đã chọn"}
         </span>
       </div>

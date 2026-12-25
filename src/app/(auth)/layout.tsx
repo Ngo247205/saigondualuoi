@@ -47,7 +47,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 </span>
               </h1>
               <p className="font-mono text-xs text-slate-400">
-                <span className="text-cyan-300">$</span> 17 lộ trình · Cơ bản → Nâng cao → PRO PREMIUM
+                <span className="text-cyan-300">$</span> 40 lộ trình · Cơ bản → Nâng cao → PRO PREMIUM
               </p>
             </div>
 

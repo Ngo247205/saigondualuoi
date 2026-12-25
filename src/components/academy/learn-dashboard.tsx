@@ -1,4 +1,5 @@
 "use client";
+import { ProLinks } from "@/components/academy/pro-links";
 
 import * as React from "react";
 import Link from "next/link";
@@ -91,7 +92,7 @@ export function LearnDashboard({
     ? ROOM_PLANS.find((r) => r.slug === activeDraft.roomSlug)
     : null;
 
-  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published");
+  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published" && !r.course.startsWith("LAB"));
   const filteredPaths =
     selectedGoal === "explore"
       ? LEARNING_PATHS
@@ -176,6 +177,7 @@ export function LearnDashboard({
         </Link>
       </section>
 
+      <ProLinks />
       {/* Continue Learning Strip */}
       {activeDraftRoom && activeDraft ? (
         <section className="academy-glass-panel mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border-2 border-cyan-500/40 px-5 py-4 text-center sm:flex-row sm:text-left">

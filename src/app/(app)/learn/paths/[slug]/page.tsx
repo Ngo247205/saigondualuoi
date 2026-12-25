@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,6 +25,7 @@ export default async function LearningPathPage({ params }: { params: Params }) {
   const { slug } = await params;
   const path = getPathBySlug(slug);
   if (!path) notFound();
+  if (path.order >= 18) redirect("/learn/pro/"+path.slug);
 
   const courses = getCoursesForPath(path.slug);
 

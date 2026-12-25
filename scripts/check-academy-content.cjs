@@ -50,21 +50,22 @@ const roomsJson = JSON.parse(
 );
 
 let passed = 0;
+const pro = loadTs("src/lib/academy/pro.ts");
 function check(name, fn) {
   fn();
   passed += 1;
   console.log(`PASS ${name}`);
 }
 
-check("17 learning paths and 52 planned courses exist with unique slugs and roadmap skills", () => {
-  assert.equal(curriculum.LEARNING_PATHS.length, 17);
-  assert.equal(curriculum.LEARNING_COURSES.length, 52);
+check("40 learning paths and 75 course entries exist with unique slugs and roadmap skills", () => {
+  assert.equal(curriculum.LEARNING_PATHS.length, 40);
+  assert.equal(curriculum.LEARNING_COURSES.length, 75);
   const pathSlugs = new Set(curriculum.LEARNING_PATHS.map((p) => p.slug));
   const courseCodes = new Set(curriculum.LEARNING_COURSES.map((c) => c.code));
   const courseSlugs = new Set(curriculum.LEARNING_COURSES.map((c) => c.slug));
-  assert.equal(pathSlugs.size, 17);
-  assert.equal(courseCodes.size, 52);
-  assert.equal(courseSlugs.size, 52);
+  assert.equal(pathSlugs.size, 40);
+  assert.equal(courseCodes.size, 75);
+  assert.equal(courseSlugs.size, 75);
   assert.deepEqual(
     {
       "co-ban": curriculum.LEVEL_LABELS["co-ban"],
@@ -79,10 +80,10 @@ check("17 learning paths and 52 planned courses exist with unique slugs and road
   }
 });
 
-check("57 rooms preserve all 48 rooms.plan.json entries + 9 modern IT rooms & 36 SEC rooms", () => {
-  assert.equal(curriculum.ROOM_PLANS.length, 57);
+check("80 entries preserve 48 base, 9 modern and 23 bilingual rooms", () => {
+  assert.equal(curriculum.ROOM_PLANS.length, 80);
   const roomIds = new Set(curriculum.ROOM_PLANS.map((r) => r.id));
-  assert.equal(roomIds.size, 57);
+  assert.equal(roomIds.size, 80);
   for (const baseRoom of roomsJson) {
     assert.ok(roomIds.has(baseRoom.id), `Missing baseline room ${baseRoom.id} from rooms.plan.json`);
   }
@@ -90,9 +91,29 @@ check("57 rooms preserve all 48 rooms.plan.json entries + 9 modern IT rooms & 36
   assert.equal(secRooms.length, 36);
   const openRooms = curriculum.ROOM_PLANS.filter((r) => r.status === "published");
   assert.deepEqual(
-    Array.from(openRooms.map((r) => r.id)).sort(),
+    Array.from(openRooms.filter(r=>!r.course.startsWith("LAB")).map(r=>r.id)).sort(),
     ["AI1-01", "JS1-01", "SEC1-01", "VAPT1-01", "WEB1-01", "WIFI1-01"],
   );
+});
+
+check("23 bilingual case studies, three decisions and two capstone briefs each",()=>{
+  assert.equal(pro.tracks.length,23);
+  assert.equal(pro.tracks.filter(t=>t.area==="security").length,20);
+  for (const item of pro.tracks) {
+    assert.equal(item.steps.length,3);
+    assert.ok(item.steps.every(step=>step.length===6 && step.every(text=>text.length)));
+    assert.equal(item.project.length,2);
+    assert.equal(item.audit.length,7);
+    assert.equal(item.trace.split(" → ").length,3);
+    assert.ok(Number.isInteger(item.calculation.value));
+    for (const pair of [item.calculation.questions, item.calculation.solutions]) {
+      assert.equal(pair.length,2);
+      assert.ok(pair.every(text=>text.length>20));
+    }
+    assert.match(item.audit[6],/^[0-3]{1,3}$/);
+    assert.ok(item.url.startsWith("https://"));
+    assert.equal(curriculum.getRoomsForCourse(item.code)[0].status,"published");
+  }
 });
 
 check("prerequisite graph is acyclic with no broken references", () => {
