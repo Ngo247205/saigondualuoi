@@ -98,8 +98,8 @@ export function RoomPlayer({
   nextRoomTitle?: string;
 }) {
   // Mobile unified tabs (single state!)
-  const [mobileTab, setMobileTab] = React.useState<"brief" | "practice" | "results">("brief");
-  const [desktopBriefCollapsed, setDesktopBriefCollapsed] = React.useState(false);
+  const [mobileTab, setMobileTab] = React.useState<"brief" | "practice" | "results">(room.exerciseKind==="wifi_audit" ? "practice" : "brief");
+  const [desktopBriefCollapsed, setDesktopBriefCollapsed] = React.useState(room.exerciseKind==="wifi_audit");
 
   // Shared draft & evaluation state
   const [code, setCode] = React.useState(room.starterCode);
@@ -553,7 +553,7 @@ export function RoomPlayer({
       </details>
 
       <section className="space-y-3 rounded-2xl border bg-card p-5">
-        <h2 className="text-base font-bold">Checklist nhiệm vụ (Thang 100 điểm)</h2>
+        <h2 className="text-base font-bold">Nhiệm vụ · 100 điểm</h2>
         <ol className="space-y-2">
           {room.steps.map((step) => {
             const matched = evaluation?.criteria.find((c) => c.id === step.id);
@@ -591,6 +591,8 @@ export function RoomPlayer({
 
       <HintPanel hints={room.hints} />
 
+      <details className="space-y-3">
+        <summary className="cursor-pointer rounded-xl border bg-card p-4 text-sm font-bold">Câu hỏi ôn tập và tài liệu</summary>
       <section className="space-y-3 rounded-2xl border bg-card p-5">
         <h2 className="text-base font-bold">Câu tự kiểm tra nhanh</h2>
         <p className="text-sm font-medium">{room.selfCheck.question}</p>
@@ -656,6 +658,7 @@ export function RoomPlayer({
           ))}
         </div>
       </section>
+      </details>
     </div>
   );
 
@@ -1485,6 +1488,7 @@ export function RoomPlayer({
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="font-mono font-bold">{room.id}</span>
+          {["wifi_audit","sec_simulation","vapt_triage"].includes(room.exerciseKind) && <Link href="/learn/cyber" className="rounded-lg bg-cyan-600/10 px-2 py-1 font-bold text-cyan-800 dark:text-cyan-300">10 bài phòng thủ mạng →</Link>}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -1585,7 +1589,7 @@ export function RoomPlayer({
           {nextRoomSlug && nextRoomTitle ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
               <div>
-                <p className="text-xs text-muted-foreground">Phòng thực hành M1 tiếp theo</p>
+                <p className="text-xs text-muted-foreground">Phòng tiếp theo</p>
                 <p className="text-sm font-bold">{nextRoomTitle}</p>
               </div>
               <Link

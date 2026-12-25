@@ -482,3 +482,11 @@
     animation: none;
   }
 }
+
+.net-map {position:relative;width:100%;max-width:610px;margin:auto}
+.net-map .net-hit {position:absolute;width:25.6%;height:27.33%;background:transparent;border:none;border-radius:14px}
+.net-map .net-hit:hover {background:#ffffff12}
+@media (prefers-reduced-motion:no-preference) {
+  .net-pulse {animation:net-flow 2s linear infinite}
+}
+@keyframes net-flow {to {stroke-dashoffset:-94}}

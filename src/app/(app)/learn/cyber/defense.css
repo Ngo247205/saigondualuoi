@@ -1,0 +1,124 @@
+.cy-board {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(14px, 2.3vw, 32px);
+  color: #ecf6ff;
+  background-color: #08162c;
+  background-image:
+    radial-gradient(ellipse at center, #12305755, transparent),
+    radial-gradient(#24456a 0.8px, transparent 0.9px);
+  background-size:
+    auto,
+    18px 18px;
+}
+.cy-board button {
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.cy-board button:focus-visible,
+.net-hit:focus-visible {
+  outline: 3px solid #fef08a;
+  outline-offset: 1px;
+}
+.cy-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 16px);
+  text-align: center;
+}
+.cy-board button:not(.net-hit) {
+  border-radius: 12px;
+  background: #142847;
+  border: 1px solid #365374;
+  padding: 14px 4px;
+}
+.cy-matrix button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.cy-board button:hover {
+  border-color: #a9cdff;
+}
+.cy-board button[aria-pressed="true"]:not(.net-hit) {
+  color: #87ffdf;
+  background: #0c3942;
+  border-color: #29dfc6;
+}
+.cy-log,
+.cy-backup {
+  display: grid;
+  gap: 10px;
+}
+.cy-log button,
+.cy-backup > * {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.2fr 1.4fr 1fr;
+  gap: 6px;
+}
+.cy-log button {
+  padding: 12px;
+}
+.cy-log button span:last-child {
+  font-family: monospace;
+  color: #9beaff;
+}
+.cy-backup > * {
+  text-align: center;
+  grid-template-columns: 0.6fr 1.25fr 1.25fr 0.86fr;
+}
+.cy-backup i {
+  display: block;
+  height: 7px;
+  margin: 8px 0 0;
+  border-radius: 9px;
+}
+.cy-board .cy-chart {
+  position: relative;
+  display: flex;
+  gap: 2%;
+  align-items: flex-end;
+  height: 185px;
+  margin: 38px 0 36px;
+  border-bottom: 1px solid #456287;
+}
+.cy-chart > div:not(.cy-line) {
+  flex: 1;
+  border-radius: 6px 6px 0 0;
+  text-align: center;
+  transition: background 0.2s;
+}
+.cy-chart span {
+  display: block;
+  transform: translateY(-24px);
+}
+.cy-chart small {
+  position: absolute;
+  bottom: -25px;
+  transform: translateX(-50%);
+  font-family: monospace;
+}
+.cy-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed #fff;
+}
+@media (max-width: 639px) {
+  .cy-board {
+    font-size: 12px;
+  }
+  .cy-log button {
+    grid-template-columns: 1fr 1.25fr 0.86fr;
+    padding: 11px 6px;
+  }
+  .cy-matrix button {
+    flex-direction: column;
+  }
+}

@@ -113,7 +113,7 @@ export function WifiAuditWorkbench({
       <div className="overflow-hidden rounded-2xl border border-cyan-500/35 bg-[#070e1d] text-slate-100 shadow-[0_24px_60px_-24px_rgba(34,211,238,0.48)]">
         {/* Top Window Chrome (GTK4 Adwaita Dark style) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0d172c] px-3.5 py-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
@@ -121,10 +121,10 @@ export function WifiAuditWorkbench({
             </span>
             <Wifi className="ml-1 h-4 w-4 text-cyan-300" aria-hidden="true" />
             <span className="font-mono text-xs font-extrabold tracking-wide text-white">
-              Airgorah-Style Wi-Fi Defense Suite
+              Phòng thủ Wi-Fi
             </span>
             <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
-              PRO SANDBOX · 5 MODULES
+              5 MÔ PHỎNG
             </span>
           </div>
 
@@ -155,7 +155,7 @@ export function WifiAuditWorkbench({
                 className={`h-3 w-3 ${scanning ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
-              {scanning ? "Đang nghe thụ động" : "Đã tạm dừng"}
+              {scanning ? "Đang mô phỏng" : "Đã tạm dừng"}
             </button>
           </div>
         </div>

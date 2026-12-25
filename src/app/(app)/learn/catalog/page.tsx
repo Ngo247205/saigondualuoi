@@ -42,9 +42,8 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight">Tìm kiếm lộ trình, khóa &amp; phòng</h1>
         <p className="text-sm text-muted-foreground">
-          Hỗ trợ tìm kiếm có hoặc không dấu tiếng Việt, từ đồng nghĩa (ví dụ “airgorah”, “wifi”,
-          “test io”, “train model”, “bao mat”) và mã phòng (WEB1-01, JS1-01, SEC1-01, VAPT1-01,
-          AI1-01, WIFI1-01).
+          Tìm theo tên hoặc mã phòng, có hoặc không dấu.
+          {" "}<Link className="font-bold text-cyan-800 underline dark:text-cyan-300" href="/learn/cyber">Thử 10 bài phòng thủ mạng</Link>
         </p>
       </header>
 
@@ -125,7 +124,7 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
             Phòng thực hành ({rooms.length} kết quả ·{" "}
-            {rooms.filter((r) => r.status === "published").length} đang mở thử M1)
+            {rooms.filter((r) => r.status === "published").length} đang mở)
           </h2>
         </div>
 
@@ -163,7 +162,7 @@ export default async function LearnCatalogPage({ searchParams }: { searchParams:
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        {isOpen ? "Mở thử M1" : `Kế hoạch ${room.milestone}`}
+                        {isOpen ? "Vào học" : `Kế hoạch ${room.milestone}`}
                       </span>
                     </div>
                     <h3 className="text-sm font-bold">{room.title}</h3>

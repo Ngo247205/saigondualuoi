@@ -398,4 +398,27 @@ test("WIFI1-01 passes 100/100 with 100% posture on Polkit + 3 IN-SCOPE APs + 802
   assert.equal(res.evaluation.warnings.length, 0);
 });
 
-console.log(`${passed} academy M0/M1 contract tests passed.`);
+const defense = loadTs("src/lib/academy/defense.ts");
+test("Defense: all ten exercises start unsolved and accept the intended decisions", () => {
+  assert.equal(defense.missions.length, defense.stages);
+  [1, 3, 3, 16, 21, 10, 60, 45, 1, 3].forEach((answer, i) => {
+    assert.ok(defense.feedback(i, defense.initialValue(i)), "starting state " + i);
+    assert.equal(defense.feedback(i, answer), null, "solution " + i);
+  });
+});
+test("Defense: account for both excessive and missing permissions, wrong session and unverified backups", () => {
+  for (const [step, input] of [[0,0],[1,7],[2,19],[3,17],[4,23],[5,2],[8,3],[9,2]]) {
+    assert.ok(defense.feedback(step, input));
+  }
+});
+test("Defense: threshold includes the boundary and reports undefined precision without alerts", () => {
+  const counts = defense.metrics(0, 55);
+  assert.equal(counts.tp, 4);
+  assert.equal(counts.fp, 2);
+  assert.equal(counts.miss, 1);
+  assert.equal(counts.recall, 80);
+  assert.equal(defense.metrics(1,100).precision, null);
+  assert.ok(defense.feedback(6, 55));
+  assert.ok(defense.feedback(7, 50));
+});
+console.log(`${passed} academy contract tests passed.`);

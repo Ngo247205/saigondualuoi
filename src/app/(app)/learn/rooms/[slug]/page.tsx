@@ -97,7 +97,7 @@ export default async function LearningRoomPage({ params }: { params: Params }) {
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           Phòng này mới có đặc tả kế hoạch và chưa qua duyệt xuất bản nên chưa mở bài làm hoặc tính
-          điểm. Bạn có thể thực hành ngay 3 phòng M1 đã hoàn thiện:
+          điểm. Bạn có thể thử các bài sau:
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -109,6 +109,9 @@ export default async function LearningRoomPage({ params }: { params: Params }) {
           </Link>
           <Link href="/learn/rooms/js1-01" className={buttonVariants({ variant: "outline", size: "sm" })}>
             JS1-01 · JavaScript
+          </Link>
+          <Link href="/learn/cyber" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            10 bài phòng thủ mạng
           </Link>
           <Link href="/learn/rooms/sec1-01" className={buttonVariants({ variant: "outline", size: "sm" })}>
             SEC1-01 · Bảo mật MFA

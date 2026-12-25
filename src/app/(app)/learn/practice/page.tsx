@@ -23,6 +23,7 @@ export default function LearnPracticePage() {
           Kết quả luyện tập tại đây tách biệt với kỳ thi chính thức. Bạn có thể làm lại nhiều lần,
           thử các ca biên và xem giải thích lỗi mà không mất điểm tốt nhất.
         </p>
+        <Link href="/learn/cyber" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-3 font-bold text-white"><ShieldCheck size={18}/> Phòng thủ mạng · 10 thử thách <ArrowRight size={18}/></Link>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

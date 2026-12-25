@@ -41,7 +41,7 @@ export function AppShell({
   const path = demo ? current.replace(/^\/demo/, "") || DEFAULT_APP_HOME : current;
   const activeNav = getActivePrimaryNav(path);
   const section = sectionFromPath(path);
-  const isRoomPage = path.startsWith("/learn/rooms/");
+  const isRoomPage = path.startsWith("/learn/rooms/") || path === "/learn/cyber";
   const isWideTool =
     path.startsWith("/studio") ||
     path.startsWith("/producer") ||
