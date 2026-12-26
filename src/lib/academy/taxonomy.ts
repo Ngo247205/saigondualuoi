@@ -496,12 +496,17 @@ export const ACADEMY_FACULTIES: readonly FacultySpec[] = [
         code: "MED-VID",
         titleVi: "Dựng Video, Phụ đề & Trình bày Sản phẩm Số",
         titleEn: "Video Editing, Captions & Digital Storytelling",
-        summaryVi: "Trình bày quy trình bằng sơ đồ, slide và lời thuyết minh.",
-        summaryEn: "Present a workflow with diagrams, slides and voice.",
+        summaryVi: "Dựng bài giải thích 15 giây từ 3 cảnh trên Video Studio, kiểm tỷ lệ, phụ đề không tràn và đồng bộ tiếng.",
+        summaryEn: "Build a 15s 3-scene explainer in Video Studio verifying aspect ratio, safe captions, and A/V sync.",
       },
     ],
     studioLinks: [
-
+      {
+        labelVi: "Video Studio (Dựng & Xuất MP4)",
+        labelEn: "Video Studio (Real MP4/WebM Export)",
+        href: "/video-studio",
+        descVi: "Thực hành bài Lab Media 15 giây 3 cảnh và xuất thành sản phẩm cá nhân.",
+      },
       {
         labelVi: "Slide & Word Studio",
         labelEn: "Slide & Word Studio",

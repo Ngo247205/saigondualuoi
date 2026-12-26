@@ -41,9 +41,16 @@ export function AppShell({
   const path = demo ? current.replace(/^\/demo/, "") || DEFAULT_APP_HOME : current;
   const activeNav = getActivePrimaryNav(path);
   const section = sectionFromPath(path);
-  const isRoomPage = path.startsWith("/learn/rooms/") || path === "/learn/cyber" || path.startsWith("/learn/pro/") || path === "/studio/diagram" || path === "/music/voice";
+  const isRoomPage =
+    path.startsWith("/learn/rooms/") ||
+    path === "/learn/cyber" ||
+    path.startsWith("/learn/pro/") ||
+    path === "/studio/diagram" ||
+    path === "/music/voice" ||
+    path.startsWith("/video-studio");
   const isWideTool =
     path.startsWith("/studio") ||
+    path.startsWith("/video-studio") ||
     path.startsWith("/producer") ||
     path.startsWith("/games") ||
     path.startsWith("/arena") ||
@@ -52,7 +59,7 @@ export function AppShell({
 
   return (
     <div
-      data-section={section}
+      data-section={path.startsWith("/video-studio") ? "video" : section}
       className={`social-app academy-shell min-h-dvh ${isSettingsPage ? "settings-active" : ""} ${
         isRoomPage ? "room-focus-mode" : ""
       }`}

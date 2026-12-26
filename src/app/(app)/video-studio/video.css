@@ -1,0 +1,144 @@
+/* The editor and its portalled dialogs share a palette. Canvas pixels use project colors. */
+.academy-shell[data-section="video"], .video-dialog {
+  --background: 24 38% 96%;
+  --foreground: 328 24% 15%;
+  --card: 30 60% 99%;
+  --primary: 352 51% 38%;
+  --primary-foreground: 26 100% 98%;
+  --muted: 12 35% 93%;
+  --muted-foreground: 335 12% 38%;
+  --accent: 13 70% 92%;
+  --border: 10 23% 85%;
+  --input: 7 18% 76%;
+  --ring: var(--primary);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --accent-foreground: var(--primary);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --ac-accent: hsl(var(--primary));
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  accent-color: hsl(var(--primary));
+}
+.dark .academy-shell[data-section="video"], .dark .video-dialog {
+  --background: 315 16% 8%;
+  --foreground: 23 55% 95%;
+  --card: 318 15% 12%;
+  --primary: 17 100% 79%;
+  --primary-foreground: 328 38% 14%;
+  --muted: 320 12% 17%;
+  --muted-foreground: 7 14% 74%;
+  --accent: 344 23% 21%;
+  --border: 331 13% 23%;
+  --input: 335 11% 32%;
+}
+
+.academy-shell[data-section="video"]::before,
+[data-section="video"] .academy-header::after { display: none; }
+[data-section="video"] .academy-header .brand-name {
+  background: none;
+  color: hsl(var(--foreground));
+}
+[data-section="video"] .academy-header a[href="/register"],
+[data-section="video"] .academy-header a[href="/learn"] span[aria-hidden="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-section="video"] :focus-visible, .video-dialog :focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.cut-room {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 0 clamp(24px, 5vw, 76px);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 22px;
+  padding: clamp(20px, 2.5vw, 36px) clamp(20px, 3vw, 48px) 0;
+}
+.cut-intro h1 {
+  font-weight: 760;
+  font-size: clamp(38px, 5vw, 68px);
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  margin: 14px 0 12px;
+}
+.cut-intro h1 span { color: hsl(var(--primary)); }
+.cut-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cut-action:hover { opacity: .85; }
+.cut-sample {
+  overflow: hidden;
+  display: grid;
+  position: relative;
+  place-items: center;
+  isolation: isolate;
+  min-height: 212px;
+  border-radius: 14px;
+  color: #fff7ef;
+}
+.cut-sample > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.cut-play {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid #fff7ef8c;
+  border-radius: 50%;
+  background: #271525a6;
+}
+.cut-sample:hover .cut-play { background: #271525; }
+.cut-caption {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  bottom: 10%;
+  font-weight: 700;
+  font-size: 14px;
+}
+.cut-storage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin-top: 24px;
+  border-top: 1px solid hsl(var(--border));
+  padding: 14px 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+.cut-cover {
+  min-height: 166px;
+  background: linear-gradient(125deg, #3e2536, #743d48);
+}
+.cut-card:nth-child(3n+2) .cut-cover { background: linear-gradient(125deg, #302032, #5d394f); }
+.cut-card:nth-child(3n) .cut-cover { background: linear-gradient(125deg, #482831, #8b4e43); }
+@media (max-width: 767px) {
+  .cut-room { grid-template-columns: 1fr; padding: 16px 16px 0; }
+  .cut-action { padding: 0 10px; font-size: 13px; gap: 5px; }
+  .cut-sample { margin-top: 18px; min-height: 150px; }
+  .cut-play { height: 40px; width: 40px; }
+  .cut-storage { margin-top: 14px; font-size: 11px; }
+  .cut-storage span:first-of-type { flex: 1; min-width: 185px; }
+}

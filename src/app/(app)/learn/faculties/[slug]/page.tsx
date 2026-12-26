@@ -270,11 +270,11 @@ export default async function FacultyPage({
               Phòng thực hành &amp; Công cụ Sáng tạo Media
             </h2>
             <Link
-              href="/studio/diagram"
+              href="/video-studio?mode=media-lab"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 text-xs font-extrabold text-white hover:bg-sky-700"
             >
               <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              Mở công cụ vẽ sơ đồ
+              Mở Lab Media 15 giây (3 cảnh)
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -323,7 +323,7 @@ export default async function FacultyPage({
               {majorCourses.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                   {faculty.id === "creative-media"
-                    ? "Thực hành trực tiếp trên Slide & Word Studio và VoiceStudio ở khu công cụ phía trên."
+                    ? "Thực hành trực tiếp trên Video Studio, Slide & Word Studio và VoiceStudio ở khu công cụ phía trên."
                     : "Chưa có khóa học khớp bộ lọc hiện tại trong chuyên ngành này."}
                 </p>
               ) : (

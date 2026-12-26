@@ -30,8 +30,8 @@ export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
     href: "/studio",
     label: "Slide & Word",
     shortLabel: "Slide & Word",
-    description: "Soạn bài thuyết trình và tài liệu tiếng Việt, xuất PPTX/DOCX native",
-    matchPrefixes: ["/studio", "/pricing"],
+    description: "Soạn bài thuyết trình, tài liệu tiếng Việt và Video Studio cục bộ",
+    matchPrefixes: ["/studio", "/pricing", "/video-studio"],
   },
   {
     id: "music",
@@ -117,7 +117,7 @@ export type AppSection =
   | "account";
 
 export function sectionFromPath(pathname: string): AppSection {
-  if (matchesPrefix(pathname, "/studio")) return "studio";
+  if (matchesPrefix(pathname, "/studio") || matchesPrefix(pathname, "/video-studio")) return "studio";
   if (matchesPrefix(pathname, "/pricing")) return "pricing";
   if (matchesPrefix(pathname, "/producer")) return "producer";
   if (matchesPrefix(pathname, "/music")) return "music";

@@ -20,6 +20,7 @@ import {
   LogIn,
   BookOpenCheck,
   Award,
+  Clapperboard,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/ui/avatar";
@@ -58,7 +59,20 @@ export function SocialHeader({
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const router = useRouter();
-  const activeNav = getActivePrimaryNav(active);
+  const isVideo = active.startsWith("/video-studio");
+  const activeNav = isVideo ? null : getActivePrimaryNav(active);
+  const videoLink = (
+    <Link
+      href="/video-studio"
+      aria-current={isVideo ? "page" : undefined}
+      aria-label="Mở Video Studio"
+      title="Video Studio"
+      className="inline-flex h-9 items-center gap-1.5 rounded-full border px-2 text-xs font-bold hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary xl:px-2.5"
+    >
+      <Clapperboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="hidden xl:inline">Video Studio</span>
+    </Link>
+  );
 
   const row = (label: string, Icon: typeof Settings, target: string) => (
     <Link key={label} href={target} onClick={() => setOpen(false)} className="account-row">
@@ -80,7 +94,7 @@ export function SocialHeader({
               aria-label="saigondualuoi — Học tập"
               className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
             >
-              <Brand />
+              <Brand className="max-[540px]:[&>span:last-child]:hidden md:max-xl:[&>span:last-child]:hidden" />
             </Link>
             <form
               className="academy-search"
@@ -111,7 +125,7 @@ export function SocialHeader({
                   key={item.id}
                   href={item.href}
                   aria-current={isCurrent ? "page" : undefined}
-                  className="academy-nav-tab"
+                  className="academy-nav-tab md:max-[850px]:!px-1.5"
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
@@ -121,7 +135,8 @@ export function SocialHeader({
           </nav>
 
           {profile ? (
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+              {videoLink}
               <ThemeToggle />
               <button
                 type="button"
@@ -136,7 +151,8 @@ export function SocialHeader({
               </button>
             </div>
           ) : (
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+              {videoLink}
               <ThemeToggle />
               {supabaseConfigured ? (
                 <>
@@ -144,7 +160,7 @@ export function SocialHeader({
                     href={`/login?next=${encodeURIComponent(active || DEFAULT_APP_HOME)}`}
                     className={buttonVariants({ variant: "outline", size: "sm" })}
                   >
-                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <LogIn className="hidden h-4 w-4 sm:inline" aria-hidden="true" />
                     Đăng nhập
                   </Link>
                   <Link
