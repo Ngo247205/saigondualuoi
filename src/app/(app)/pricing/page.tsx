@@ -11,7 +11,8 @@ import { getProShowcaseItemsServer } from "@/lib/studio-pro.server";
 
 export const metadata: Metadata = { title: "Gói Slide Pro & Nâng hạng" };
 
-export default async function PricingPage() {
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ academy?: string }> }) {
+  const academy = (await searchParams).academy === "1";
   const profile = await getCurrentProfile();
   let verifiedAdmin = false;
   if (profile?.is_admin) {
@@ -26,10 +27,11 @@ export default async function PricingPage() {
     profile ? getMyUpgradeRequests(profile.id) : Promise.resolve([]),
   ]);
 
-  const showcaseItems = getProShowcaseItemsServer();
+  const showcaseItems = academy ? [] : getProShowcaseItemsServer();
 
   return (
     <PricingClient
+      academy={academy}
       plans={plans}
       entitlement={entitlement}
       initialRequests={requests}

@@ -1,5 +1,11 @@
 "use client";
+import { LabIcon } from "./lab-icon";
+import { PlacementDiagnostic } from "./placement-diagnostic";
 import { ProLinks } from "@/components/academy/pro-links";
+import {
+  ACADEMY_FACULTIES,
+  getCoursesForFaculty,
+} from "@/lib/academy/taxonomy";
 
 import * as React from "react";
 import Link from "next/link";
@@ -15,7 +21,7 @@ import {
   Crown,
   Play,
 } from "lucide-react";
-import { NetworkMap } from "./network-map";
+import { ShieldCheck } from "lucide-react";
 import {
   listLocalDrafts,
   readLearnerGoal,
@@ -43,7 +49,8 @@ const ROOM_TO_PATH: Record<string, string> = {
 
 const SUB_NAV = [
   { href: "/learn", label: "Tổng quan", icon: Compass },
-  { href: "/learn/catalog", label: "Tìm kiếm khóa", icon: BookOpen },
+  { href: "/learn/pro", label: "Lộ trình", icon: ShieldCheck },
+  { href: "/learn/catalog", label: "Khóa học", icon: BookOpen },
   { href: "/learn/practice", label: "Luyện tập nhanh", icon: Code2 },
   { href: "/learn/me", label: "Tiến độ của tôi", icon: CheckCircle2 },
   { href: "/learn/certificates", label: "Chứng nhận", icon: Award },
@@ -92,7 +99,9 @@ export function LearnDashboard({
     ? ROOM_PLANS.find((r) => r.slug === activeDraft.roomSlug)
     : null;
 
-  const m1Rooms = ROOM_PLANS.filter((r) => r.status === "published" && !r.course.startsWith("LAB"));
+  const m1Rooms = ROOM_PLANS.filter(
+    (r) => r.status === "published" && !r.course.startsWith("LAB"),
+  );
   const filteredPaths =
     selectedGoal === "explore"
       ? LEARNING_PATHS
@@ -105,7 +114,7 @@ export function LearnDashboard({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-5">
+    <div className="academy-home mx-auto w-full max-w-[1160px] space-y-6">
       {/* Centered symmetric sub-navigation */}
       <nav aria-label="Điều hướng Học tập" className="flex justify-center">
         <div className="academy-glass-panel inline-flex max-w-full flex-wrap justify-center gap-1 rounded-2xl border p-1.5">
@@ -113,6 +122,7 @@ export function LearnDashboard({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={item.href === "/learn/me" ? false : undefined}
               aria-current={item.href === "/learn" ? "page" : undefined}
               className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:bg-cyan-500/15 aria-[current=page]:text-cyan-700 dark:aria-[current=page]:text-cyan-300 sm:text-sm"
             >
@@ -139,45 +149,186 @@ export function LearnDashboard({
         </div>
       ) : null}
 
-      <section className="academy-hero-tech grid items-center gap-4 overflow-hidden rounded-3xl border p-5 text-white sm:p-8 lg:grid-cols-[1fr_0.94fr] lg:px-12">
-        <div className="space-y-4">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-200">
-            saigondualuoi Academy · An ninh mạng
+      <section className="shift-opening">
+        <div>
+          <h1>Vì sao web bị sập?</h1>
+          <p>
+            Trong ca trực đầu tiên, bạn sẽ theo dõi hàng đợi, xử lý lỗi 503 và
+            kiểm tra xem khách đã truy cập lại được chưa.
           </p>
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Bạn sẽ mở tuyến nào
-            <br />
-            <span className="text-cyan-300">cho Wi-Fi khách?</span>
-          </h1>
-          <p className="max-w-md text-sm leading-relaxed text-slate-200 sm:text-base">
-            Chạm vào sơ đồ, kiểm tra quyền truy cập và thử xử lý sự cố qua 10
-            bài tập mô phỏng.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1 text-sm font-bold">
-            <Link
-              href="/learn/cyber"
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-slate-950 hover:bg-cyan-200"
-            >
-              Vào phòng thủ mạng <ArrowRight size={18} />
+          <div className="mt-6 flex flex-wrap items-center gap-5 text-sm font-bold">
+            <Link href="/learn/pro/web-defense?lang=vi" className="lab-action">
+              <Play size={16} /> Bắt đầu ca trực
             </Link>
-            <Link
-              href="/learn/rooms/wifi1-01"
-              className="rounded-xl border border-slate-500 bg-slate-900/50 px-4 py-3 hover:bg-slate-800"
-            >
-              Lab Wi-Fi
+            <Link href="/learn/pro" className="hover:underline">
+              Xem lộ trình
             </Link>
           </div>
         </div>
-        <Link
-          href="/learn/cyber"
-          aria-label="Thực hành sơ đồ phân vùng mạng"
-          className="mx-auto w-full max-w-[530px]"
-        >
-          <NetworkMap value={3} />
-        </Link>
+        <figure className="shift-chart">
+          <figcaption>
+            Yêu cầu đang chờ <span>Ca mẫu · 5 phút</span>
+          </figcaption>
+          <svg
+            viewBox="0 0 360 115"
+            role="img"
+            aria-label="Hàng đợi tăng từ 0 lên 60 rồi giảm về 0"
+          >
+            <path
+              d="M20 25H340M20 62H340M20 99H340"
+              stroke="currentColor"
+              opacity=".2"
+              strokeDasharray="4 3"
+            />
+            <path
+              d="M20 99L100 62 180 25 260 62 340 99"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              fill="none"
+            />
+            {[0, 30, 60, 30, 0].map((n, i) => (
+              <g key={i} fill="currentColor">
+                <circle cx={20 + i * 80} cy={99 - (n * 74) / 60} r="4" />
+                <text
+                  x={20 + i * 80}
+                  y={88 - (n * 74) / 60}
+                  fontSize="13"
+                  textAnchor="middle"
+                >
+                  {n}
+                </text>
+              </g>
+            ))}
+          </svg>
+          <div className="flex justify-between text-xs">
+            <span>Bình thường</span>
+            <strong>HTTP 503</strong>
+            <span>Phục hồi</span>
+          </div>
+        </figure>
       </section>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-bold">Phòng thực hành</h2>
+        <div className="quick-labs">
+          {[
+            [
+              "/learn/pro/server-recovery?lang=vi",
+              "LAB19",
+              "Máy chủ Linux",
+              "Đọc log, kiểm tra ổ đĩa và quay về bản ổn định.",
+            ],
+            [
+              "/learn/pro/telemetry?lang=vi",
+              "LAB32",
+              "Truy vết phân tán",
+              "Ghép đúng yêu cầu và tìm khoảng thời gian bị thiếu.",
+            ],
+            [
+              "/learn/pro?stage=pentest",
+              "pentest",
+              "Pentest nâng cao",
+              "Lập báo cáo, kiểm chứng bản vá và bàn giao.",
+            ],
+          ].map(([href, code, title, desc]) => (
+            <Link key={href} href={href} className="group">
+              <LabIcon code={code} />
+              <div>
+                <h3 className="text-lg font-bold group-hover:underline">
+                  {title}{" "}
+                  {code === "pentest" && (
+                    <small className="plus-label">Pro</small>
+                  )}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-5 border-y py-4 text-sm font-semibold">
+          <Link className="hover:underline" href="/learn/cyber">
+            10 tình huống phòng thủ
+          </Link>
+          <Link className="hover:underline" href="/learn/rooms/wifi1-01">
+            Mô phỏng Wi-Fi
+          </Link>
+          <Link
+            className="ml-auto text-cyan-700 hover:underline dark:text-cyan-300"
+            href="/learn/pro"
+          >
+            Toàn bộ lộ trình →
+          </Link>
+        </div>
+      </section>
+      <details>
+        <summary className="cursor-pointer text-lg font-bold">
+          Khám phá 9 khoa và các chuyên ngành
+        </summary>
+        {/* 9 Faculties Directory (Khoa -> Chuyên ngành -> Cấp 0..4) */}
+        <section className="space-y-4">
+          <SectionHeading
+            kicker="Phân khoa đào tạo · Cấp 0 → 4"
+            title={`${ACADEMY_FACULTIES.length} Khoa chuyên môn`}
+          />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {ACADEMY_FACULTIES.map((fac) => {
+              const facCourses = getCoursesForFaculty(fac.id);
+              const openCount = facCourses.filter(
+                (c) => c.openRoomsCount > 0,
+              ).length;
+              return (
+                <Link
+                  key={fac.id}
+                  href={`/learn/faculties/${fac.slug}`}
+                  className="academy-glow-card group flex flex-col justify-between rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-bold ${fac.badgeClass}`}
+                      >
+                        Khoa 0{fac.order} · {fac.shortTitle}
+                      </span>
+                      <span className="font-mono font-bold text-muted-foreground">
+                        {fac.id === "creative-media"
+                          ? "3 công cụ"
+                          : `${openCount}/${facCourses.length} khóa mở`}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-extrabold group-hover:text-cyan-700 dark:group-hover:text-cyan-300">
+                      {fac.titleVi}
+                    </h3>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {fac.descriptionVi}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {fac.majors.slice(0, 3).map((m) => (
+                        <span
+                          key={m.id}
+                          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                        >
+                          {m.code}
+                        </span>
+                      ))}
+                      {fac.majors.length > 3 ? (
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                          +{fac.majors.length - 3}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <p className="mt-3 flex items-center gap-1 text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                    Mở khoa &amp; chuyên ngành
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </details>
+      {/* Interactive Placement Diagnostic */}
+      <PlacementDiagnostic />
 
-      <ProLinks />
       {/* Continue Learning Strip */}
       {activeDraftRoom && activeDraft ? (
         <section className="academy-glass-panel mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border-2 border-cyan-500/40 px-5 py-4 text-center sm:flex-row sm:text-left">
@@ -229,16 +380,15 @@ export function LearnDashboard({
                 }`}
               >
                 {isPro ? (
-                  <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-600 dark:text-amber-300">
+                  <span className="absolute right-3.5 top-3.5 z-10 bg-slate-950 inline-flex items-center gap-1 rounded-full border border-amber-400/50 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-600 dark:text-amber-300">
                     <Crown className="h-3 w-3" aria-hidden="true" />
                     PRO PREMIUM
                   </span>
                 ) : null}
                 <div className="flex flex-col items-center">
-                  <PathIllustration
-                    slug={ROOM_TO_PATH[room.course] ?? "lam-web"}
-                    className="h-14 w-14 transition-transform group-hover:scale-105"
-                  />
+                  <div className="w-full">
+                    <LabIcon code={room.course} />
+                  </div>
                   <div className="mt-3 flex items-center justify-center gap-2">
                     <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] font-extrabold text-cyan-700 dark:text-cyan-300">
                       {room.id}
@@ -308,54 +458,63 @@ export function LearnDashboard({
         </div>
       </section>
 
-      {/* Centered goal & daily pace selector */}
-      <section className="academy-glass-panel flex flex-col items-center gap-3 rounded-2xl border p-4">
-        <div className="flex flex-wrap justify-center gap-1.5">
-          {GOAL_CARDS.map((goal) => {
-            const active = selectedGoal === goal.id;
-            return (
+      <details className="space-y-5">
+        <summary className="cursor-pointer text-lg font-bold">
+          Lập kế hoạch học theo mục tiêu
+        </summary>
+        <section className="academy-glass-panel flex flex-col items-center gap-3 rounded-2xl border p-4">
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {GOAL_CARDS.map((goal) => {
+              const active = selectedGoal === goal.id;
+              return (
+                <button
+                  key={goal.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => chooseGoal(goal.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? "border-cyan-600 bg-cyan-600 text-white"
+                      : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  {goal.title}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+            <span className="text-muted-foreground">Nhịp học:</span>
+            {[15, 30, 60].map((min) => (
               <button
-                key={goal.id}
+                key={min}
                 type="button"
-                aria-pressed={active}
-                onClick={() => chooseGoal(goal.id)}
-                className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                  active
-                    ? "border-cyan-600 bg-cyan-600 text-white"
-                    : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-pressed={dailyMinutes === min}
+                onClick={() => chooseGoal(selectedGoal, min)}
+                className={`rounded-lg border px-2.5 py-1 font-bold ${
+                  dailyMinutes === min
+                    ? "border-cyan-600 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                    : "text-muted-foreground hover:bg-accent"
                 }`}
               >
-                {goal.title}
+                {min}p/ngày
               </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">Nhịp học:</span>
-          {[15, 30, 60].map((min) => (
-            <button
-              key={min}
-              type="button"
-              aria-pressed={dailyMinutes === min}
-              onClick={() => chooseGoal(selectedGoal, min)}
-              className={`rounded-lg border px-2.5 py-1 font-bold ${
-                dailyMinutes === min
-                  ? "border-cyan-600 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
-                  : "text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              {min}p/ngày
-            </button>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
 
-      <SectionHeading
-        kicker={displayName ? "Lộ trình của " + displayName : "Khám phá thêm"}
-        title={stats.totalPaths + " lộ trình CNTT"}
-      />
-      <RoadmapBoard paths={filteredPaths} activeGoal={selectedGoal} />
-
+        <SectionHeading
+          kicker={displayName ? "Lộ trình của " + displayName : "Khám phá thêm"}
+          title={stats.totalPaths + " lộ trình CNTT"}
+        />
+        <RoadmapBoard paths={filteredPaths} activeGoal={selectedGoal} />
+      </details>
+      <details className="space-y-4">
+        <summary className="cursor-pointer text-lg font-bold">
+          Công cụ và chuyên đề khác
+        </summary>
+        <ProLinks />
+      </details>
       <Link
         href="/learn/certificates"
         className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-5 font-bold"

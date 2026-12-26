@@ -57,6 +57,78 @@ function check(name, fn) {
   console.log(`PASS ${name}`);
 }
 
+check("Roadmap covers every lab once, with two separate paid courses, bilingual goals and artwork", () => {
+  const { stages, advanced, goals, stageOf } = loadTs("src/lib/academy/lab-map.ts");
+  const sequence = Array.from(stages).flatMap(stage => Array.from(stage.codes));
+  const courses = [...pro.tracks, ...advanced];
+  assert.equal(advanced.length, 2);
+  assert.equal(new Set(courses.map(course => course.slug)).size, courses.length);
+  assert.deepEqual(sequence.sort(), courses.map(course => course.code).sort());
+  for (const { code } of courses) {
+    assert.equal(goals[code].length, 2);
+    assert.ok(goals[code].every(text => text.trim().length > 0));
+  }
+  for (const { code } of advanced) {
+    assert.equal(stageOf(code).id, "pentest");
+    assert.ok(fs.readFileSync(path.join(root, "src/components/academy/lab-icon.tsx"), "utf8").includes(code + ":"));
+  }
+});
+
+check("Incident drills differentiate spikes, worker failure, full disk and bad release", () => {
+  const {baseline, tick, terminalOutput} = loadTs("src/lib/academy/incident.ts");
+  const web = baseline(false);
+  const surge = tick("surge",web,"start");
+  const full = tick("surge",surge,"wait");
+  assert.equal(full.queued,60);
+  assert.equal(full.status,503);
+  assert.equal(full.rejected,0);
+  assert.equal(tick("surge",full,"restore").rejected,30);
+  assert.equal(tick("surge",full,"limit").queued,30);
+  assert.equal(tick("surge",surge,"limit").stable,1);
+  assert.equal(tick("worker",tick("worker",web,"start"),"limit").queued,40);
+  const disk = tick("storage",baseline(true),"start");
+  assert.equal(tick("storage",disk,"rollback").errors,360);
+  assert.ok(terminalOutput(disk,[disk],"storage","journalctl -u travel -n 3").includes("ENOSPC"));
+  assert.equal(terminalOutput(disk,[disk],"storage","unknown"),undefined);
+  assert.equal(tick("release",tick("release",baseline(true),"start"),"rollback").stable,0);
+  for (const [scenario,ops] of Object.entries({
+    surge:["start","wait","limit","wait","wait","wait"],
+    worker:["start","wait","wait","restore","wait","wait","wait"],
+    storage:["start","archive","wait","wait"],
+    release:["start","rollback","archive","wait","wait"],
+  })) {
+    let sample=baseline(["storage","release"].includes(scenario));
+    for (const op of ops) {
+      assert.ok(sample.stable<3);
+      const next=tick(scenario,sample,op);
+      assert.equal(next.minute,sample.minute+1);
+      assert.equal(next.queued+next.served+next.rejected,sample.queued+next.accepted);
+      sample=next;
+    }
+    assert.equal(sample.stable,3,scenario);
+  }
+});
+
+check("Experiment code agrees with the computed result for each valid slider combination", () => {
+  const {models}=loadTs("src/lib/academy/practice-models.ts");
+  const expected = pro.tracks.map(t=>t.code).filter(c=>!["LAB18","LAB19","LAB32"].includes(c));
+  assert.deepEqual(Object.keys(models).sort(),Array.from(expected).sort());
+  for (const model of Object.values(models)) {
+    const formula=vm.runInNewContext(model.formula+"; calculate");
+    const [a,b]=model.fields;
+    for (let x=a[2]; x<=a[3]; x++) for(let y=b[2]; y<=b[3]; y++){
+      const actual=model.rule(x,y);
+      assert.ok(Number.isFinite(actual));
+      assert.equal(actual,formula(x,y));
+    }
+  }
+  assert.equal(models.LAB33.rule(5,95),100);
+  assert.equal(models.LAB33.rule(6,95),900);
+  assert.equal(models.LAB20.rule(1,17),0);
+  assert.equal(models.LAB35.rule(15,45),2);
+  assert.equal(models.LAB35.rule(16,45),1);
+});
+
 check("40 learning paths and 75 course entries exist with unique slugs and roadmap skills", () => {
   assert.equal(curriculum.LEARNING_PATHS.length, 40);
   assert.equal(curriculum.LEARNING_COURSES.length, 75);

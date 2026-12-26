@@ -49,11 +49,13 @@ export function PricingClient({
   entitlement,
   initialRequests,
   showcaseItems = [],
+  academy = false,
 }: {
   plans: SubscriptionPlanDTO[];
   entitlement: UserEntitlement;
   initialRequests: UpgradeRequestDTO[];
   showcaseItems?: ButterflyShowcaseItem[];
+  academy?: boolean;
 }) {
   const [cycle, setCycle] = React.useState<"monthly" | "yearly">("monthly");
   const [showcaseIndex, setShowcaseIndex] = React.useState(0);
@@ -67,6 +69,7 @@ export function PricingClient({
     [plans],
   );
 
+  const plus = plans.find((plan) => plan.code === "creator_plus");
   const hasPending = requests.some((r) => r.status === "pending");
 
   const handleSubmitRequest = (event: React.FormEvent) => {
@@ -103,6 +106,32 @@ export function PricingClient({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 pb-10">
+      {academy ? (
+        <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border bg-card p-5 sm:p-8">
+          <Link href="/learn/pro?stage=pentest" className="text-sm font-bold text-primary">← Pentest nâng cao</Link>
+          <h1 className="text-3xl font-bold">Academy Pro · Creator Plus</h1>
+          <p>Học cả hai khóa viết báo cáo pentest và kiểm chứng bản vá trong thời hạn gói.</p>
+          {plus ? <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["monthly", "yearly"] as const).map(period => (
+                <button key={period} onClick={() => setCycle(period)} aria-pressed={cycle===period} className="rounded-xl border p-4 text-left aria-pressed:border-primary aria-pressed:bg-primary/10">
+                  {period==="monthly"?"Theo tháng":"Theo năm"}
+                  <strong className="block text-2xl">{formatVnd(period==="monthly"?plus.price_monthly_vnd:plus.price_yearly_vnd)}</strong>
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">Quản trị viên xác nhận thanh toán và kích hoạt gói sau khi bạn gửi yêu cầu. Trang này chưa thu tiền tự động.</p>
+            {!entitlement.isAuthenticated ? (
+              <Link href="/login?next=%2Fpricing%3Facademy%3D1" className={buttonVariants({variant:"gradient"})}>Đăng nhập để đăng ký</Link>
+            ) : entitlement.planCode === "creator_plus" && entitlement.status === "active" ? (
+              <Link href="/learn/pro?stage=pentest" className={buttonVariants()}>Vào học</Link>
+            ) : (
+              <Button disabled={pending || hasPending} onClick={() => setSelectedPlan(plus)}>{hasPending?"Đang chờ duyệt":"Đăng ký Creator Plus"}</Button>
+            )}
+          </> : <p>Gói Creator Plus hiện chưa mở đăng ký.</p>}
+          <Link className="block text-sm underline" href="/pricing">So sánh các gói</Link>
+        </section>
+      ) : <>
       <section className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-600/15 via-card to-cyan-500/15 p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl space-y-3">
@@ -115,7 +144,7 @@ export function PricingClient({
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               Bắt đầu với <strong>{FREE_TEMPLATE_COUNT} mẫu miễn phí</strong> hoặc mở thêm <strong>{PRO_TEMPLATE_COUNT} mẫu Pro</strong>.
-              Khám phá bộ ảnh toàn cảnh, thiết kế tạp chí và hồ sơ dự án với bảng, chữ và ảnh chỉnh sửa được trong PowerPoint.
+              Creator Plus còn mở hai khóa Academy Pro về báo cáo pentest và kiểm chứng bản vá.
             </p>
           </div>
 
@@ -271,6 +300,7 @@ export function PricingClient({
               </div>
 
               <ul className="mt-5 flex-1 space-y-2.5 text-sm">
+                {plan.code==="creator_plus" && <li className="font-bold"><Link href="/learn/pro?stage=pentest" className="underline">Academy Pro · Pentest web và kiểm chứng bản vá</Link></li>}
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
                     <Check
@@ -348,6 +378,7 @@ export function PricingClient({
                 ["Số trang tối đa mỗi tài liệu", "15 trang", "50 trang", "100 trang"],
                 ["Lưu trữ tài liệu Studio trên đám mây (Supabase)", "3 tài liệu", "50 tài liệu", "1.000 tài liệu"],
                 ["12 bảng màu, 12 phong cách và bảng dữ liệu", "Đầy đủ", "Đầy đủ", "Đầy đủ"],
+                ["Academy Pro · Pentest nâng cao", "—", "—", "2 khóa"],
                 ["Huy hiệu trên hồ sơ & bảng tin", "—", "Slide Pro", "Creator+"],
               ].map(([label, freeVal, proVal, plusVal]) => (
                 <tr key={label} className="hover:bg-muted/20">
@@ -364,6 +395,7 @@ export function PricingClient({
         </div>
       </section>
 
+      </>}
       {entitlement.isAuthenticated ? (
         <section className="rounded-3xl border bg-card p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">

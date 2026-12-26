@@ -1,0 +1,166 @@
+.academy-shell[data-section="learn"] {
+  --ac-surface: #f6f8fa;
+  --ink: #145f73;
+  --quiet: #566476;
+  --soft: #e5edf1;
+  --line: #d4dfe6;
+  --ac-glow-1: transparent;
+  --ac-glow-2: transparent;
+  --ac-glow-3: transparent;
+  color: #132134;
+  background: var(--ac-surface);
+}
+.dark .academy-shell[data-section="learn"] {
+  --ac-surface: #10151d;
+  --card: 215 27% 13%;
+  --ink: #9dd4df;
+  --quiet: #b0bdcb;
+  --soft: #1b2b36;
+  --line: #2d3946;
+  --border: 214 19% 24%;
+  --muted-foreground: 212 21% 75%;
+  color: #eef2f7;
+}
+.academy-shell[data-section="learn"]::before,
+.academy-shell[data-section="learn"] .academy-header::after {
+  display: none;
+}
+.academy-shell[data-section="learn"] .academy-header {
+  background: hsl(var(--card));
+  box-shadow: none;
+}
+.academy-shell[data-section="learn"]
+  :is(.academy-glass-panel, .academy-glow-card) {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.academy-shell[data-section="learn"] :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.academy-home nav > div {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.shift-opening {
+  display: grid;
+  grid-template-columns: 1fr 0.85fr;
+  gap: 6%;
+  align-items: center;
+  padding: clamp(22px, 4vw, 54px) 0;
+  border-block: 1px solid var(--line);
+}
+.shift-opening h1 {
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.13;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.shift-opening p {
+  margin-top: 17px;
+  color: var(--quiet);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 48ch;
+}
+.shift-opening .lab-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 18px;
+  background: var(--ink);
+  color: var(--ac-surface);
+  border-radius: 9px;
+}
+.shift-chart {
+  background: hsl(var(--card));
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.shift-chart figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  gap: 8px;
+}
+.shift-chart figcaption span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+.shift-chart svg {
+  width: 100%;
+  margin: 14px 0 4px;
+}
+.quick-labs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+}
+.quick-labs > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 10px 0;
+}
+.lab-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  color: var(--ink);
+  background: var(--soft);
+  flex: none;
+}
+.academy-home .plus-label,
+.lab-page .plus-label {
+  font-size: 12px;
+  padding: 2px 7px;
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 5px;
+  vertical-align: middle;
+}
+@media (max-width: 860px) {
+  .shift-opening,
+  .quick-labs {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .quick-labs {
+    gap: 4px;
+  }
+  .shift-chart {
+    padding: 15px;
+    max-width: 520px;
+    width: 100%;
+    margin: auto;
+  }
+  .shift-chart figcaption {
+    font-size: 14px;
+  }
+  .shift-opening p {
+    font-size: 15px;
+  }
+  .academy-home nav > div {
+    flex-wrap: nowrap;
+    overflow: auto;
+    justify-content: flex-start;
+    scrollbar-width: thin;
+  }
+  .academy-home nav a {
+    flex: none;
+  }
+  .lab-symbol {
+    width: 45px;
+    height: 45px;
+  }
+}

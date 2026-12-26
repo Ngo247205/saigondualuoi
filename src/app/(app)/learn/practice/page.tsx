@@ -1,7 +1,7 @@
 import { ProLinks } from "@/components/academy/pro-links";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BrainCircuit, Bug, Code2, ShieldCheck, Terminal, Wifi } from "lucide-react";
+import { ArrowRight, BrainCircuit, Bug, ClipboardCheck, Code2, LayoutGrid, ShieldCheck, Terminal, Wifi } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ROOM_PLANS } from "@/lib/academy/curriculum";
 
@@ -24,7 +24,11 @@ export default function LearnPracticePage() {
           Kết quả luyện tập tại đây tách biệt với kỳ thi chính thức. Bạn có thể làm lại nhiều lần,
           thử các ca biên và xem giải thích lỗi mà không mất điểm tốt nhất.
         </p>
-        <Link href="/learn/cyber" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-3 font-bold text-white"><ShieldCheck size={18}/> Phòng thủ mạng · 10 thử thách <ArrowRight size={18}/></Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/learn/cyber" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-3 text-sm font-bold text-white"><ShieldCheck size={18}/> Phòng thủ mạng · 10 thử thách <ArrowRight size={18}/></Link>
+          <Link href="/learn/labs/css-overflow" className="inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm font-bold hover:border-teal-500"><LayoutGrid size={18} className="text-teal-600"/> Lab CSS Sandbox 360/768/1366 <ArrowRight size={16}/></Link>
+          <Link href="/learn/pro" className="inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm font-bold hover:border-cyan-500"><ClipboardCheck size={18} className="text-cyan-600"/> Lộ trình thực hành <ArrowRight size={16}/></Link>
+        </div>
       </header>
       <ProLinks />
 

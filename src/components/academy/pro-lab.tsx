@@ -1,16 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowRight,
-  Server,
-  Database,
-  Check,
-  Volume2,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowRight, Check, Volume2, RotateCcw } from "lucide-react";
 import type { tracks } from "@/lib/academy/pro";
+import { getCourseTaxonomy, getFacultyById } from "@/lib/academy/taxonomy";
+import { stageOf, mapHref } from "@/lib/academy/lab-map";
+import { IncidentDemo } from "./incident-demo";
+import { CaseBrief } from "./case-brief";
+import { DeepLabWorkbench, hasDeepLabWorkbench } from "./deep-lab-workbench";
 type Item = (typeof tracks)[number];
 type Options = { item: Item; en: boolean };
 const action =
@@ -186,126 +183,6 @@ function Ads({ en }: { en: boolean }) {
     </div>
   );
 }
-function Playback({ item, en }: Options) {
-  const [tick, seek] = useState(2),
-    [mitigate, set] = useState(false);
-  const web = item.slug === "web-defense";
-  const errors = web ? [0, 8, 48, 55, 64, 81] : [0.2, 0.4, 12, 14, 13, 15];
-  const values = mitigate
-    ? [...errors.slice(0, 3), ...(web ? [21, 6, 1] : [6, 1, 0.3])]
-    : errors;
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between text-xs">
-        <span>{web ? "HTTP 403 / min" : "HTTP 5xx (%)"}</span>
-        <span>
-          T+{tick} min · {values[tick]}
-        </span>
-      </div>
-      <div className="flex h-32 items-end gap-2 border-b border-slate-600">
-        {values.map((n, i) => (
-          <button
-            key={i}
-            aria-label={"T+" + i}
-            onClick={() => seek(i)}
-            className={
-              "relative w-full rounded-t-lg " +
-              (i > tick
-                ? "bg-slate-700"
-                : mitigate && i > 2
-                  ? "bg-teal-300"
-                  : "bg-orange-400")
-            }
-            style={{
-              height: Math.max(3, (n / Math.max(...errors)) * 80) + "%",
-            }}
-          >
-            <span className="absolute -top-5 inset-x-0 text-xs">{n}</span>
-          </button>
-        ))}
-      </div>
-      <input
-        aria-label="Timeline"
-        type="range"
-        min={0}
-        max={5}
-        className="w-full"
-        value={tick}
-        onChange={(e) => seek(+e.target.value)}
-      />
-      <button
-        aria-pressed={mitigate}
-        className={action}
-        onClick={() => {
-          set(!mitigate);
-          seek(5);
-        }}
-      >
-        {mitigate
-          ? en
-            ? "Undo"
-            : "Hoàn tác"
-          : web
-            ? en
-              ? "Limit repeated requests"
-              : "Hạn chế yêu cầu lặp"
-            : en
-              ? "Return to v8"
-              : "Quay về v8"}
-      </button>
-      <p className="text-sm text-slate-200">
-        {web
-          ? en
-            ? "A lower 403 count does not prove data safety. Check the response separately."
-            : "Ít lỗi 403 hơn chưa chứng minh dữ liệu an toàn. Hãy kiểm tra phản hồi riêng."
-          : en
-            ? "Disk usage stays at 96%. Track it separately from release errors."
-            : "Ổ đĩa vẫn ở 96%. Theo dõi dung lượng riêng với lỗi phát hành."}
-      </p>
-    </div>
-  );
-}
-
-function Scene({ item, en, at }: { item: Item; en: boolean; at: number }) {
-  const [focus, set] = useState(0);
-  if (item.area === "game") return <Motion en={en} />;
-  if (item.area === "ads") return <Ads en={en} />;
-  const icons = [Server, Activity, Database];
-  return (
-    <div className="space-y-5">
-      <div className="flex items-stretch justify-between gap-1">
-        {item.trace.split(" → ").map((text, i) => {
-          const Icon = icons[i];
-          return (
-            <button
-              key={i}
-              onClick={() => set(i)}
-              aria-pressed={focus === i}
-              className="flex min-w-0 flex-1 flex-col items-center gap-3 rounded-xl border border-slate-600 bg-slate-900 px-1 py-4 text-xs font-bold aria-pressed:border-cyan-300 aria-pressed:bg-cyan-950 sm:text-sm"
-            >
-              <Icon className={at > i ? "text-teal-300" : "text-sky-300"} />
-              {text}
-            </button>
-          );
-        })}
-      </div>
-      <div className="rounded-xl bg-slate-950 p-3 font-mono text-xs text-teal-200">
-        <p>
-          {en ? "Evidence" : "Dữ kiện"} 0{focus + 1} / 03
-        </p>
-        <p className="mt-1 text-base">{item.trace.split(" → ")[focus]}</p>
-      </div>
-      {["web-defense", "server-recovery"].includes(item.slug) ? (
-        <Playback item={item} en={en} />
-      ) : null}
-      {item.area === "english" && (
-        <Link className="underline" href="/music/voice">
-          VoiceStudio →
-        </Link>
-      )}
-    </div>
-  );
-}
 function Workshop({ item, en }: Options) {
   const [input, change] = useState("");
   const [checked, mark] = useState(false);
@@ -476,15 +353,35 @@ export function ProLab({
   id: string;
   next: string;
 }) {
-  const [en, lang] = useState(english),
+  const [en, setEn] = useState(english),
     [at, move] = useState(0),
     [note, write] = useState(""),
     [loaded, ready] = useState(false),
     [local, save] = useState(true);
   const [choice, choose] = useState<number | null>(null);
   const key = "sdl:pro:v1:" + id + ":" + item.slug;
+  const langStorageKey = "sdl:pro:lang:v1";
+  const lang = (nextEn: boolean) => {
+    setEn(nextEn);
+    try {
+      localStorage.setItem(langStorageKey, nextEn ? "en" : "vi");
+      const url = new URL(window.location.href);
+      if (nextEn) url.searchParams.set("lang", "en");
+      else url.searchParams.delete("lang");
+      window.history.replaceState(window.history.state, "", url.toString());
+    } catch {
+      // ignore storage/history errors
+    }
+  };
   useEffect(() => {
     try {
+      const urlLang = new URLSearchParams(window.location.search).get("lang");
+      const savedLang = localStorage.getItem(langStorageKey);
+      if (urlLang === "en" || (!urlLang && savedLang === "en")) {
+        setEn(true);
+      } else if (urlLang === "vi") {
+        setEn(false);
+      }
       const d = JSON.parse(localStorage.getItem(key) || "{}");
       if ([0, 1, 2, 3, 4].includes(d.at)) move(d.at);
       if (typeof d.note === "string") write(d.note.slice(0, 5000));
@@ -502,7 +399,7 @@ export function ProLab({
       }
   }, [loaded, key, at, note]);
   const ui = (vi: string, english: string) => (en ? english : vi);
-  const q = en ? "?lang=en" : "",
+  const q = en ? "?lang=en" : "?lang=vi",
     off = en ? 3 : 0;
   const title = ui(item.vi, item.en),
     prompt = ui(item.context, item.scenario);
@@ -527,250 +424,341 @@ export function ProLab({
     item.url,
   ].join("\n\n");
   const [speakingError, error] = useState(false);
+  const faculty = getFacultyById(getCourseTaxonomy(item.code).facultyId);
+  const [panel, select] = useState("demo");
+  const stage = stageOf(item.code);
+  const incident = ["web-defense", "server-recovery"].includes(item.slug);
+  const openPractice = () => {
+    select("practice");
+    window.scrollTo(0, 0);
+  };
+  const tabs = [
+    [
+      "demo",
+      incident || item.slug === "telemetry"
+        ? ui("Mô phỏng", "Simulation")
+        : ui("Thử nghiệm", "Experiment"),
+    ],
+    ["practice", ui("Luyện tập", "Practice")],
+    ["math", ui("Tính toán", "Calculation")],
+    ...(hasDeepLabWorkbench(item.slug)
+      ? [["deep", ui("Thực hành sâu", "Workshop")]]
+      : []),
+    ["links", ui("Tài liệu", "Resources")],
+  ];
   return (
-    <div lang={en ? "en" : "vi"} className="mx-auto max-w-6xl space-y-5">
-      <div className="flex items-center justify-between font-bold">
-        <Link href={"/learn/pro" + q}>← Academy Pro</Link>
-        <button
-          className="rounded-xl border bg-card px-4 py-2"
-          onClick={() => lang(!en)}
-        >
+    <div lang={en ? "en" : "vi"} className="lab-page">
+      <nav className="lab-crumb">
+        <Link href={mapHref(stage.id, en)}>← {stage.title[+en]}</Link>
+        <span>/</span>
+        <span>
+          {ui("Bài", "Lesson")} {stage.codes.indexOf(item.code) + 1}
+        </span>
+        <button data-testid="pro-lab-lang-toggle" onClick={() => lang(!en)}>
           {en ? "Tiếng Việt" : "English"}
         </button>
+      </nav>
+      <h1 className="lab-title">{title}</h1>
+      <nav
+        className="lab-tabs"
+        aria-label={ui("Các phần của bài", "Lesson sections")}
+      >
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            aria-pressed={panel === key}
+            onClick={() => select(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div hidden={panel !== "demo"}>
+        {incident ? (
+          <IncidentDemo
+            server={item.slug === "server-recovery"}
+            en={en}
+            onNext={openPractice}
+          />
+        ) : (
+          <CaseBrief item={item} en={en} onNext={openPractice} />
+        )}
       </div>
-      <h1 className="text-3xl font-extrabold">{title}</h1>
-      <section className="grid overflow-hidden rounded-3xl border bg-card lg:grid-cols-2">
-        <div className="academy-hero-tech min-w-0 space-y-5 p-4 text-white sm:p-7">
-          <div className="flex items-center justify-between font-mono text-xs uppercase tracking-wider text-cyan-200">
-            <span>
-              {item.code} / {ui("Mô phỏng", "Simulation")}
-            </span>
-            <span>VI • EN</span>
-          </div>
-          <p className="text-lg font-semibold">{prompt}</p>
-          <Scene item={item} en={en} at={at} />
-        </div>
-        <div className="min-w-0 space-y-4 p-5 sm:p-7">
-          <div className="flex gap-1">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <span
-                key={i}
-                className={
-                  "h-1.5 flex-1 rounded-full " +
-                  (i < at
-                    ? "bg-teal-500"
-                    : i === at
-                      ? "bg-sky-500"
-                      : "bg-slate-400/30")
-                }
-              />
-            ))}
-          </div>
-          {step ? (
-            <>
-              <p className="text-xs font-bold text-muted-foreground">
-                {ui("Quyết định", "Decision")} {at + 1} / 3
-              </p>
-              <h2 className="text-xl font-bold">
-                {item.area === "security"
-                  ? [
-                      ui("Đánh giá ban đầu", "Assess the evidence"),
-                      ui("Chọn biện pháp", "Choose a control"),
-                      ui("Xác minh kết quả", "Verify the outcome"),
-                    ][at]
-                  : ui("Chọn câu trả lời phù hợp", "Choose the best answer")}
-              </h2>
-              {[first, 1 - first].map((v, i) => (
-                <button
-                  key={v}
-                  aria-pressed={choice === v}
-                  onClick={() => choose(v)}
-                  className="block w-full rounded-2xl border p-4 text-left font-medium hover:border-cyan-500 aria-pressed:border-cyan-600 aria-pressed:bg-cyan-500/10"
-                >
-                  {i ? "B" : "A"} · {step[v + off]}
-                </button>
-              ))}
-              <div aria-live="polite">
-                {choice !== null && (
-                  <p
-                    className={
-                      "rounded-xl p-4 text-sm " +
-                      (choice === 0 ? "bg-emerald-500/15" : "bg-amber-500/15")
-                    }
-                  >
-                    <strong>
-                      {choice === 0
-                        ? ui("Chính xác. ", "Correct. ")
-                        : ui("Thử lại. ", "Try again. ")}
-                    </strong>
-                    {step[off + 2]}
-                  </p>
-                )}
+      <div hidden={panel !== "deep"}>
+        <DeepLabWorkbench slug={item.slug} en={en} userId={id} />
+      </div>
+      <div hidden={panel !== "practice"}>
+        <section className="lab-split">
+          <div>
+            {item.area === "game" ? (
+              <div className="lab-visual p-4">
+                <Motion en={en} />
               </div>
-              {item.area === "english" && (
+            ) : item.area === "ads" ? (
+              <div className="lab-visual p-4">
+                <Ads en={en} />
+              </div>
+            ) : (
+              <div className="practice-prompt">
+                <h2>{prompt}</h2>
+                <ol className="mt-5 space-y-2">
+                  {item.trace.split(" → ").map((t, i) => (
+                    <li key={i}>
+                      <b>{i + 1}</b> {t}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 space-y-4 rounded-2xl border bg-card p-5 sm:p-7">
+            <div className="flex gap-1">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span
+                  key={i}
+                  className={
+                    "h-1.5 flex-1 rounded-full " +
+                    (i < at
+                      ? "bg-teal-500"
+                      : i === at
+                        ? "bg-sky-500"
+                        : "bg-slate-400/30")
+                  }
+                />
+              ))}
+            </div>
+            {step ? (
+              <>
+                <p className="text-xs font-bold text-muted-foreground">
+                  {ui("Quyết định", "Decision")} {at + 1} / 3
+                </p>
+                <h2 className="text-xl font-bold">
+                  {item.area === "security"
+                    ? [
+                        ui("Đánh giá ban đầu", "Assess the evidence"),
+                        ui("Chọn biện pháp", "Choose a control"),
+                        ui("Xác minh kết quả", "Verify the outcome"),
+                      ][at]
+                    : ui("Chọn câu trả lời phù hợp", "Choose the best answer")}
+                </h2>
+                {[first, 1 - first].map((v, i) => (
+                  <button
+                    key={v}
+                    aria-pressed={choice === v}
+                    onClick={() => choose(v)}
+                    className="block w-full rounded-2xl border p-4 text-left font-medium hover:border-cyan-500 aria-pressed:border-cyan-600 aria-pressed:bg-cyan-500/10"
+                  >
+                    {i ? "B" : "A"} · {step[v + off]}
+                  </button>
+                ))}
+                <div aria-live="polite">
+                  {choice !== null && (
+                    <p
+                      className={
+                        "rounded-xl p-4 text-sm " +
+                        (choice === 0 ? "bg-emerald-500/15" : "bg-amber-500/15")
+                      }
+                    >
+                      <strong>
+                        {choice === 0
+                          ? ui("Chính xác. ", "Correct. ")
+                          : ui("Thử lại. ", "Try again. ")}
+                      </strong>
+                      {step[off + 2]}
+                    </p>
+                  )}
+                </div>
+                {item.area === "english" && (
+                  <button
+                    className="flex items-center gap-2 text-sm"
+                    onClick={() => {
+                      if (!("speechSynthesis" in window)) {
+                        error(true);
+                        return;
+                      }
+                      speechSynthesis.cancel();
+                      const u = new SpeechSynthesisUtterance(step[3]);
+                      u.lang = "en-US";
+                      u.onerror = () => error(true);
+                      speechSynthesis.speak(u);
+                    }}
+                  >
+                    <Volume2 size={16} />
+                    {speakingError
+                      ? ui("Thiếu giọng đọc", "Voice unavailable")
+                      : ui("Nghe câu mẫu", "Listen")}
+                  </button>
+                )}
                 <button
-                  className="flex items-center gap-2 text-sm"
+                  className={action}
+                  disabled={choice !== 0}
                   onClick={() => {
-                    if (!("speechSynthesis" in window)) {
-                      error(true);
-                      return;
-                    }
-                    speechSynthesis.cancel();
-                    const u = new SpeechSynthesisUtterance(step[3]);
-                    u.lang = "en-US";
-                    u.onerror = () => error(true);
-                    speechSynthesis.speak(u);
+                    move(at + 1);
+                    choose(null);
                   }}
                 >
-                  <Volume2 size={16} />
-                  {speakingError
-                    ? ui("Thiếu giọng đọc", "Voice unavailable")
-                    : ui("Nghe câu mẫu", "Listen")}
+                  {at === 2
+                    ? ui("Kiểm định", "Validate evidence")
+                    : ui("Tiếp tục", "Continue")}
+                  <ArrowRight size={16} />
                 </button>
-              )}
-              <button
-                className={action}
-                disabled={choice !== 0}
-                onClick={() => {
-                  move(at + 1);
-                  choose(null);
-                }}
-              >
-                {at === 2
-                  ? ui("Kiểm định", "Validate evidence")
-                  : ui("Tiếp tục", "Continue")}
-                <ArrowRight size={16} />
-              </button>
-            </>
-          ) : at === 3 ? (
-            <>
-              <h2 className="text-xl font-bold">
-                {ui(
-                  "Kiểm định · Chọn mọi dòng vi phạm",
-                  "Validation · Flag every exception",
-                )}
-              </h2>
-              <p>{rubric}</p>
-              {item.audit.slice(2, 6).map((row, i) => {
-                const on = flagged.includes(i);
-                const mismatch = graded && on !== targets.includes(String(i));
-                return (
-                  <button
-                    key={i}
-                    aria-pressed={on}
-                    onClick={() => {
-                      grade(false);
-                      flag(
-                        on ? flagged.filter((n) => n !== i) : [...flagged, i],
-                      );
-                    }}
-                    className={
-                      "block w-full rounded-xl border p-3 text-left font-mono text-sm aria-pressed:bg-cyan-500/15 " +
-                      (mismatch ? "border-amber-500" : "")
+              </>
+            ) : at === 3 ? (
+              <>
+                <h2 className="text-xl font-bold">
+                  {ui(
+                    "Kiểm định · Chọn mọi dòng vi phạm",
+                    "Validation · Flag every exception",
+                  )}
+                </h2>
+                <p>{rubric}</p>
+                {item.audit.slice(2, 6).map((row, i) => {
+                  const on = flagged.includes(i);
+                  const mismatch = graded && on !== targets.includes(String(i));
+                  return (
+                    <button
+                      key={i}
+                      aria-pressed={on}
+                      onClick={() => {
+                        grade(false);
+                        flag(
+                          on ? flagged.filter((n) => n !== i) : [...flagged, i],
+                        );
+                      }}
+                      className={
+                        "block w-full rounded-xl border p-3 text-left font-mono text-sm aria-pressed:bg-cyan-500/15 " +
+                        (mismatch ? "border-amber-500" : "")
+                      }
+                    >
+                      {on ? "☑ " : "☐ "}
+                      {row}
+                      {mismatch && (
+                        <span className="ml-2 text-xs">
+                          {on
+                            ? ui("Báo nhầm", "False alarm")
+                            : ui("Bỏ sót", "Missed")}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                <p aria-live="polite">
+                  {graded &&
+                    (right
+                      ? ui("Đúng tất cả các dòng.", "All rows correct.")
+                      : ui("Đối chiếu lại điều kiện.", "Recheck the rule."))}
+                </p>
+                <button
+                  className={action}
+                  onClick={() => (graded && right ? move(4) : grade(true))}
+                >
+                  {graded && right
+                    ? ui("Mở đồ án", "Open project")
+                    : ui("Kiểm tra", "Validate")}
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 className="flex items-center gap-2 text-xl font-bold">
+                  <Check />
+                  {ui("Đồ án tự luyện", "Practice project")}
+                </h2>
+                <p>{item.project[+en]}</p>
+                <textarea
+                  aria-label={ui("Báo cáo", "Report")}
+                  maxLength={5000}
+                  rows={6}
+                  className="w-full rounded-xl border bg-background p-3"
+                  value={note}
+                  onChange={(e) => write(e.target.value)}
+                  placeholder={ui(
+                    "Ghi lại kết quả, bằng chứng và giới hạn…",
+                    "Record outcomes, evidence and limitations…",
+                  )}
+                />
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    className={action}
+                    download={item.slug + ".txt"}
+                    href={
+                      "data:text/plain;charset=utf-8," +
+                      encodeURIComponent(report)
                     }
                   >
-                    {on ? "☑ " : "☐ "}
-                    {row}
-                    {mismatch && (
-                      <span className="ml-2 text-xs">
-                        {on
-                          ? ui("Báo nhầm", "False alarm")
-                          : ui("Bỏ sót", "Missed")}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-              <p aria-live="polite">
-                {graded &&
-                  (right
-                    ? ui("Đúng tất cả các dòng.", "All rows correct.")
-                    : ui("Đối chiếu lại điều kiện.", "Recheck the rule."))}
-              </p>
-              <button
-                className={action}
-                onClick={() => (graded && right ? move(4) : grade(true))}
-              >
-                {graded && right
-                  ? ui("Mở đồ án", "Open project")
-                  : ui("Kiểm tra", "Validate")}
-              </button>
-            </>
-          ) : (
-            <>
-              <h2 className="flex items-center gap-2 text-xl font-bold">
-                <Check />
-                {ui("Đồ án tự luyện", "Practice project")}
-              </h2>
-              <p>{item.project[+en]}</p>
-              <textarea
-                aria-label={ui("Báo cáo", "Report")}
-                maxLength={5000}
-                rows={6}
-                className="w-full rounded-xl border bg-background p-3"
-                value={note}
-                onChange={(e) => write(e.target.value)}
-                placeholder={ui(
-                  "Ghi lại kết quả, bằng chứng và giới hạn…",
-                  "Record outcomes, evidence and limitations…",
-                )}
-              />
-              <div className="flex flex-wrap gap-3">
-                <a
-                  className={action}
-                  download={item.slug + ".txt"}
-                  href={
-                    "data:text/plain;charset=utf-8," +
-                    encodeURIComponent(report)
-                  }
+                    {ui("Tải báo cáo", "Export report")}
+                  </a>
+                  <Link href={"/learn/pro/" + next + q} className={action}>
+                    {ui("Bài tiếp theo", "Next lesson")} →
+                  </Link>
+                </div>
+                <button
+                  className="inline-flex items-center gap-2 text-sm"
+                  onClick={() => {
+                    move(0);
+                    flag([]);
+                    grade(false);
+                    choose(null);
+                  }}
                 >
-                  {ui("Tải báo cáo", "Export report")}
-                </a>
-                <Link href={"/learn/pro/" + next + q} className={action}>
-                  {ui("Lộ trình tiếp", "Next track")} →
-                </Link>
-              </div>
-              <button
-                className="inline-flex items-center gap-2 text-sm"
-                onClick={() => {
-                  move(0);
-                  flag([]);
-                  grade(false);
-                  choose(null);
-                }}
-              >
-                <RotateCcw size={16} />
-                {ui("Luyện lại", "Practice again")}
-              </button>
+                  <RotateCcw size={16} />
+                  {ui("Luyện lại", "Practice again")}
+                </button>
+              </>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {local
+                ? ui(
+                    "Lưu trên thiết bị · Tự luyện",
+                    "Saved on device · Practice only",
+                  )
+                : ui("Không lưu được", "Storage unavailable")}
+            </p>
+          </div>
+        </section>
+      </div>
+      <div hidden={panel !== "math"}>
+        <Workshop item={item} en={en} />
+      </div>
+      <div hidden={panel !== "links"}>
+        <Link
+          className="mb-5 block underline"
+          href={"/learn/faculties/" + faculty.slug}
+        >
+          {en ? faculty.titleEn : faculty.titleVi}
+        </Link>
+        <div className="flex flex-wrap gap-4 text-sm font-bold underline">
+          <a href={item.url}>{ui("Đọc tài liệu gốc", "Read the source")} ↗</a>
+          {item.area === "security" && (
+            <>
+              <a href="https://github.com/OWASP/ASVS">GitHub · OWASP ASVS</a>
+              <Link href="/learn/cyber">
+                {ui("10 bài phòng thủ", "Defense lab (VI)")}
+              </Link>
             </>
           )}
-          <p className="text-xs text-muted-foreground">
-            {local
-              ? ui(
-                  "Lưu trên thiết bị · Tự luyện",
-                  "Saved on device · Practice only",
-                )
-              : ui("Không lưu được", "Storage unavailable")}
-          </p>
+          {item.area === "ads" && (
+            <a href="https://github.com/googleads/google-ads-python">
+              Google Ads SDK
+            </a>
+          )}
+          <Link href="/studio/diagram">Diagram Design</Link>
         </div>
-      </section>
-      <Workshop item={item} en={en} />
-      <div className="flex flex-wrap gap-4 text-sm font-bold underline">
-        <a href={item.url}>{ui("Đọc tài liệu gốc", "Read the source")} ↗</a>
-        {item.area === "security" && (
-          <>
-            <a href="https://github.com/OWASP/ASVS">GitHub · OWASP ASVS</a>
-            <Link href="/learn/cyber">
-              {ui("10 bài phòng thủ", "Defense lab (VI)")}
-            </Link>
-          </>
+      </div>
+      <div className="lab-tools border-t pt-4">
+        <Link href={mapHref(stage.id, en)}>
+          ← {ui("Lộ trình", "Learning path")}
+        </Link>
+        {panel !== "links" && (
+          <button
+            className="ml-auto"
+            onClick={() => {
+              select(tabs[tabs.findIndex(([key]) => key === panel) + 1][0]);
+              window.scrollTo(0, 0);
+            }}
+          >
+            {ui("Phần tiếp", "Next section")} →
+          </button>
         )}
-        {item.area === "ads" && (
-          <a href="https://github.com/googleads/google-ads-python">
-            Google Ads SDK
-          </a>
-        )}
-        <Link href="/studio/diagram">Diagram Design</Link>
       </div>
     </div>
   );

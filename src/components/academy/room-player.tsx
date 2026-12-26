@@ -80,6 +80,7 @@ import {
   type WifiPmfDefense,
   type WifiPrivilegeMode,
 } from "@/lib/academy/evaluators/wifi-simulator";
+import { getCourseTaxonomy, getFacultyById } from "@/lib/academy/taxonomy";
 import type { EvaluationSummary, M1RoomContent } from "@/lib/academy/types";
 
 export function RoomPlayer({
@@ -1482,6 +1483,15 @@ export function RoomPlayer({
           <Link href="/learn" className="font-semibold text-teal-700 hover:underline dark:text-teal-300">
             Học tập
           </Link>
+          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          {(() => {
+            const fac = getFacultyById(getCourseTaxonomy(room.courseCode).facultyId);
+            return (
+              <Link href={`/learn/faculties/${fac.slug}`} className="hover:underline">
+                {fac.shortTitle}
+              </Link>
+            );
+          })()}
           <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           <Link href={`/learn/courses/${courseSlug}`} className="hover:underline">
             {courseTitle}

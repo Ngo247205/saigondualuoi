@@ -11,12 +11,18 @@ const cache = new Map();
 function loadTs(relPath) {
   const filename = path.resolve(root, relPath);
   if (cache.has(filename)) return cache.get(filename).exports;
+  if (filename.endsWith(".json")) {
+    const data = JSON.parse(fs.readFileSync(filename, "utf8"));
+    cache.set(filename, { exports: data });
+    return data;
+  }
   const mod = { exports: {} };
   cache.set(filename, mod);
   const localRequire = (id) => {
     if (id.startsWith("@/")) return loadTs(`src/${id.slice(2)}.ts`);
     if (id.startsWith(".")) {
       const resolved = path.resolve(path.dirname(filename), id);
+      if (fs.existsSync(resolved)) return loadTs(path.relative(root, resolved));
       if (fs.existsSync(`${resolved}.ts`)) return loadTs(path.relative(root, `${resolved}.ts`));
     }
     return require(id);
@@ -26,6 +32,7 @@ function loadTs(relPath) {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.CommonJS,
       esModuleInterop: true,
+      resolveJsonModule: true,
     },
   }).outputText;
   vm.runInNewContext(`(function(require,module,exports){${compiled}\n})`, {
@@ -420,5 +427,201 @@ test("Defense: threshold includes the boundary and reports undefined precision w
   assert.equal(defense.metrics(1,100).precision, null);
   assert.ok(defense.feedback(6, 55));
   assert.ok(defense.feedback(7, 50));
+});
+
+// --- Deep Tier 3-4 Hands-On Labs & Taxonomy Boundary Tests ---
+const deepLabs = loadTs("src/lib/academy/deep-labs.ts");
+const taxonomy = loadTs("src/lib/academy/taxonomy.ts");
+
+test("Taxonomy maps all 75 courses across 9 faculties with zero orphans and valid filters", () => {
+  const check = taxonomy.validateTaxonomyIntegrity();
+  assert.equal(check.ok, true, check.errors.join("; "));
+  assert.equal(taxonomy.ACADEMY_FACULTIES.length, 9);
+  const webCourses = taxonomy.getCoursesForFaculty("web");
+  const secCourses = taxonomy.getCoursesForFaculty("cybersecurity");
+  assert.ok(webCourses.length >= 20);
+  assert.ok(secCourses.length >= 20);
+  assert.equal(taxonomy.getCoursesForFaculty("game").length, 1);
+  assert.equal(taxonomy.getCoursesForFaculty("english-it").length, 1);
+  assert.equal(taxonomy.getCoursesForFaculty("marketing-ads").length, 1);
+  const filtered = taxonomy.searchTaxonomyCatalog({ faculty: "cybersecurity", language: "vi-en" });
+  assert.ok(filtered.courses.length >= 18);
+});
+
+test("Deep Lab 1 (Web Incident): 5% baseline passes, wrong denominator & HTTP 200 leak claim fail, variants work", () => {
+  const ds = deepLabs.generateWebIncidentDataset("baseline");
+  assert.equal(ds.successTotal, 200);
+  assert.equal(ds.matchedAuthCount, 190);
+  assert.equal(ds.missingTraceCount, 10);
+  assert.equal(ds.deniedTotal, 48);
+  assert.equal(ds.expectedMissingPercent, 5);
+
+  const good = deepLabs.gradeWebIncidentLab(ds, {
+    selectedIds: ds.missingIds,
+    missingPercentInput: 5,
+    conclusionChoice: "reconcile_missing_no_proven_leak",
+    matrix: {
+      ownerStatus: 200,
+      ownerRows: 1,
+      guestStatus: 403,
+      guestRows: 0,
+      tutorStatus: 403,
+      tutorRows: 0,
+    },
+    handoverOwner: "An",
+    handoverRecheck: "10:30 UTC",
+    handoverNote: "Tách 10 mã thiếu dấu vết để đối chiếu thêm, chưa kết luận lộ dữ liệu.",
+  });
+  assert.equal(good.passed, true);
+  assert.equal(good.score, 100);
+
+  // Wrong conclusion claiming HTTP 200 = leak MUST fail mandatory gate even if high score
+  const badConclusion = deepLabs.gradeWebIncidentLab(ds, {
+    selectedIds: ds.missingIds,
+    missingPercentInput: 5,
+    conclusionChoice: "all_200_are_data_leak",
+    matrix: {
+      ownerStatus: 200,
+      ownerRows: 1,
+      guestStatus: 403,
+      guestRows: 0,
+      tutorStatus: 403,
+      tutorRows: 0,
+    },
+    handoverOwner: "An",
+    handoverRecheck: "10:30 UTC",
+    handoverNote: "Tách 10 mã thiếu dấu vết để đối chiếu thêm.",
+  });
+  assert.equal(badConclusion.mandatoryPassed, false);
+  assert.equal(badConclusion.passed, false);
+
+  // Variant A changes denominator to 250 with 15 missing = 6% + duplicate row
+  const varA = deepLabs.generateWebIncidentDataset("variant_denom");
+  assert.equal(varA.expectedMissingPercent, 6);
+  assert.ok(varA.records.some((r) => r.isDuplicate));
+});
+
+test("Deep Lab 2 (Server Recovery): 19 passes, 20 fails (<1% of 2000), zero-traffic & disk 96% traps enforced", () => {
+  const ds = deepLabs.generateServerRecoveryDataset("baseline");
+  assert.equal(ds.windowsBeforeRollback.length, 15);
+  assert.equal(ds.maxAllowedErrors, 19);
+  assert.equal(ds.failingBoundaryErrors, 20);
+  assert.ok(ds.windowsBeforeRollback.some((w) => w.requests === 0 && w.errorPct === null));
+  assert.ok(ds.windowsAfterRollback.every((w) => w.minute < 9 || w.diskPct === 96));
+
+  const passRes = deepLabs.gradeServerRecoveryLab(ds, {
+    markedReleaseMinute: 4,
+    rollbackSimulated: true,
+    maxErrorsAllowedInput: 19,
+    boundary20PassesChoice: "fail",
+    zeroTrafficMeaningChoice: "undefined_wait_traffic",
+    closureDecision: "close_release_track_disk_separately",
+    planOwner: "Minh",
+    planRecheck: "+15 phút",
+    planStopCondition: "5xx >= 1% hoặc disk >= 97%",
+  });
+  assert.equal(passRes.passed, true);
+  assert.equal(passRes.score, 100);
+
+  // Boundary trap: entering 20 errors or treating 20 as pass MUST fail
+  const fail20 = deepLabs.gradeServerRecoveryLab(ds, {
+    markedReleaseMinute: 4,
+    rollbackSimulated: true,
+    maxErrorsAllowedInput: 20,
+    boundary20PassesChoice: "pass",
+    zeroTrafficMeaningChoice: "undefined_wait_traffic",
+    closureDecision: "close_release_track_disk_separately",
+    planOwner: "Minh",
+    planRecheck: "+15 phút",
+    planStopCondition: "5xx >= 1% hoặc disk >= 97%",
+  });
+  assert.equal(fail20.passed, false);
+});
+
+test("Deep Labs 3-7 (IAM, SOC, CSS Sandbox, Game FPS/AABB, Ads, English) grade boundaries accurately", () => {
+  // Lab 3 IAM: exact 2 cells pass, extra cell triggers over-privilege fail
+  const iamPass = deepLabs.gradeIamLab({
+    allowedCells: ["c1_active_read", "c1_active_comment"],
+    testedExpiredClock: true,
+    allowedCountInput: 2,
+    handoverNote: "Kiểm lại API Lớp 1 lúc 17:01 xác nhận 403 không lưu đệm.",
+  });
+  assert.equal(iamPass.passed, true);
+  assert.equal(iamPass.score, 100);
+
+  const iamOver = deepLabs.gradeIamLab({
+    allowedCells: ["c1_active_read", "c1_active_comment", "c1_active_grade"],
+    testedExpiredClock: true,
+    allowedCountInput: 3,
+    handoverNote: "Kiểm lại API Lớp 1 lúc 17:01.",
+  });
+  assert.equal(iamOver.passed, false);
+  assert.match(iamOver.rubric.find((r) => r.id === "action").feedbackVi, /Cấp thừa/);
+
+  // Lab 4 SOC: T8 same-second trap fails, exact deduped T9 + p95=900 passes
+  const socTrap = deepLabs.gradeSocLab({
+    correlatedT9EventIds: ["EV-01", "EV-02", "EV-03", "EV-04"],
+    p95Input: 900,
+    knownFacts: "Độ trễ p95 đạt 900ms trên 6% mẫu cuối.",
+    unknownGaps: "Chưa có bằng chứng liên kết worker T8 với T9.",
+  });
+  assert.equal(socTrap.passed, false);
+
+  const socPass = deepLabs.gradeSocLab({
+    correlatedT9EventIds: ["EV-01", "EV-02", "EV-04"],
+    p95Input: 900,
+    knownFacts: "Độ trễ p95 đạt 900ms trên 6% mẫu cuối, Trace T9 qua edge/api/db.",
+    unknownGaps: "Chưa có bằng chứng liên kết worker T8 dù cùng giây.",
+  });
+  assert.equal(socPass.passed, true);
+  assert.equal(socPass.score, 100);
+
+  // Lab 5 CSS Sandbox
+  const cssBroken = deepLabs.evaluateCssOverflowFix(deepLabs.STARTER_BROKEN_CSS, false, "");
+  assert.equal(cssBroken.viewports[0].overflows, true);
+  assert.equal(cssBroken.grade.passed, false);
+
+  const cssFixed = deepLabs.evaluateCssOverflowFix(
+    `.promo-card { width: 100%; max-width: 680px; display: flex; flex-wrap: wrap; gap: 16px; }
+     .promo-input { width: 100%; max-width: 100%; }
+     .promo-input:focus-visible { outline: 2px solid #0891b2; }`,
+    true,
+    "Kiểm scrollWidth <= clientWidth trên 360px, 768px và 1366px.",
+  );
+  assert.equal(cssFixed.grade.passed, true);
+  assert.equal(cssFixed.grade.score, 100);
+
+  // Lab 6 Game 30/60/120 FPS & AABB
+  assert.equal(deepLabs.simulateGameMotionAtFps(30, 120, true).errorPx, 0);
+  assert.equal(deepLabs.simulateGameMotionAtFps(120, 120, true).errorPx, 0);
+  assert.equal(deepLabs.simulateGameMotionAtFps(30, 120, false).finalX, 60);
+  const touchOnly = deepLabs.checkAabbOverlap({ x: 0, y: 0, w: 8, h: 8 }, { x: 8, y: 0, w: 8, h: 8 });
+  assert.equal(touchOnly.areaOverlap, false);
+  assert.equal(touchOnly.edgeTouchOnly, true);
+
+  // Lab 7A Ads
+  const adsPass = deepLabs.gradeAdsLab({
+    flaggedDuplicateIndices: [2, 10],
+    breakEvenCpaK: 60,
+    betterCpaGroup: "B",
+    sampleSizeCaveat: "Mẫu chỉ có 10 đơn nên chưa đủ độ tin cậy thống kê để tăng ngân sách lớn.",
+  });
+  assert.equal(adsPass.passed, true);
+  assert.equal(adsPass.score, 100);
+
+  // Lab 7B English 50-word report
+  const engSpeculation = deepLabs.gradeEnglishReportLab({
+    reportText: "Our release definitely caused timeouts at 09:04. Access returned at 09:20. Update at 10:00.",
+    practicedSpeaking: true,
+  });
+  assert.equal(engSpeculation.passed, false);
+
+  const engPass = deepLabs.gradeEnglishReportLab({
+    reportText:
+      "We observed timeouts at 09:04 following the 09:00 release. The team restored access at 09:20. We will publish our next update at 10:00.",
+    practicedSpeaking: true,
+  });
+  assert.equal(engPass.passed, true);
+  assert.equal(engPass.score, 100);
 });
 console.log(`${passed} academy contract tests passed.`);
